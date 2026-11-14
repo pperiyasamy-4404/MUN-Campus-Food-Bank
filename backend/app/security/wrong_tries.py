@@ -28,6 +28,20 @@ from app.security.keyed_hash import keyed_hash
 DEVICE_COOKIE = "device"
 DEVICE_COOKIE_LIFETIME = timedelta(days=365)
 
+# A second limit, per computer (its IP address), in the same window (review X3a, 14 Nov).
+# Without it, one common password tried on 1,000 different ID numbers is never
+# slowed: each number only gets one wrong try. Generous, because at 5 pm hundreds
+# of students on campus Wi-Fi can share one IP address. Phones that logged in to
+# the account before (trusted devices) skip it, so a guesser on the same Wi-Fi
+# can't keep them out. It slows a computer, never locks an account (P9).
+IP_TRIES = 50
+
+
+def ip_counted_under(client_ip: str) -> str:
+    """The name a computer's wrong tries are counted under: a keyed hash, so the
+    IP address itself is never saved (deleted with the tries after 15 minutes anyway)."""
+    return keyed_hash("client-ip", client_ip)
+
 
 def device_cookie_for(who_hash: str) -> str:
     """A cookie that says "this browser has logged in to this account before".
@@ -53,34 +67,43 @@ def tries_counted_under(who_hash: str, device_cookie: str | None) -> str:
     return who_hash
 
 
-def wait_until(db: Session, counted_under: str, settings: Settings, now: datetime) -> datetime | None:
+def wait_until(
+    db: Session, counted_under: str, settings: Settings, now: datetime, tries: int | None = None
+) -> datetime | None:
     """None if a try is allowed now. Otherwise, the moment the next one is.
+
+    tries: how many wrong tries the window allows, the setting's 5 unless given
+    (IP_TRIES for a computer).
 
     First it takes a lock on this name, held until the answer is saved. Without
     it, 50 tries sent at the same moment would all count 0 earlier wrong tries
-    and all be checked.
+    and all be checked. A number's lock is always taken before a computer's, so
+    two tries can't wait for each other.
     """
+    tries = settings.login_tries if tries is None else tries
     db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:name, 0))"), {"name": counted_under})
     window = timedelta(minutes=settings.login_window_minutes)
     recent = db.scalars(
         select(LoginFailure.failed_at)
         .where(LoginFailure.who_hash == counted_under, LoginFailure.failed_at > now - window)
         .order_by(LoginFailure.failed_at.desc())
-        .limit(settings.login_tries)
+        .limit(tries)
     ).all()
-    if len(recent) < settings.login_tries:
+    if len(recent) < tries:
         return None
     # The oldest of the last 5 tries leaves the 15 minutes first, and frees up one try.
     return recent[-1] + window
 
 
-def count_wrong_try(db: Session, counted_under: str, now: datetime) -> None:
-    """Save one wrong try, straight away.
+def count_wrong_try(db: Session, counted_under: str, now: datetime, also_under: str | None = None) -> None:
+    """Save one wrong try, straight away, and for the computer too if also_under names it.
 
     It's committed here, because the error answer that follows would otherwise
     undo it, and the guesser would never be slowed down.
     """
     db.add(LoginFailure(who_hash=counted_under, failed_at=now))
+    if also_under is not None:
+        db.add(LoginFailure(who_hash=also_under, failed_at=now))
     db.commit()
 
 

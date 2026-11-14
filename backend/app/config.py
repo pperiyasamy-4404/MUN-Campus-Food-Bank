@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -35,6 +35,21 @@ class Config(BaseSettings):
     # Server errors (500s) are written here, so a crash at 5 pm leaves a record.
     # Never the request's body or query, so never an ID number (P10). Empty: no file.
     error_log: str = str(BACKEND_DIR / "errors.log")
+
+    @field_validator("secret_key")
+    @classmethod
+    def _long_enough(cls, key: SecretStr) -> SecretStr:
+        """A short key like "test" would make every ID hash easy to work back (review X5a, 14 Nov).
+
+        The server then refuses to start, before anyone's number is hashed with it.
+        The way to make one is in .env.example: secrets.token_hex(32), 64 characters.
+        """
+        if len(key.get_secret_value()) < 32:
+            raise ValueError(
+                "SECRET_KEY must be at least 32 characters. Make one with: "
+                'python -c "import secrets; print(secrets.token_hex(32))"'
+            )
+        return key
 
 
 config = Config()

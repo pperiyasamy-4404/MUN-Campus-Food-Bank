@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import select
 
-from app.models import Category, Item, Slot, Student, Variety
+from app.models import AuditLog, Category, Item, Slot, Staff, Student, Variety
 from app.security.keyed_hash import id_hash
 from app.services import booking as booking_rules
 from app.services import packing
@@ -197,6 +197,25 @@ def test_a_card_with_no_booking_today(client, setup):
     assert response.json()["detail"] == (
         "There's no booking today for that card. Check the number, or serve them as a walk-in."
     )
+
+
+def test_looking_up_a_card_leaves_a_trace_without_saying_whose(client, setup, db):
+    """X3b (review, 14 Nov): any volunteer can type any card number and learn whether it
+    has an account and when it can next pick up. A line in the activity log, with who
+    looked but not whose card, makes that visible without storing who was looked up."""
+    client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": OTHER_ID_NUMBER})
+    client.post("/api/counter/find-by-card", json={"id_number": OTHER_ID_NUMBER})  # no bag: still a look-up
+
+    sam = db.scalar(select(Staff).where(Staff.username == "Sam"))
+    rows = db.execute(
+        select(AuditLog.action, AuditLog.staff_id, AuditLog.student_id, AuditLog.booking_id)
+        .where(AuditLog.action.in_(["checked_walk_in", "found_bag_by_card"]))
+        .order_by(AuditLog.id)
+    ).all()
+    assert [tuple(row) for row in rows] == [
+        ("checked_walk_in", sam.id, None, None),
+        ("found_bag_by_card", sam.id, None, None),
+    ]
 
 
 def test_a_card_number_must_look_like_one(client, setup):

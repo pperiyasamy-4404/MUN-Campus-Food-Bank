@@ -6,8 +6,10 @@ JPEG, PNG and WebP pictures are kept.
 """
 
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
 
+from PIL import Image, ImageOps
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,6 +17,10 @@ from app.models import Item, ItemPhoto
 from app.problems import NotFound, Problem
 
 MOST_BYTES = 2 * 1024 * 1024
+# 25 million pixels is far more than a food card needs (they show at most 800 wide),
+# and opening one takes about 100 MB. Bigger is refused before it's opened.
+MOST_PIXELS = 25_000_000
+_KINDS = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
 
 # What each kind of picture starts with ("magic numbers").
 _STARTS = [
@@ -33,6 +39,41 @@ def picture_type(data: bytes) -> str | None:
     return None
 
 
+def redrawn(data: bytes, content_type: str) -> bytes:
+    """The picture drawn again from its pixels, turned the right way up, with nothing hidden in it.
+
+    Phone photos carry hidden details (EXIF), like where they were taken. The Stock
+    page already redraws a photo before sending it, which drops them, but a photo
+    sent straight to this address kept them, and photos are public (review X5b,
+    14 Nov). Drawing it again here keeps only the pixels. A picture that can't be
+    opened, or that is far too big to open safely, is refused.
+    """
+    kind = _KINDS[content_type]
+    try:
+        with Image.open(BytesIO(data)) as image:
+            if image.format != kind:
+                raise _CantRead
+            # Read from the header, before the pixels: a small file can hold a huge picture.
+            if image.width * image.height > MOST_PIXELS:
+                raise Problem("That photo has too many pixels. Use a smaller copy, like one a phone shares.")
+            # Phones often save a photo sideways and say "turn me" in the hidden details.
+            upright = ImageOps.exif_transpose(image)
+            if kind == "JPEG" and upright.mode not in ("RGB", "L"):
+                upright = upright.convert("RGB")
+            out = BytesIO()
+            # No exif= here, so none is written: only the pixels are kept.
+            upright.save(out, kind, quality=85)
+    except (_CantRead, OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+        raise Problem("That photo couldn't be read. Use a JPEG, PNG or WebP photo.") from None
+    if out.tell() > MOST_BYTES:
+        raise Problem("That photo is too big. Use one of 2 MB or less: a phone can share a smaller copy.")
+    return out.getvalue()
+
+
+class _CantRead(Exception):
+    pass
+
+
 def set_photo(db: Session, item_id: int, data: bytes, now: datetime) -> ItemPhoto:
     """Add or replace an item's photo."""
     if db.get(Item, item_id) is None:
@@ -42,6 +83,7 @@ def set_photo(db: Session, item_id: int, data: bytes, now: datetime) -> ItemPhot
     content_type = picture_type(data)
     if content_type is None:
         raise Problem("Use a JPEG, PNG or WebP photo.")
+    data = redrawn(data, content_type)
     photo = db.get(ItemPhoto, item_id)
     if photo is None:
         photo = ItemPhoto(item_id=item_id, content_type=content_type, data=data, updated_at=now)

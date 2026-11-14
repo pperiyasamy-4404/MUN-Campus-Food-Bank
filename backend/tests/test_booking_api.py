@@ -41,9 +41,9 @@ def mine(client):
     return response.json()
 
 
-def places_left(client, slot_id):
+def is_free(client, slot_id) -> bool:
     [day] = client.get("/api/pickup-days").json()
-    return next(slot["places_left"] for slot in day["slots"] if slot["id"] == slot_id)
+    return next(slot["free"] for slot in day["slots"] if slot["id"] == slot_id)
 
 
 def test_only_a_logged_in_student_has_a_booking_page(client, db_with_sample_week):
@@ -63,7 +63,7 @@ def test_from_choosing_a_time_to_booked(client, db, setup):
     assert held.status_code == 201
     assert held.json()["seconds_left"] == 600
     assert held.json()["starts_at"] == "2026-11-09T15:30:00-03:30"
-    assert places_left(client, first.id) == 0  # nobody else is offered it
+    assert not is_free(client, first.id)  # nobody else is offered it
 
     # Two minutes later, press Book.
     stop_the_clock_at(OPEN + timedelta(minutes=2))
@@ -89,7 +89,7 @@ def test_letting_go_of_a_time(client, db, setup):
     client.post("/api/holds", json={"slot_id": first.id})
 
     assert client.delete("/api/holds").status_code == 204
-    assert places_left(client, first.id) == 1
+    assert is_free(client, first.id)
 
 
 def test_a_refused_hold_says_why(client, db, setup):
@@ -129,7 +129,7 @@ def test_cancelling(client, db, setup):
     assert client.post("/api/my-booking/cancel").status_code == 204
 
     assert mine(client)["booking"] is None
-    assert places_left(client, first.id) == 1
+    assert is_free(client, first.id)
     assert client.post("/api/my-booking/cancel").status_code == 404
     # The page then says on that day that it can't be booked again (S6), before any tap (13 Nov).
     assert mine(client)["cancelled_days"] == [{"pickup_date": "2026-11-09", "you_cancelled": True}]

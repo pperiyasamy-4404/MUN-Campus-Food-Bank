@@ -868,3 +868,23 @@ Another AI reviewed the project from PROJECT-REVIEW-BRIEF.md (its report: `Claud
 **C6. "Change time" and back gives a fresh 10 minutes: accepted.** Letting go and holding the same time again starts a new 10 minutes. It's still one time per student, so nobody can block more than one. Batch 3 uses it: when the 10 minutes run out, "Keep this time" holds it again.
 
 591 server tests (13 new), 35 page tests.
+
+## 2026-11-14 (evening): the review, batch 2, safety
+
+Each one has a test, seen failing before the change. 611 server tests, 35 page tests.
+
+**X1. A change sent from another website is refused (403).** SameSite=Strict cookies treat every page on the same main domain as "the same site": at foodbank.mun.ca, any other mun.ca page could press our buttons with the student's cookie. Some buttons send no body at all (cancel, switch off, log out). `only_from_this_site` in main.py refuses a POST, PUT, PATCH or DELETE under /api when the browser's `Sec-Fetch-Site` isn't `same-origin`, or (older browsers) its `Origin` isn't this site. A request with neither isn't from a browser (the load test, a script on the server), so there's no cookie to ride on, and it goes through. Reading (GET) is never refused, so links from elsewhere still work. The pages needed no change: Vite's proxy passes the headers on.
+
+**X3a. A second wrong-tries limit, per computer: 50 per 15 minutes.** One common password tried on 1,000 ID numbers gave each number one wrong try, so nothing slowed it. Now each wrong password or setup code also counts under the computer's IP address (only its keyed hash is saved, in `login_failures`, deleted after 15 minutes like the others). Why 50, not 5: at 5 pm hundreds of students on campus Wi-Fi can share one address. Why phones that logged in before skip it: a guesser on the same Wi-Fi must never keep them out (P9: it slows a computer, never locks an account). A right password clears the number's count but not the computer's, or a guesser could clear it by logging in to their own account. Behind Caddy, uvicorn needs `--proxy-headers` for the real address (batch 5).
+
+**X3b. Looking up a card leaves a trace.** `checked_walk_in` and `found_bag_by_card` in the activity log, with who looked and when, but not whose card: the trace is what stops someone checking a friend's card, without storing who was looked up. Saved before the look-up, so one that finds nothing is logged too.
+
+**X3c. The public times list says free or taken, never how many.** `places_left` became `free`. Anyone can read /api/pickup-days without logging in, and "2 places left" with 3 per time would let them count bookings. The home page now shows "Free" or "Full" instead of "1 place".
+
+**X5a. The server refuses to start with a secret key shorter than 32 characters.** A key like "test" would make every ID hash easy to work back. The message says how to make one.
+
+**X5b. The server redraws every photo (Pillow 13.0.0, new in requirements.txt).** The Stock page already redrew photos, dropping hidden details like where the photo was taken, but a photo sent straight to the address kept them, and photos are public. Now only the pixels are kept, turned the right way up first. A file that isn't really a picture is refused ("couldn't be read"), and so is a picture of over 25 million pixels, checked from its header before it's opened, because a small file can hold one that needs gigabytes.
+
+**X5c. Passwords are tidied (Unicode NFKC) before hashing and checking.** "café" can arrive as one character or as e plus an accent, depending on the phone, and failed to match. Hashes made before today still work: if the tidied password doesn't match, the password as typed is tried, and on a match it's saved again in the tidied form. Only a password that tidying changes is checked twice, with no account too, so the time taken still says nothing about which numbers have accounts.
+
+**X5d. "Log them out everywhere now" on the Setup code page.** For "my flatmate knows my password": until the student uses the new code, the flatmate stayed logged in and could cancel the booking. Ticked, every login of the account ends at once, logged as `logged_out_everywhere`. Not ticked, nothing changes until the code is used, as before.

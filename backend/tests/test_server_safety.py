@@ -73,6 +73,56 @@ def test_a_server_error_says_so_in_words_and_is_logged_without_the_body(db, capl
     assert PASSWORD not in caplog.text
 
 
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Sec-Fetch-Site": "cross-site"},
+        # Another page on the same main domain, like a different something.mun.ca: SameSite lets the cookie through.
+        {"Sec-Fetch-Site": "same-site"},
+        {"Origin": "https://evil.example"},
+        {"Origin": "https://other.testserver"},
+    ],
+)
+def test_a_change_sent_from_another_website_is_refused(client, headers):
+    """X1 (review, 14 Nov): SameSite=Strict lets sibling subdomains through, and some
+    buttons send no body at all (cancel, switch off, log out). The browser says where
+    a request came from, and the server refuses anything not from this site."""
+    answer = client.post("/api/logout", headers=headers)
+
+    assert answer.status_code == 403
+    assert answer.json() == {"detail": "This came from another website, so it was refused."}
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"Sec-Fetch-Site": "same-origin"},
+        {"Origin": "https://testserver"},
+        # Not a browser (the load test, a script on the server): no header, nothing to check.
+        {},
+    ],
+)
+def test_a_change_from_this_site_goes_through(client, headers):
+    assert client.post("/api/logout", headers=headers).status_code == 204
+
+
+def test_reading_from_another_website_is_not_refused(client):
+    """Only changes are checked. A link from elsewhere to the home page must still work."""
+    assert client.get("/api/pickup-days", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 200
+
+
+def test_the_secret_key_must_be_long_enough():
+    """X5a (14 Nov): a short key like "test" would make every ID hash easy to work back."""
+    from pydantic import ValidationError
+
+    from app.config import Config
+
+    fine = {"database_url": "postgresql://x", "test_database_url": "postgresql://y", "_env_file": None}
+    with pytest.raises(ValidationError, match="SECRET_KEY must be at least 32 characters"):
+        Config(secret_key="test", **fine)
+    assert len(Config(secret_key="k" * 32, **fine).secret_key.get_secret_value()) == 32
+
+
 def test_a_server_error_has_the_safety_headers_too(db, a_route_that_breaks):
     """21.1 (14 Nov): the 500 answer is made outside the middleware, so it used to have none."""
     browser = TestClient(app, base_url="https://testserver", raise_server_exceptions=False)

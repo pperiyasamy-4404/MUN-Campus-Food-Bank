@@ -78,8 +78,8 @@ function PickupDayCard({ day }: { day: PickupDay }) {
 function SlotChip({ day, slot, bookable }: { day: PickupDay; slot: Slot; bookable: boolean }) {
   const account = useAccount()
   const navigate = useNavigate()
-  const full = slot.places_left === 0
-  const places = full ? 'Full' : `${slot.places_left} ${slot.places_left === 1 ? 'place' : 'places'}`
+  const full = !slot.free
+  const places = full ? 'Full' : 'Free'
   const tappable = bookable && !full && account?.kind !== 'staff'
 
   if (tappable) {

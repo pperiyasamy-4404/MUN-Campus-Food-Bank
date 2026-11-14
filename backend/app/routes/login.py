@@ -7,7 +7,7 @@ web address, so they can't end up in a browser's history or a server log (P10).
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 from pydantic import BaseModel, Field
 
 from app.deps import DB, DeviceCookie, Login, LoginTicket, Now
@@ -84,18 +84,33 @@ def logged_in(db: DB, response: Response, account: Student | Staff, who_hash: st
     return about(account)
 
 
+def client_ip(request: Request) -> str | None:
+    """The computer's address, for the second wrong-tries limit (review X3a).
+
+    Behind Caddy, uvicorn's --proxy-headers puts the real address here (deploy page).
+    Only its keyed hash is ever saved.
+    """
+    return request.client.host if request.client else None
+
+
 # ---------- the addresses ----------
 
 
 @router.post("/student/login")
-def student_login(details: StudentLogin, db: DB, now: Now, response: Response, device: DeviceCookie = None) -> StudentMe:
+def student_login(
+    details: StudentLogin, db: DB, now: Now, request: Request, response: Response, device: DeviceCookie = None
+) -> StudentMe:
     id_number = details.id_number.get_secret_value()
-    student = accounts.log_in_student(db, id_number, details.password.get_secret_value(), device, now)
+    student = accounts.log_in_student(
+        db, id_number, details.password.get_secret_value(), device, now, client_ip=client_ip(request)
+    )
     return logged_in(db, response, student, id_hash(id_number), now)  # type: ignore[return-value]
 
 
 @router.post("/student/setup")
-def student_setup(details: StudentSetup, db: DB, now: Now, response: Response, device: DeviceCookie = None) -> StudentMe:
+def student_setup(
+    details: StudentSetup, db: DB, now: Now, request: Request, response: Response, device: DeviceCookie = None
+) -> StudentMe:
     """Use a setup code from the counter to choose a password, then stay logged in."""
     id_number = details.id_number.get_secret_value()
     student = accounts.set_student_password(
@@ -105,18 +120,25 @@ def student_setup(details: StudentSetup, db: DB, now: Now, response: Response, d
         details.new_password.get_secret_value(),
         device,
         now,
+        client_ip=client_ip(request),
     )
     return logged_in(db, response, student, id_hash(id_number), now)  # type: ignore[return-value]
 
 
 @router.post("/staff/login")
-def staff_login(details: StaffLogin, db: DB, now: Now, response: Response, device: DeviceCookie = None) -> StaffMe:
-    staff = accounts.log_in_staff(db, details.username, details.password.get_secret_value(), device, now)
+def staff_login(
+    details: StaffLogin, db: DB, now: Now, request: Request, response: Response, device: DeviceCookie = None
+) -> StaffMe:
+    staff = accounts.log_in_staff(
+        db, details.username, details.password.get_secret_value(), device, now, client_ip=client_ip(request)
+    )
     return logged_in(db, response, staff, username_hash(details.username), now)  # type: ignore[return-value]
 
 
 @router.post("/staff/setup")
-def staff_setup(details: StaffSetup, db: DB, now: Now, response: Response, device: DeviceCookie = None) -> StaffMe:
+def staff_setup(
+    details: StaffSetup, db: DB, now: Now, request: Request, response: Response, device: DeviceCookie = None
+) -> StaffMe:
     staff = accounts.set_staff_password(
         db,
         details.username,
@@ -124,6 +146,7 @@ def staff_setup(details: StaffSetup, db: DB, now: Now, response: Response, devic
         details.new_password.get_secret_value(),
         device,
         now,
+        client_ip=client_ip(request),
     )
     return logged_in(db, response, staff, username_hash(details.username), now)  # type: ignore[return-value]
 

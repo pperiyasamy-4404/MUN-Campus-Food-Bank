@@ -28,6 +28,8 @@ export function SetupCode() {
   const [fields, setFields] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
   const [issued, setIssued] = useState<IssuedCode | null>(null)
+  // "My flatmate knows my password": end every login of the account now (review X5d, 14 Nov).
+  const [logOutEverywhere, setLogOutEverywhere] = useState(false)
 
   async function giveCode(event: FormEvent) {
     event.preventDefault()
@@ -50,6 +52,7 @@ export function SetupCode() {
     const answer = await send<IssuedCode>('/api/student-setup-codes', {
       id_number: values.id_number,
       ...oldSystemAnswer(oldSystem),
+      log_out_everywhere: logOutEverywhere,
     })
     setSending(false)
     if (!answer.ok) {
@@ -61,6 +64,7 @@ export function SetupCode() {
     // The number isn't needed any more, so it leaves the screen straight away.
     clear()
     setOldSystem(NO_OLD_SYSTEM_ANSWER)
+    setLogOutEverywhere(false)
     setIssued(answer.data)
   }
 
@@ -133,6 +137,10 @@ export function SetupCode() {
               error={fields.old_system_pickup_on}
               today={todayInNewfoundland()}
             />
+            <label className="check">
+              <input type="checkbox" checked={logOutEverywhere} onChange={(event) => setLogOutEverywhere(event.target.checked)} />
+              Log them out everywhere now (if someone else knows their password)
+            </label>
             <button type="submit" className="auth-submit" disabled={sending} aria-busy={sending}>
               {sending ? 'Giving a code...' : 'Give a setup code'}
             </button>

@@ -7,6 +7,8 @@ password get different hashes.
 """
 
 import threading
+import unicodedata
+from typing import Literal
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
@@ -27,20 +29,49 @@ _at_once = threading.BoundedSemaphore(4)
 _NO_ACCOUNT = _hasher.hash("nobody has this password")
 
 
+def tidied(password: str) -> str:
+    """The password in one standard form (Unicode NFKC), as NIST 800-63B suggests.
+
+    A letter like é can arrive as one character, or as e plus an accent, depending
+    on the phone or keyboard (review X5c, 14 Nov). Without this, "café" chosen on an
+    iPhone might not match "café" typed on an Android laptop. Plain English letters,
+    digits and symbols don't change.
+    """
+    return unicodedata.normalize("NFKC", password)
+
+
 def hash_password(password: str) -> str:
-    """Looks like $argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>."""
+    """Looks like $argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>. Made from the tidied password."""
     with _at_once:
-        return _hasher.hash(password)
+        return _hasher.hash(tidied(password))
+
+
+def password_check(password_hash: str | None, password: str) -> Literal["matches", "matches, save it again"] | None:
+    """Is this the password? Never raises.
+
+    "matches, save it again": it matched as typed, not tidied, so the hash was
+    made before 14 November. The caller saves a new hash from the tidied form.
+    Only a password that tidying changes (one with accents, say) is checked a
+    second time, and the same with no account, so the time taken still never
+    tells which numbers have accounts.
+    """
+    candidates = [tidied(password)]
+    if candidates[0] != password:
+        candidates.append(password)
+    for n, candidate in enumerate(candidates):
+        try:
+            with _at_once:
+                matched = _hasher.verify(password_hash or _NO_ACCOUNT, candidate)
+        except (VerificationError, InvalidHashError):
+            continue
+        if matched and password_hash is not None:
+            return "matches" if n == 0 else "matches, save it again"
+    return None
 
 
 def password_matches(password_hash: str | None, password: str) -> bool:
     """True only if there is a password and this is it. Never raises."""
-    try:
-        with _at_once:
-            matches = _hasher.verify(password_hash or _NO_ACCOUNT, password)
-    except (VerificationError, InvalidHashError):
-        return False
-    return matches and password_hash is not None
+    return password_check(password_hash, password) is not None
 
 
 def needs_new_hash(password_hash: str) -> bool:

@@ -280,12 +280,12 @@ function DayChoices({
             <button
               type="button"
               className="slot-button"
-              disabled={slot.places_left === 0 || holding !== null}
+              disabled={!slot.free || holding !== null}
               aria-busy={holding === slot.id}
               onClick={() => onChoose(slot)}
             >
               <span className="slot-time">{showClock(slot.starts_at)}</span>
-              <span className="slot-places">{slot.places_left === 0 ? 'Taken' : 'Free'}</span>
+              <span className="slot-places">{slot.free ? 'Free' : 'Taken'}</span>
             </button>
           </li>
         ))}

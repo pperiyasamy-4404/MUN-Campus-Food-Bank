@@ -12,6 +12,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, LoginFailure, LoginSession, Settings, SetupCode, Staff, Student
+from app.security import passwords, wrong_tries
 from app.security.keyed_hash import id_hash, username_hash
 from app.security.passwords import password_matches
 from app.security.sessions import start_session
@@ -344,6 +345,102 @@ def test_someone_elses_wrong_tries_do_not_slow_down_the_students_own_phone(db_wi
     try_wrong_passwords(db, 5)  # the stranger, with no device cookie
 
     accounts.log_in_student(db, ID_NUMBER, PASSWORD, phone, NOW)
+
+
+CAMPUS_IP = "203.0.113.7"
+
+
+def test_many_numbers_guessed_from_one_computer_are_slowed_down(db_with_settings, monkeypatch):
+    """X3a (review, 14 Nov): one common password tried on many ID numbers. Each number
+    gets one wrong try, so the per-number limit never slows it. A second limit
+    counts wrong tries from the same computer (its IP address)."""
+    monkeypatch.setattr(wrong_tries, "IP_TRIES", 3)
+    db = db_with_settings
+    for n in range(3):
+        with pytest.raises(WrongDetails):
+            accounts.log_in_student(db, f"99900000{n}", WRONG, None, NOW, client_ip=CAMPUS_IP)
+
+    with pytest.raises(TooManyTries):
+        accounts.log_in_student(db, "999000009", WRONG, None, NOW, client_ip=CAMPUS_IP)
+    # Another computer isn't slowed down,
+    with pytest.raises(WrongDetails):
+        accounts.log_in_student(db, "999000009", WRONG, None, NOW, client_ip="198.51.100.2")
+    # and the IP address is only saved as a keyed hash, like the numbers.
+    assert all(CAMPUS_IP not in row.who_hash for row in db.scalars(select(LoginFailure)))
+
+
+def test_a_phone_that_logged_in_before_skips_the_computers_limit(db_with_settings, monkeypatch):
+    """At 5 pm hundreds of students on campus Wi-Fi can share one IP address. A few
+    typos must never stop the phones that have logged in before."""
+    monkeypatch.setattr(wrong_tries, "IP_TRIES", 3)
+    db = db_with_settings
+    student_with_password(db, NOW)
+    for n in range(3):
+        with pytest.raises(WrongDetails):
+            accounts.log_in_student(db, f"99900000{n}", WRONG, None, NOW, client_ip=CAMPUS_IP)
+    phone = device_cookie_for(id_hash(ID_NUMBER))
+
+    accounts.log_in_student(db, ID_NUMBER, PASSWORD, phone, NOW, client_ip=CAMPUS_IP)
+
+
+def test_wrong_setup_codes_count_toward_the_computers_limit_too(db_with_settings, monkeypatch):
+    monkeypatch.setattr(wrong_tries, "IP_TRIES", 3)
+    db = db_with_settings
+    for n in range(3):
+        with pytest.raises(WrongDetails):
+            accounts.set_student_password(db, f"99900000{n}", "AAAA-AAAA", PASSWORD, None, NOW, client_ip=CAMPUS_IP)
+
+    with pytest.raises(TooManyTries):
+        accounts.log_in_student(db, "999000009", WRONG, None, NOW, client_ip=CAMPUS_IP)
+
+
+# A letter like é can arrive as one character (U+00E9) or as e plus an accent (U+0301).
+CAFE_ONE_CHARACTER = "café au lait"
+CAFE_TWO_CHARACTERS = "café au lait"
+
+
+def test_an_accented_password_works_however_the_phone_types_it(db_with_settings):
+    """X5c (review, 14 Nov): chosen on an iPhone, typed on an Android laptop."""
+    db = db_with_settings
+    student_with_password(db, NOW, password=CAFE_ONE_CHARACTER)
+
+    accounts.log_in_student(db, ID_NUMBER, CAFE_TWO_CHARACTERS, None, NOW)
+
+
+def test_a_password_saved_before_14_november_still_works_and_is_saved_again(db_with_settings):
+    """Hashes made before passwords were tidied (NFKC) were made from the bytes as typed."""
+    db = db_with_settings
+    student = student_with_password(db, NOW)
+    student.password_hash = passwords._hasher.hash(CAFE_TWO_CHARACTERS)
+
+    accounts.log_in_student(db, ID_NUMBER, CAFE_TWO_CHARACTERS, None, NOW)
+
+    assert passwords._hasher.verify(student.password_hash, CAFE_ONE_CHARACTER)
+
+
+def test_a_new_code_can_log_the_student_out_everywhere_at_once(db_with_settings):
+    """X5d (review, 14 Nov): "my flatmate knows my password". Without this, the flatmate
+    stays logged in until the student uses the new code, and could cancel the booking."""
+    db = db_with_settings
+    student = student_with_password(db, NOW)
+    start_session(db, student, NOW)
+    sam = make_staff(db, "Sam")
+
+    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW, log_out_everywhere=True)
+
+    assert db.scalars(select(LoginSession).where(LoginSession.student_id == student.id)).all() == []
+    assert ("logged_out_everywhere", sam.id, student.id, None) in log_actions(db)
+
+
+def test_a_new_code_keeps_other_logins_unless_asked(db_with_settings):
+    """As before: a code given by mistake changes nothing until it's used."""
+    db = db_with_settings
+    student = student_with_password(db, NOW)
+    start_session(db, student, NOW)
+
+    accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db, "Sam"), NOW)
+
+    assert db.scalars(select(LoginSession).where(LoginSession.student_id == student.id)).all() != []
 
 
 def test_a_trusted_device_is_still_limited_to_5_tries(db_with_settings):

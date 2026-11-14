@@ -6,6 +6,9 @@ pydantic-settings==2.16.2
 # Passwords: argon2, slow and salted on purpose (P8)
 argon2-cffi==25.1.0
 
+# Photos: drawn again on the server, so nothing hidden (like where it was taken) is kept
+pillow==13.0.0
+
 # The database
 sqlalchemy==2.1.7
 psycopg[binary]==3.3.7

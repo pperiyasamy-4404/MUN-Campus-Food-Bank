@@ -490,7 +490,7 @@ async def book_a_day(person: Person, pickup_date: date, stats: Stats, rng: rando
     # Hold a time. Most people go for one of the first free times.
     held = False
     for _ in range(8):
-        free = [s for s in day["slots"] if s["places_left"] > 0]
+        free = [s for s in day["slots"] if s["free"]]
         if not free:
             person.outcome = "no times left"
             return

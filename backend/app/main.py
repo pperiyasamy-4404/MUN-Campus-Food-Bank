@@ -172,6 +172,34 @@ SAFETY_HEADERS = {
 }
 
 
+CHANGES = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+@app.middleware("http")
+async def only_from_this_site(request: Request, call_next):
+    """Refuse a change (POST, PUT, PATCH, DELETE) that another website sent (review X1, 14 Nov).
+
+    SameSite=Strict cookies stop most of these (CSRF), but "same site" means the
+    same main domain: if this ever lives at foodbank.mun.ca, every other mun.ca
+    page counts as the same site and the browser sends the cookie. And some
+    buttons send no body at all, like cancelling a booking or switching off a
+    volunteer, so "only JSON" doesn't protect them.
+
+    Every current browser says where a request came from: Sec-Fetch-Site, or at
+    least Origin on a change. Something that sends neither isn't a browser (the
+    load test, a script on the server), so there's no cookie to steal a ride on.
+    """
+    if request.method in CHANGES and request.url.path.startswith("/api"):
+        fetch_site = request.headers.get("sec-fetch-site")
+        origin = request.headers.get("origin")
+        this_site = f"{request.url.scheme}://{request.url.netloc}"
+        if (fetch_site is not None and fetch_site != "same-origin") or (
+            fetch_site is None and origin is not None and origin != this_site
+        ):
+            return JSONResponse({"detail": "This came from another website, so it was refused."}, status_code=403)
+    return await call_next(request)
+
+
 def safety_headers_for(path: str) -> dict[str, str]:
     headers = dict(SAFETY_HEADERS)
     # The docs page loads its scripts from a CDN, so it keeps FastAPI's own rules.

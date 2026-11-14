@@ -35,7 +35,7 @@ def test_a_day_comes_with_its_slots_in_newfoundland_time(client, db_with_sample_
     # 3:30 to 5:30 pm in 10-minute slots: 12 of them, the last at 5:20 (S1).
     assert len(day["slots"]) == 12
     first = day["slots"][0]
-    assert (first["starts_at"], first["places_left"]) == ("2026-11-09T15:30:00-03:30", 1)
+    assert (first["starts_at"], first["free"]) == ("2026-11-09T15:30:00-03:30", True)
     assert isinstance(first["id"], int)
     assert day["slots"][-1]["starts_at"] == "2026-11-09T17:20:00-03:30"
 
@@ -76,18 +76,23 @@ def test_booking_status_is_worked_out_from_the_clock(client, db_with_sample_week
     assert day["booking_status"] == "open"
 
 
-def test_a_booked_slot_has_fewer_places_left(client, db_with_sample_week):
+def test_a_slot_says_only_free_or_taken(client, db_with_sample_week):
+    """X3c (review, 14 Nov): anyone can see this list without logging in. With 3
+    students per time and 1 booked, it says "free", not "2 places left", so nobody
+    can count how many students booked each time."""
     day = make_pickup_day(db_with_sample_week, date(2026, 11, 9))
-    first_slot = db_with_sample_week.scalars(
-        select(Slot).where(Slot.pickup_day_id == day.id).order_by(Slot.starts_at).limit(1)
-    ).one()
-    first_slot.booked_count = 1
+    first, second = db_with_sample_week.scalars(
+        select(Slot).where(Slot.pickup_day_id == day.id).order_by(Slot.starts_at).limit(2)
+    ).all()
+    first.capacity, first.booked_count = 3, 1
+    second.booked_count = 1
     db_with_sample_week.flush()
     stop_the_clock_at(at(date(2026, 11, 4), time(12, 0)))
 
     [day_out] = pickup_days(client)
 
-    assert [slot["places_left"] for slot in day_out["slots"][:2]] == [0, 1]
+    assert [slot["free"] for slot in day_out["slots"][:2]] == [True, False]
+    assert "places_left" not in day_out["slots"][0]
 
 
 def test_a_closed_day_says_why(client, db_with_sample_week):

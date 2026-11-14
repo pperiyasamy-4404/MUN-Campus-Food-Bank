@@ -18,8 +18,10 @@ router = APIRouter(prefix="/api")
 class SlotOut(BaseModel):
     id: int
     starts_at: datetime
-    # Places not booked and not held by a student who is choosing food right now.
-    places_left: int
+    # A place not booked and not held by a student who is choosing food right now.
+    # Only free or taken, never how many (review X3c, 14 Nov): anyone can read this
+    # list without logging in, and "2 places left" would let them count bookings.
+    free: bool
 
 
 class PickupDayOut(BaseModel):
@@ -40,7 +42,7 @@ def upcoming_pickup_days(db: DB, now: Now) -> list[PickupDayOut]:
     """Today's pickup day, if there is one, and every one after it.
 
     Times go out in Newfoundland time, like 2026-11-09T15:30:00-03:30 (T1).
-    Places left counts bookings and holds that haven't run out (S8).
+    A slot is free unless its bookings and holds that haven't run out fill it (S8).
     """
     today = now.astimezone(NEWFOUNDLAND).date()
     days = db.scalars(
@@ -58,7 +60,7 @@ def upcoming_pickup_days(db: DB, now: Now) -> list[PickupDayOut]:
             SlotOut(
                 id=slot.id,
                 starts_at=slot.starts_at.astimezone(NEWFOUNDLAND),
-                places_left=max(0, slot.capacity - slot.booked_count - held.get(slot.id, 0)),
+                free=slot.capacity - slot.booked_count - held.get(slot.id, 0) > 0,
             )
         )
 

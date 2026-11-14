@@ -21,7 +21,8 @@ from app.db import refused_by
 from app.models import AuditLog, SetupCode, Staff, Student
 from app.problems import NameTaken, NotFound, Problem
 from app.security.keyed_hash import id_hash, username_hash
-from app.security.passwords import hash_password, needs_new_hash, password_matches
+from app.security import wrong_tries
+from app.security.passwords import hash_password, needs_new_hash, password_check
 from app.security.sessions import end_every_session, end_old_sessions
 from app.services.pickup_days import NEWFOUNDLAND
 from app.services.settings import food_bank_settings
@@ -87,7 +88,12 @@ class IssuedCode:
 
 
 def give_student_setup_code(
-    db: Session, id_number: str, volunteer: Staff, now: datetime, old_system_pickup_on: date | None = None
+    db: Session,
+    id_number: str,
+    volunteer: Staff,
+    now: datetime,
+    old_system_pickup_on: date | None = None,
+    log_out_everywhere: bool = False,
 ) -> IssuedCode:
     """The volunteer has checked the student's MUN card and typed its number.
 
@@ -99,10 +105,16 @@ def give_student_setup_code(
     system, from the old records (decided 12 Nov). The pickup gap counts from it
     too. Example: food on 12 November the old way, a code on 21 November, and
     booking waits until 12 December. Left out, an earlier one is kept.
+
+    log_out_everywhere: "my flatmate knows my password" (review X5d, 14 Nov). Every
+    login of the account ends now, not only when the new code is used tonight.
     """
     check_old_system_pickup(old_system_pickup_on, now)
     student, new_account = find_or_make_student(db, id_hash(id_number), volunteer, now)
     record_old_system_pickup(db, student, old_system_pickup_on, volunteer, now)
+    if log_out_everywhere and not new_account:
+        end_every_session(db, student)
+        log(db, volunteer, "logged_out_everywhere", now, student=student)
     issued = _give_setup_code(db, student, volunteer, now)
     issued.new_account = new_account
     issued.student = student
@@ -160,7 +172,13 @@ def record_old_system_pickup(db: Session, student: Student, on: date | None, vol
 
 
 def set_student_password(
-    db: Session, id_number: str, code: str, new_password: str, device_cookie: str | None, now: datetime
+    db: Session,
+    id_number: str,
+    code: str,
+    new_password: str,
+    device_cookie: str | None,
+    now: datetime,
+    client_ip: str | None = None,
 ) -> Student:
     """ID number and setup code, then a password only the student knows (R1).
 
@@ -170,7 +188,7 @@ def set_student_password(
     if new_password == id_number:
         raise AccountProblem("Choose a password that isn't your ID number.")
     student = db.scalar(select(Student).where(Student.id_hash == id_hash(id_number)))
-    _use_setup_code(db, student, code, id_hash(id_number), device_cookie, now, WRONG_STUDENT_CODE)
+    _use_setup_code(db, student, code, id_hash(id_number), device_cookie, now, WRONG_STUDENT_CODE, client_ip)
     assert student is not None  # _use_setup_code refuses when there's no account
     if student.password_hash is not None:
         student.password_reset_at = now
@@ -178,10 +196,15 @@ def set_student_password(
     return student
 
 
-def log_in_student(db: Session, id_number: str, password: str, device_cookie: str | None, now: datetime) -> Student:
-    """P6: the ID number and the password, checked against the HMAC and the argon2 hash."""
+def log_in_student(
+    db: Session, id_number: str, password: str, device_cookie: str | None, now: datetime, client_ip: str | None = None
+) -> Student:
+    """P6: the ID number and the password, checked against the HMAC and the argon2 hash.
+
+    client_ip: the computer's address, for the second wrong-tries limit (review X3a).
+    """
     student = db.scalar(select(Student).where(Student.id_hash == id_hash(id_number)))
-    _check_password(db, student, password, id_hash(id_number), device_cookie, now, WRONG_STUDENT_PASSWORD)
+    _check_password(db, student, password, id_hash(id_number), device_cookie, now, WRONG_STUDENT_PASSWORD, client_ip)
     assert student is not None  # _check_password refuses when there's no account
     return student
 
@@ -190,22 +213,30 @@ def log_in_student(db: Session, id_number: str, password: str, device_cookie: st
 
 
 def set_staff_password(
-    db: Session, username: str, code: str, new_password: str, device_cookie: str | None, now: datetime
+    db: Session,
+    username: str,
+    code: str,
+    new_password: str,
+    device_cookie: str | None,
+    now: datetime,
+    client_ip: str | None = None,
 ) -> Staff:
     """The same as for students: the coordinator never sees the password (R3)."""
     if new_password.lower() == username.lower():
         raise AccountProblem("Choose a password that isn't your username.")
     staff = _active_staff_named(db, username)
-    _use_setup_code(db, staff, code, username_hash(username), device_cookie, now, WRONG_STAFF_CODE)
+    _use_setup_code(db, staff, code, username_hash(username), device_cookie, now, WRONG_STAFF_CODE, client_ip)
     assert staff is not None
     staff.password_hash = hash_password(new_password)
     return staff
 
 
-def log_in_staff(db: Session, username: str, password: str, device_cookie: str | None, now: datetime) -> Staff:
+def log_in_staff(
+    db: Session, username: str, password: str, device_cookie: str | None, now: datetime, client_ip: str | None = None
+) -> Staff:
     """A switched-off account logs in to nothing, with the same words as a wrong password."""
     staff = _active_staff_named(db, username)
-    _check_password(db, staff, password, username_hash(username), device_cookie, now, WRONG_STAFF_PASSWORD)
+    _check_password(db, staff, password, username_hash(username), device_cookie, now, WRONG_STAFF_PASSWORD, client_ip)
     assert staff is not None
     return staff
 
@@ -415,6 +446,26 @@ def _give_setup_code(db: Session, account: Account, by: Staff | None, now: datet
     return IssuedCode(code=code, expires_at=expires_at)
 
 
+def _may_try(db: Session, who_hash: str, device_cookie: str | None, client_ip: str | None, now: datetime) -> tuple[str, str | None]:
+    """Refuse with "Too many wrong tries" if this number (or trusted device) or this computer must wait (P9).
+
+    Returns the names to count a wrong try under: the number's (or the trusted
+    device's), and the computer's. A trusted device skips the computer's limit
+    (review X3a): at 5 pm many students share one campus IP address.
+    """
+    settings = food_bank_settings(db)
+    counted_under = tries_counted_under(who_hash, device_cookie)
+    trusted = counted_under != who_hash
+    computer = None if trusted or client_ip is None else wrong_tries.ip_counted_under(client_ip)
+    waits = [wait_until(db, counted_under, settings, now)]
+    if computer is not None:
+        waits.append(wait_until(db, computer, settings, now, tries=wrong_tries.IP_TRIES))
+    latest = max((moment for moment in waits if moment is not None), default=None)
+    if latest is not None:
+        raise TooManyTries(latest, now)
+    return counted_under, computer
+
+
 def _use_setup_code(
     db: Session,
     account: Account | None,
@@ -423,12 +474,10 @@ def _use_setup_code(
     device_cookie: str | None,
     now: datetime,
     wrong: str,
+    client_ip: str | None = None,
 ) -> None:
     """Check the code, then use it up. Wrong codes count as wrong tries, like passwords."""
-    counted_under = tries_counted_under(who_hash, device_cookie)
-    next_try_at = wait_until(db, counted_under, food_bank_settings(db), now)
-    if next_try_at is not None:
-        raise TooManyTries(next_try_at, now)
+    counted_under, computer = _may_try(db, who_hash, device_cookie, client_ip, now)
 
     setup_code = None if account is None else db.scalar(select(SetupCode).where(_setup_code_of(account)))
     if (
@@ -437,7 +486,7 @@ def _use_setup_code(
         # compare_digest takes as long whether the first or the last character is wrong.
         or not hmac.compare_digest(setup_code.code_hash, setup_code_hash(typed_code))
     ):
-        count_wrong_try(db, counted_under, now)
+        count_wrong_try(db, counted_under, now, also_under=computer)
         raise WrongDetails(wrong)
 
     db.delete(setup_code)  # it works once (R1)
@@ -453,20 +502,21 @@ def _check_password(
     device_cookie: str | None,
     now: datetime,
     wrong: str,
+    client_ip: str | None = None,
 ) -> None:
-    counted_under = tries_counted_under(who_hash, device_cookie)
-    next_try_at = wait_until(db, counted_under, food_bank_settings(db), now)
-    if next_try_at is not None:
-        raise TooManyTries(next_try_at, now)
+    counted_under, computer = _may_try(db, who_hash, device_cookie, client_ip, now)
 
     # With no account, this still checks against a made-up hash, so it takes as long.
-    if not password_matches(account.password_hash if account else None, password):
-        count_wrong_try(db, counted_under, now)
+    checked = password_check(account.password_hash if account else None, password)
+    if checked is None:
+        count_wrong_try(db, counted_under, now, also_under=computer)
         raise WrongDetails(wrong)
 
     assert account is not None and account.password_hash is not None
-    if needs_new_hash(account.password_hash):
+    # Saved again: made with older, weaker settings, or before passwords were tidied (review X5c).
+    if checked == "matches, save it again" or needs_new_hash(account.password_hash):
         account.password_hash = hash_password(password)
+    # The computer's wrong tries stay: logging in to your own account mustn't clear a guesser's count.
     forget_wrong_tries(db, counted_under)
     end_old_sessions(db, account, now)
 

@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.deps import DB, CurrentStaff, Now
-from app.models import Booking, CounterItem, Item, PickupDay, Slot, Staff, Student, Variety
+from app.models import AuditLog, Booking, CounterItem, Item, PickupDay, Slot, Staff, Student, Variety
 from app.routes.accounts import OldSystemAnswer
 from app.security.inputs import IdNumber
 from app.services import booking as booking_rules
@@ -181,7 +181,19 @@ class CardNumber(BaseModel):
 def find_a_bag_by_card(details: CardNumber, staff: CurrentStaff, db: DB, now: Now) -> BagAtCounter:
     """Today's bag for this MUN card: no code, say a dead phone (decided 12 Nov).
     A POST, so the ID number never goes in a web address (P10)."""
+    looked_up(db, staff, "found_bag_by_card", now)
     return bag_at_counter(counter.find_bag_by_card(db, details.id_number.get_secret_value(), now), db)
+
+
+def looked_up(db: DB, staff: Staff, action: str, now: datetime) -> None:
+    """A line in the activity log: who looked up a card, and when, but not whose (review X3b, 14 Nov).
+
+    Typing a card number tells a volunteer whether it has an account and when it
+    can next pick up. The trace is what stops someone checking a friend's card.
+    Saved before the look-up, so a look-up that finds nothing leaves a trace too.
+    """
+    db.add(AuditLog(at=now, staff_id=staff.id, action=action))
+    db.commit()
 
 
 class ChoiceIn(BaseModel):
@@ -250,7 +262,8 @@ class WalkInCheckOut(BaseModel):
 
 @router.post("/walk-ins/check")
 def check_a_walk_in(details: Card, staff: CurrentStaff, db: DB, now: Now) -> WalkInCheckOut:
-    """Can this card be served now? Saves nothing."""
+    """Can this card be served now? Saves nothing but a line saying someone looked (review X3b)."""
+    looked_up(db, staff, "checked_walk_in", now)
     checked = counter.check_walk_in(db, details.id_number.get_secret_value(), now, details.old_system_pickup_on)
     return WalkInCheckOut(
         can_serve=checked.can_serve,

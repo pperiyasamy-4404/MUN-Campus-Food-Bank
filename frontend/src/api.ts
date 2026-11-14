@@ -7,7 +7,8 @@ export type BookingStatus = 'not_open_yet' | 'open' | 'booking_over' | 'day_clos
 export type Slot = {
   id: number
   starts_at: string // like "2026-11-09T15:30:00-03:30"
-  places_left: number
+  // Free or taken, never how many: anyone can read this list (review X3c, 14 Nov).
+  free: boolean
 }
 
 export type PickupDay = {

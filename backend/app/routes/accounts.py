@@ -54,6 +54,8 @@ class StudentCard(OldSystemAnswer):
     """The number on the MUN card the volunteer has just checked."""
 
     id_number: IdNumber
+    # "My flatmate knows my password": end every login of the account now (review X5d).
+    log_out_everywhere: bool = False
 
 
 class NewVolunteer(BaseModel):
@@ -124,7 +126,12 @@ def give_student_setup_code(card: StudentCard, staff: CurrentStaff, db: DB, now:
     The answer never includes the ID number or its hash (P4).
     """
     issued = accounts.give_student_setup_code(
-        db, card.id_number.get_secret_value(), staff, now, old_system_pickup_on=card.old_system_pickup_on
+        db,
+        card.id_number.get_secret_value(),
+        staff,
+        now,
+        old_system_pickup_on=card.old_system_pickup_on,
+        log_out_everywhere=card.log_out_everywhere,
     )
     next_pickup_on = booking_rules.next_pickup_allowed_on(db, issued.student, food_bank_settings(db))
     db.commit()
