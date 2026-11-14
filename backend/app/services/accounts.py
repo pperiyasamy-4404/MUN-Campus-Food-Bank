@@ -14,8 +14,10 @@ from datetime import date, datetime, timedelta
 from math import ceil
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.db import refused_by
 from app.models import AuditLog, SetupCode, Staff, Student
 from app.problems import NameTaken, NotFound, Problem
 from app.security.keyed_hash import id_hash, username_hash
@@ -99,18 +101,40 @@ def give_student_setup_code(
     booking waits until 12 December. Left out, an earlier one is kept.
     """
     check_old_system_pickup(old_system_pickup_on, now)
-    student = db.scalar(select(Student).where(Student.id_hash == id_hash(id_number)))
-    new_account = student is None
-    if student is None:
-        student = Student(id_hash=id_hash(id_number), created_at=now, created_by_staff_id=volunteer.id)
-        db.add(student)
-        db.flush()
-        log(db, volunteer, "created_student", now, student=student)
+    student, new_account = find_or_make_student(db, id_hash(id_number), volunteer, now)
     record_old_system_pickup(db, student, old_system_pickup_on, volunteer, now)
     issued = _give_setup_code(db, student, volunteer, now)
     issued.new_account = new_account
     issued.student = student
     return issued
+
+
+def find_or_make_student(db: Session, hashed: str, volunteer: Staff, now: datetime, lock: bool = False) -> tuple[Student, bool]:
+    """The account for this card, made now if it's the first time. Returns it, and whether it's new.
+
+    Two volunteers typing the same new card at the same second both find no
+    account and both try to make one. The database's one-card-one-account rule
+    (uq_students_id_hash) makes the second wait, then refuses it. The second
+    then uses the account the first just made (21.5, 14 Nov), instead of
+    answering "Something went wrong". lock=True locks the account, for the counter.
+    """
+    find = select(Student).where(Student.id_hash == hashed)
+    if lock:
+        find = find.with_for_update()
+    student = db.scalar(find)
+    if student is not None:
+        return student, False
+    try:
+        with db.begin_nested():
+            student = Student(id_hash=hashed, created_at=now, created_by_staff_id=volunteer.id)
+            db.add(student)
+            db.flush()
+    except IntegrityError as error:
+        if refused_by(error) != "uq_students_id_hash":
+            raise
+        return db.scalar(find.execution_options(populate_existing=True)), False
+    log(db, volunteer, "created_student", now, student=student)
+    return student, True
 
 
 def check_old_system_pickup(on: date | None, now: datetime) -> None:
@@ -122,10 +146,12 @@ def record_old_system_pickup(db: Session, student: Student, on: date | None, vol
     """The student's last pickup in the food bank's old system, from the old records (decided 12 Nov).
 
     None (never, or not given) keeps what's there: a later code for a forgotten
-    password doesn't wipe a date typed before.
+    password doesn't wipe a date typed before. An older date never replaces a
+    later one either (review C3, 14 Nov): typed from an older paper record, it
+    would start the pickup gap earlier and let the student book too soon.
     """
     check_old_system_pickup(on, now)
-    if on is not None:
+    if on is not None and (student.old_system_pickup_on is None or on > student.old_system_pickup_on):
         student.old_system_pickup_on = on
         log(db, volunteer, "recorded_old_system_pickup", now, student=student)
 
@@ -194,11 +220,20 @@ def log_in_staff(db: Session, username: str, password: str, device_cookie: str |
 
 def add_volunteer(db: Session, username: str, coordinator: Staff, now: datetime) -> tuple[Staff, IssuedCode]:
     """A new volunteer account, with a setup code to give them."""
+    taken = NameTaken(f"There's already an account called {username}. Try adding an initial, like {username} B.")
     if _staff_named(db, username) is not None:
-        raise NameTaken(f"There's already an account called {username}. Try adding an initial, like {username} B.")
-    volunteer = Staff(username=username, role="volunteer", created_at=now, created_by_staff_id=coordinator.id)
-    db.add(volunteer)
-    db.flush()
+        raise taken
+    # Two coordinators adding "Sam" at the same moment both pass the check above.
+    # The database's rule (names unique ignoring capitals) refuses the second.
+    try:
+        with db.begin_nested():
+            volunteer = Staff(username=username, role="volunteer", created_at=now, created_by_staff_id=coordinator.id)
+            db.add(volunteer)
+            db.flush()
+    except IntegrityError as error:
+        if refused_by(error) != "uq_staff_username_lower":
+            raise
+        raise taken from None
     log(db, coordinator, "created_volunteer", now, staff=volunteer)
     issued = _give_setup_code(db, volunteer, coordinator, now)
     issued.new_account = True

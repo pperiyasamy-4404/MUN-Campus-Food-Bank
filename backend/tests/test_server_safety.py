@@ -5,6 +5,7 @@ import logging
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 
 from app.config import config
 from app.main import app
@@ -65,11 +66,56 @@ def test_a_server_error_says_so_in_words_and_is_logged_without_the_body(db, capl
     assert answer.json() == {"detail": "Something went wrong on our side. Please try again in a minute."}
     assert "RuntimeError: a bug in our code" not in answer.text
     [line] = [record for record in caplog.records if record.name == "app.errors"]
-    assert line.getMessage() == f"POST {a_route_that_breaks} failed"
+    assert line.getMessage().splitlines()[0] == f"POST {a_route_that_breaks} failed"
     assert "RuntimeError: a bug in our code" in caplog.text  # the traceback, for whoever fixes it
     # P10: nothing that was sent ends up in the log or the answer.
     assert ID_NUMBER not in caplog.text and ID_NUMBER not in answer.text
     assert PASSWORD not in caplog.text
+
+
+def test_a_server_error_has_the_safety_headers_too(db, a_route_that_breaks):
+    """21.1 (14 Nov): the 500 answer is made outside the middleware, so it used to have none."""
+    browser = TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
+
+    answer = browser.post(a_route_that_breaks, json={})
+
+    assert answer.status_code == 500
+    assert answer.headers["X-Frame-Options"] == "DENY"
+    assert "frame-ancestors 'none'" in answer.headers["Content-Security-Policy"]
+    assert answer.headers["Cache-Control"] == "no-store"
+    assert answer.headers["Strict-Transport-Security"] == "max-age=31536000"
+
+
+SOMEONES_HASH = "3f9a" * 16
+
+
+@pytest.fixture
+def a_route_the_database_refuses():
+    """Fails the way a duplicate account does: the database's own DETAIL line names the value."""
+
+    async def refused(request_body: dict) -> dict:
+        orig = Exception(
+            'duplicate key value violates unique constraint "uq_students_id_hash"\n'
+            f"DETAIL:  Key (id_hash)=({SOMEONES_HASH}) already exists."
+        )
+        raise IntegrityError("INSERT INTO students (id_hash) VALUES (%(id_hash)s)", None, orig) from orig
+
+    app.add_api_route("/api/test-only/refused", refused, methods=["POST"])
+    yield "/api/test-only/refused"
+    app.router.routes = [route for route in app.router.routes if getattr(route, "path", "") != "/api/test-only/refused"]
+
+
+def test_a_database_error_is_logged_without_its_detail_lines(db, caplog, a_route_the_database_refuses):
+    """X2 (14 Nov): "Key (id_hash)=(...) already exists" would put a student's ID hash in errors.log."""
+    caplog.set_level(logging.ERROR, logger="app.errors")
+    browser = TestClient(app, base_url="https://testserver", raise_server_exceptions=False)
+
+    answer = browser.post(a_route_the_database_refuses, json={})
+
+    assert answer.status_code == 500
+    assert SOMEONES_HASH not in caplog.text
+    assert 'unique constraint "uq_students_id_hash"' in caplog.text  # what went wrong, for whoever fixes it
+    assert "in refused" in caplog.text  # and where: the stack, without the values
 
 
 def test_the_error_log_never_drops_a_line_when_it_cant_start_a_new_file(tmp_path, monkeypatch):

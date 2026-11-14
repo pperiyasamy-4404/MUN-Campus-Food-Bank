@@ -462,14 +462,9 @@ def record_walk_in(
     day = _open_for_walk_ins(db, now)
 
     # 1.
-    hashed = id_hash(id_number)
-    student = db.scalar(select(Student).where(Student.id_hash == hashed).with_for_update())
-    new_account = student is None
-    if student is None:
-        student = Student(id_hash=hashed, created_at=now, created_by_staff_id=staff.id)
-        db.add(student)
-        db.flush()
-        accounts.log(db, staff, "created_student", now, student=student)
+    # Locked. Two counters typing the same new card at once: the second uses the
+    # first's new account, then finds today's walk-in and is refused (21.5).
+    student, new_account = accounts.find_or_make_student(db, id_hash(id_number), staff, now, lock=True)
     # A pickup in the old system counts toward the gap (decided 12 Nov).
     accounts.record_old_system_pickup(db, student, old_system_pickup_on, staff, now)
 

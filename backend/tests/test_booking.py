@@ -32,11 +32,12 @@ from app.problems import NotFound, Problem
 from app.services import booking as rules
 from app.services.booking import AlreadyBooked, Choice, TimeTaken
 from app.services.pickup_days import make_pickup_day
-from tests.helpers import MONDAY, add, make_student, wait_until_someone_is_waiting_for_a_lock, TEST_SETTINGS
+from tests.helpers import MONDAY, add, make_staff, make_student, wait_until_someone_is_waiting_for_a_lock, TEST_SETTINGS
 
 BEFORE_OPEN = datetime(2026, 11, 8, 20, 29, tzinfo=UTC)  # Sunday 4:59 pm
 OPEN = datetime(2026, 11, 8, 21, 0, tzinfo=UTC)  # Sunday 5:30 pm
 CLOSED = datetime(2026, 11, 9, 15, 30, tzinfo=UTC)  # Monday 12:00 pm
+NO_SHOW = datetime(2026, 11, 9, 21, 30, tzinfo=UTC)  # Monday 6:00 pm
 
 
 @pytest.fixture
@@ -142,7 +143,8 @@ def test_a_held_time_is_not_offered_to_others_until_the_hold_runs_out(db, monday
 
     with pytest.raises(TimeTaken, match="Someone else just took that time"):
         rules.hold_slot(db, ben, first.id, OPEN + timedelta(minutes=9))
-    rules.hold_slot(db, ben, first.id, OPEN + timedelta(minutes=10))
+    # Free 5 seconds after the 10 minutes, the grace for a last-second Book (review C1).
+    rules.hold_slot(db, ben, first.id, OPEN + timedelta(minutes=10, seconds=5))
 
 
 def test_a_booked_time_is_full(db, monday, food):
@@ -518,6 +520,83 @@ def test_food_with_no_number_can_be_booked_by_anyone_and_keeps_no_number(db, mon
     rules.cancel(db, db.get(Student, first.student_id), OPEN + timedelta(hours=1))
 
     assert food["rice"].stock is None
+
+
+# ---------- found by the review, 14 Nov ----------
+
+
+def test_a_hold_that_just_ran_out_is_kept_for_a_few_seconds(db, monday):
+    """C1: Ana presses Book a moment before her 10 minutes end, and her request may
+    wait a moment for the slot's lock. Ben can't take the time in those few seconds."""
+    ana, ben = make_student(db), make_student(db)
+    first = slots_of(db, monday)[0]
+    rules.hold_slot(db, ana, first.id, OPEN)
+    ends = OPEN + timedelta(minutes=10)
+
+    refused(db, TimeTaken, lambda: rules.hold_slot(db, ben, first.id, ends + timedelta(seconds=1)))
+    assert rules.hold_slot(db, ben, first.id, ends + timedelta(seconds=6)).slot_id == first.id
+
+
+def test_book_says_the_time_was_taken_if_it_filled_up_while_book_waited(db, monday, food):
+    """C1: Ana's Book read the clock before her hold ran out, then waited for the
+    slot's lock long enough for Ben to hold the time. Ana books it. Ben's Book must
+    then say so in words, not answer "Something went wrong" (the database's
+    not-over-capacity rule refusing him)."""
+    ana, ben = make_student(db), make_student(db)
+    first = slots_of(db, monday)[0]
+    rice = [Choice(food["rice"].id)]
+    rules.hold_slot(db, ana, first.id, OPEN)
+    ends = OPEN + timedelta(minutes=10)
+    rules.hold_slot(db, ben, first.id, ends + timedelta(seconds=30))
+    rules.book(db, ana, rice, [], ends - timedelta(seconds=1))
+
+    refusal = refused(db, TimeTaken, lambda: rules.book(db, ben, rice, [], ends + timedelta(seconds=31)))
+
+    assert refusal.message == "Someone else just took that time. Choose another one."
+
+
+@pytest.mark.parametrize("stock", [None, 2], ids=["no number", "counted"])
+def test_food_that_ran_out_is_not_put_back_until_someone_checks_the_shelf(db, monday, food, stock):
+    """C2: Sam finds no rice while packing one bag. The other bag with rice becomes
+    a no-show, which would put its rice back: but there is none on the shelf.
+    It stays at 0 until someone checks the shelf (a count, or In stock)."""
+    from app.services import no_shows, packing
+
+    rice = food["rice"]
+    rice.stock = stock
+    first = booked(db, make_student(db), monday, food, "rice")
+    second = booked(db, make_student(db), monday, food, "rice")
+    packing.pack(db, first.id, [packing.Missing(rice.id)], [], [], make_staff(db), CLOSED)
+    assert (rice.stock, rice.ran_out_at) == (0, CLOSED)
+
+    no_shows.mark_no_show(db, second.id, NO_SHOW)
+
+    assert rice.stock == 0
+
+
+def test_two_bookings_that_draw_the_same_code_both_get_one(db, monday, food, monkeypatch):
+    """C8: two students booking different times run side by side, so neither sees
+    the other's code yet. If both draw K3P, the second quietly draws again,
+    instead of answering "Something went wrong"."""
+    first = booked(db, make_student(db), monday, food, "rice")
+    other = "X9Y" if first.code != "X9Y" else "Y9X"
+    draws = iter([first.code, other])
+    monkeypatch.setattr(rules, "_new_code", lambda db, day: next(draws))
+
+    second = booked(db, make_student(db), monday, food, "rice")
+
+    assert second.code == other
+
+
+def test_a_day_with_every_booking_code_taken_says_so(db, monday, food, monkeypatch):
+    """C5: with 1 possible code, the second booking can't get one. It says so, rather than trying forever."""
+    monkeypatch.setattr(rules, "CODE_LETTERS", "A")
+    monkeypatch.setattr(rules, "CODE_DIGITS", "2")
+    booked(db, make_student(db), monday, food, "rice")
+
+    refusal = refused(db, Problem, lambda: booked(db, make_student(db), monday, food, "rice"))
+
+    assert "no booking codes left" in refusal.message
 
 
 def test_two_bookings_with_each_others_food_as_substitutes_never_trap_each_other(engine, world, monkeypatch):

@@ -1,6 +1,7 @@
 from datetime import date, datetime, time
 
 from sqlalchemy import Date, DateTime, MetaData, Text, Time, create_engine
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import config
@@ -26,6 +27,15 @@ class Base(DeclarativeBase):
         date: Date(),
         time: Time(),
     }
+
+
+def refused_by(error: IntegrityError) -> str:
+    """The name of the database rule that refused a change, like "uq_bookings_pickup_day_id_code".
+
+    Code that expects one rule to refuse sometimes (two people saving the same
+    name at once) checks the name, so any other refusal still fails loudly.
+    """
+    return getattr(getattr(error.orig, "diag", None), "constraint_name", "") or ""
 
 
 # hide_parameters: if a database error is printed or logged, it shows the SQL

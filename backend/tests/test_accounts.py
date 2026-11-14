@@ -116,6 +116,29 @@ def test_a_later_code_without_the_date_keeps_it(db_with_settings):
     assert db.scalar(select(Student)).old_system_pickup_on == date(2026, 11, 1)
 
 
+def test_an_older_old_system_date_never_replaces_a_later_one(db_with_settings):
+    """C3 (review, 14 Nov): 5 November at the first code, then 1 October from an older
+    paper record at a password reset. The gap keeps counting from 5 November."""
+    db = db_with_settings
+    sam = make_staff(db, "Sam")
+    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW, date(2026, 11, 5))
+
+    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW + timedelta(days=1), date(2026, 10, 1))
+
+    assert db.scalar(select(Student)).old_system_pickup_on == date(2026, 11, 5)
+    assert [action for action, *_ in log_actions(db)].count("recorded_old_system_pickup") == 1
+
+
+def test_a_later_old_system_date_replaces_an_earlier_one(db_with_settings):
+    db = db_with_settings
+    sam = make_staff(db, "Sam")
+    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW, date(2026, 10, 1))
+
+    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW + timedelta(days=1), date(2026, 11, 5))
+
+    assert db.scalar(select(Student)).old_system_pickup_on == date(2026, 11, 5)
+
+
 def test_the_old_system_pickup_cannot_be_in_the_future(db_with_settings):
     db = db_with_settings
 
@@ -604,6 +627,63 @@ def test_two_coordinators_make_each_other_volunteers_at_the_same_moment(engine, 
     with Session(engine) as db:
         roles = dict(db.execute(select(Staff.username, Staff.role).where(Staff.id.in_(two_coordinators.values()))).all())
     assert roles == {"Race Alex": "coordinator", "Race Jordan": "volunteer"}
+
+
+@pytest.fixture
+def counter_staff(engine):
+    """The settings and Sam, saved for real, for two volunteers at the counter at once."""
+    with Session(engine) as db:
+        db.add(Settings(**TEST_SETTINGS))
+        sam = Staff(username="Race Sam", role="volunteer")
+        db.add(sam)
+        db.commit()
+        sam_id = sam.id
+    yield sam_id
+    with Session(engine) as tidy:
+        tidy.execute(delete(AuditLog).where(AuditLog.staff_id == sam_id))
+        tidy.execute(delete(Student).where(Student.id_hash == id_hash(ID_NUMBER)))
+        tidy.execute(delete(Staff).where(Staff.id == sam_id))
+        tidy.execute(delete(Settings))
+        tidy.commit()
+
+
+def test_two_volunteers_give_a_new_card_a_code_at_the_same_moment(engine, counter_staff):
+    """21.5 (14 Nov): both find no account and both make one. The second waits for the
+    first, and the database refuses its copy. It now uses the account just made,
+    instead of answering "Something went wrong"."""
+    results = {}
+
+    def second_counter():
+        with Session(engine) as db:
+            try:
+                issued = accounts.give_student_setup_code(db, ID_NUMBER, db.get(Staff, counter_staff), NOW, date(2026, 11, 1))
+                db.commit()
+                results["second"] = issued.new_account
+            except Exception as error:  # noqa: BLE001 - the 500 is exactly what this test looks for
+                results["second"] = type(error).__name__
+
+    with Session(engine) as db:
+        accounts.give_student_setup_code(db, ID_NUMBER, db.get(Staff, counter_staff), NOW, date(2026, 11, 1))
+        racer = threading.Thread(target=second_counter)
+        racer.start()
+        wait_until_someone_is_waiting_for_a_lock(engine)
+        db.commit()
+    racer.join(timeout=10)
+
+    assert results == {"second": False}
+    with Session(engine) as db:
+        assert len(db.scalars(select(Student).where(Student.id_hash == id_hash(ID_NUMBER))).all()) == 1
+
+
+def test_two_coordinators_add_the_same_name_at_the_same_moment(db_with_settings, monkeypatch):
+    """Both checked "no Sam yet" before either saved. The second is told the name is taken."""
+    db = db_with_settings
+    alex = coordinator(db)
+    accounts.add_volunteer(db, "Sam", alex, NOW)
+    monkeypatch.setattr(accounts, "_staff_named", lambda db, username: None)  # as if it checked before the first saved
+
+    with pytest.raises(NameTaken, match="already an account called sam"):
+        accounts.add_volunteer(db, "sam", alex, NOW)
 
 
 # ---------- the setup script (R3) ----------

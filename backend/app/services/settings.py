@@ -48,6 +48,11 @@ SETTING_NAMES = [
 # booking already open. Days are made a week ahead, from tomorrow.
 MOST_DAYS_BEFORE = DAYS_AHEAD.days - 1
 
+# Booking codes like K3P: 4,232 a day, and cancelled bookings keep theirs. Half
+# of them for places leaves room for cancellations (review C5, 14 Nov). The
+# food bank's real day is 24 places.
+MOST_PLACES_A_DAY = 2000
+
 
 def food_bank_settings(db: Session) -> Settings:
     settings = db.get(Settings, 1)
@@ -115,6 +120,12 @@ def why_not_fit(values: dict, hours: list[WeeklyHours]) -> str | None:
         length = datetime.combine(date.min, day.ends_at) - datetime.combine(date.min, day.starts_at)
         if length < slot:
             return f"{name}: the pickup hours are shorter than one {values['slot_minutes']}-minute slot."
+        places = (length // slot) * values["slot_capacity"]
+        if places > MOST_PLACES_A_DAY:
+            return (
+                f"{name}: that's {places:,} places a day. A day can have at most {MOST_PLACES_A_DAY:,}, "
+                "so every booking gets its own code. Use longer times or fewer students per time."
+            )
     return None
 
 

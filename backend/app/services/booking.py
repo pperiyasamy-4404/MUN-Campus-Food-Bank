@@ -18,8 +18,10 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.db import refused_by
 from app.models import Booking, BookingItem, BookingSubstitute, Hold, Item, PickupDay, Settings, Slot, Student, Variety
 from app.problems import NotFound, Problem
 from app.services.pickup_days import booking_status, say_day, say_moment
@@ -31,6 +33,14 @@ UPCOMING = ("booked", "packed")
 # the pattern can't spell a word. No I, L or O, and no 0 or 1, to avoid mix-ups.
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ"
 CODE_DIGITS = "23456789"
+# How many times to draw again when another booking took the same code at the
+# same moment (review C8, 14 Nov). Drawing twice in a row is already rare.
+CODE_TRIES = 20
+
+# A hold stays someone's for a few seconds after it runs out (review C1, 14 Nov).
+# A student who pressed Book just before their 10 minutes ended may wait a
+# moment for the slot's lock. In those seconds nobody else can take the time.
+HOLD_GRACE = timedelta(seconds=5)
 
 
 class TimeTaken(Problem):
@@ -151,7 +161,7 @@ def hold_slot(db: Session, student: Student, slot_id: int, now: datetime) -> Hol
     others_holding = db.scalar(
         select(func.count())
         .select_from(Hold)
-        .where(Hold.slot_id == slot.id, Hold.held_until > now, Hold.student_id != student.id)
+        .where(Hold.slot_id == slot.id, Hold.held_until > now - HOLD_GRACE, Hold.student_id != student.id)
     )
     if slot.booked_count + others_holding >= slot.capacity:
         raise TimeTaken("Someone else just took that time. Choose another one.")
@@ -172,10 +182,10 @@ def let_go(db: Session, student: Student) -> None:
 
 
 def places_held(db: Session, slot_ids: list[int], now: datetime) -> dict[int, int]:
-    """For each slot, how many students are holding it right now."""
+    """For each slot, how many students are holding it right now, the few seconds' grace included."""
     rows = db.execute(
         select(Hold.slot_id, func.count())
-        .where(Hold.slot_id.in_(slot_ids), Hold.held_until > now)
+        .where(Hold.slot_id.in_(slot_ids), Hold.held_until > now - HOLD_GRACE)
         .group_by(Hold.slot_id)
     )
     return {slot_id: count for slot_id, count in rows}
@@ -233,7 +243,11 @@ def book(db: Session, student: Student, items: list[Choice], substitutes: list[i
     # 3. The food.
     _check_food(db, items, substitutes, settings)
 
-    # 4. A place in the slot. The hold kept it free, and the database rule is the safety net.
+    # 4. A place in the slot. The hold kept it free, and the database rule is the
+    # safety net. But a Book that waited for the slot's lock past someone else's
+    # hold running out may have filled it a moment ago (review C1): say so in words.
+    if slot.booked_count >= slot.capacity:
+        raise TimeTaken("Someone else just took that time. Choose another one.")
     slot.booked_count += 1
 
     # 5. The food off stock, and the substitutes locked, all lowest id first.
@@ -257,16 +271,7 @@ def book(db: Session, student: Student, items: list[Choice], substitutes: list[i
         variety.take(choice.quantity)
 
     # 6. Save it all.
-    booking = Booking(
-        student_id=student.id,
-        pickup_day_id=day.id,
-        slot_id=slot.id,
-        code=_new_code(db, day),
-        status="booked",
-        booked_at=now,
-    )
-    db.add(booking)
-    db.flush()
+    booking = _save_with_a_free_code(db, student, day, slot, now)
     db.add_all(BookingItem(booking_id=booking.id, variety_id=c.variety_id, quantity=c.quantity) for c in items)
     db.add_all(
         BookingSubstitute(booking_id=booking.id, rank=rank, variety_id=variety_id)
@@ -338,9 +343,47 @@ def _check_food(db: Session, items: list[Choice], substitutes: list[int], settin
             raise Problem(f"You can choose {limit} {name} at most, counting all its kinds together.")
 
 
+def _save_with_a_free_code(db: Session, student: Student, day: PickupDay, slot: Slot, now: datetime) -> Booking:
+    """Save the booking with a code nobody else has on this day.
+
+    Two students booking different times at the same moment hold different
+    slot locks, so neither can see the other's new code yet. If both drew the
+    same one, the database's unique rule refuses the second, and it quietly
+    draws again (review C8, 14 Nov), instead of answering "Something went wrong".
+    The savepoint means a refused try leaves the rest of the booking as it was.
+    """
+    for _ in range(CODE_TRIES):
+        try:
+            with db.begin_nested():
+                booking = Booking(
+                    student_id=student.id,
+                    pickup_day_id=day.id,
+                    slot_id=slot.id,
+                    code=_new_code(db, day),
+                    status="booked",
+                    booked_at=now,
+                )
+                db.add(booking)
+                db.flush()
+            return booking
+        except IntegrityError as error:
+            if refused_by(error) != "uq_bookings_pickup_day_id_code":
+                raise
+    raise Problem("Sorry, something got in the way. Please press Book again.")
+
+
 def _new_code(db: Session, day: PickupDay) -> str:
-    """A code nobody else has on this day. The database's unique rule is the safety net."""
+    """A code nobody else has on this day, as far as this request can see.
+
+    With 23 letters and 8 digits there are 4,232 codes a day. The Settings page
+    keeps a day to 2,000 places, but cancelled bookings keep their codes too,
+    so if every code is taken, it says so rather than trying forever (review C5).
+    """
     taken = set(db.scalars(select(Booking.code).where(Booking.pickup_day_id == day.id)))
+    if len(taken) >= len(CODE_LETTERS) * len(CODE_DIGITS) * len(CODE_LETTERS):
+        raise Problem(
+            f"There are no booking codes left for {say_day(day.pickup_date)}. Please tell the food bank."
+        )
     while True:
         code = secrets.choice(CODE_LETTERS) + secrets.choice(CODE_DIGITS) + secrets.choice(CODE_LETTERS)
         if code not in taken:

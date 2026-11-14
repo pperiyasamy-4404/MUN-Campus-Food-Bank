@@ -85,8 +85,14 @@ class Variety(Base):
             self.stock -= quantity
 
     def put_back(self, quantity: int) -> None:
-        """Cancelled, a no-show, or taken out of a bag. Food with no number keeps no number."""
-        if self.stock is not None:
+        """Cancelled, a no-show, or taken out of a bag. Food with no number keeps no number.
+
+        Nothing goes back while the food is marked out of stock (or found while
+        packing): a packer found the shelf empty, so a bag cancelled later has
+        nothing to give back. Adding 1 would show "1 left" of food that isn't
+        there (review C2, 14 Nov). It stays at 0 until someone checks the shelf.
+        """
+        if self.stock is not None and self.ran_out_at is None and self.found_at is None:
             self.stock += quantity
 
     __table_args__ = (

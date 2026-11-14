@@ -18,6 +18,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.db import refused_by
 from app.models import Booking, BookingItem, Category, Item, Staff, Tag, Variety, VarietyTag
 from app.problems import NameTaken, NotFound, Problem
 
@@ -241,8 +242,7 @@ def _save_name(
             db.add(row)
             db.flush()
     except IntegrityError as error:
-        rule = getattr(getattr(error.orig, "diag", None), "constraint_name", "") or ""
-        if rule.startswith("uq_"):
+        if refused_by(error).startswith("uq_"):
             raise NameTaken(taken) from None
         raise
 

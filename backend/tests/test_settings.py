@@ -73,6 +73,17 @@ def test_pickup_hours_make_sense_on_their_own():
     assert why_not([SAMPLE_HOURS[0], SAMPLE_HOURS[0]]) == "Each day of the week can have one set of pickup hours."
 
 
+def test_a_day_never_has_more_places_than_booking_codes_can_cover():
+    """C5 (review, 14 Nov): 4,232 codes a day, and cancelled bookings keep theirs.
+    5-minute times with 50 students for 8 hours would be 4,800 places."""
+    long_day = [WeeklyHours(1, time(10, 0), time(18, 0))]
+    assert why_not(long_day, slot_minutes=5, slot_capacity=50, booking_closes_time=time(9, 0)) == (
+        "Monday: that's 4,800 places a day. A day can have at most 2,000, so every booking "
+        "gets its own code. Use longer times or fewer students per time."
+    )
+    assert why_not(long_day, slot_minutes=10, slot_capacity=40, booking_closes_time=time(9, 0)) is None
+
+
 # ---------- saving ----------
 
 

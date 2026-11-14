@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the review found</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --bg: #f8fafc; --card: #ffffff;
+    --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --green: #065f46; --green-bg: #d1fae5;
+    --amber: #92400e; --amber-bg: #fef3c7;
+    --red: #b91c1c; --red-bg: #fee2e2;
+    --purple: #6b21a8; --purple-bg: #f3e8ff;
+    --slate-bg: #f1f5f9; --suggest-bg: #eff6ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 960px; margin: 0 auto; padding: 36px 16px 90px; }
+  .eyebrow { margin: 0; color: var(--blue); font-weight: 700; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 4px 0 10px; }
+  h2 { font-size: 1.45rem; line-height: 1.3; margin: 56px 0 12px; padding-top: 18px; border-top: 2px solid var(--line); }
+  h3 { font-size: 1.12rem; line-height: 1.35; margin: 0 0 6px; }
+  h3 .num { color: var(--blue); margin-right: 6px; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 8px 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  .lead { color: var(--muted); font-size: 1.05rem; }
+  a { color: var(--blue); }
+  code { background: var(--slate-bg); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; padding: 0; list-style: none; }
+  .toc a { display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); text-decoration: none; font-weight: 600; font-size: .95rem; }
+
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: .92rem; border: 1px solid var(--line); margin: 14px 0; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--slate-bg); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--blue); border-radius: 14px; padding: 18px 20px; margin: 20px 0; }
+  .card.must { border-left-color: var(--red); }
+  .card.should { border-left-color: var(--amber); }
+  .card.optional { border-left-color: var(--green); }
+  .card.choice { border-left-color: var(--purple); }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: .78rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .t-must { color: var(--red); background: var(--red-bg); }
+  .t-should { color: var(--amber); background: var(--amber-bg); }
+  .t-optional { color: var(--green); background: var(--green-bg); }
+  .t-choice { color: var(--purple); background: var(--purple-bg); }
+  .t-work { color: var(--muted); background: var(--slate-bg); }
+  .t-checked { color: var(--blue); background: var(--blue-bg); }
+  .label { display: block; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 14px 0 2px; }
+  .example { background: var(--slate-bg); border-radius: 10px; padding: 10px 14px; margin: 6px 0; }
+  .example p { margin: 4px 0; }
+  .advice { background: var(--suggest-bg); border-radius: 10px; padding: 10px 14px; margin: 10px 0 4px; }
+  .advice p { margin: 4px 0; }
+  .note { border-left: 4px solid var(--amber); background: var(--amber-bg); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; }
+  .note p { margin: 4px 0; }
+
+  .decide { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+  .decide span { font-weight: 700; font-size: .9rem; color: var(--muted); margin-right: 4px; }
+  .decide button { font: inherit; font-size: .92rem; min-height: 40px; padding: 4px 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  .decide button[aria-pressed="true"][data-v="yes"] { background: var(--green-bg); border-color: var(--green); color: var(--green); font-weight: 700; }
+  .decide button[aria-pressed="true"][data-v="later"] { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); font-weight: 700; }
+  .decide button[aria-pressed="true"][data-v="no"] { background: var(--red-bg); border-color: var(--red); color: var(--red); font-weight: 700; }
+
+  .summary { position: sticky; top: 0; z-index: 5; background: var(--card); border: 1px solid var(--line); border-radius: 0 0 12px 12px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; box-shadow: 0 2px 8px rgba(15,23,42,.06); }
+  .summary b { font-size: .95rem; }
+  .summary button { font: inherit; font-size: .92rem; min-height: 40px; padding: 4px 14px; border-radius: 8px; border: 1px solid var(--blue); background: var(--blue); color: #fff; cursor: pointer; }
+  .summary button.plain { background: var(--card); color: var(--blue); }
+  #copied { color: var(--green); font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Campus Food Bank · 14 November 2026</p>
+  <h1>What the review found, in simple words</h1>
+  <p class="lead">
+    Another AI read our code (using the review brief) and wrote <code>Claude outputs/FOOD-BANK-REVIEW.md</code>.
+    This page explains every idea from it in simple English, with a small example, so we can choose
+    which ones to build. Each one has my advice too.
+  </p>
+
+  <div class="note">
+    <p><b>The good news first.</b> The review says the project is in good shape. Nothing it found breaks a rule in the
+    database: the database still refuses overbooking, negative stock and double bookings. Most problems are
+    "a person sees a confusing error" or "a number can be a little wrong". Most fixes are a few lines.</p>
+  </div>
+
+  <div class="note">
+    <p><b>How to read the tags</b></p>
+    <p><span class="tag t-must">Before going live</span> must be done before real students use it ·
+       <span class="tag t-should">Should do</span> a real problem, worth fixing soon ·
+       <span class="tag t-optional">Optional</span> nice, but fine without it ·
+       <span class="tag t-choice">Your choice</span> not a bug, a decision only you can make</p>
+    <p><span class="tag t-work">Small</span> an hour or less ·
+       <span class="tag t-work">Medium</span> half a day to a day ·
+       <span class="tag t-checked">Checked ✓</span> I looked at the code myself and it's real.
+       Without this tag, it's what the review says, and I'll check it before changing anything.</p>
+    <p><b>Words used a lot:</b> a <b>500</b> is the server's "Something went wrong on our side" answer, the one
+       people see when there's a bug. A <b>409</b> is a normal, readable refusal, like "Someone else just took
+       that time". A <b>race</b> is when two people press a button at the same moment and the computer has to decide
+       who goes first.</p>
+  </div>
+
+  <div class="summary" id="summary" aria-live="polite">
+    <b id="counts">Your choices: 0 Yes · 0 Later · 0 No · 46 not chosen yet</b>
+    <button type="button" id="copy">Copy my choices</button>
+    <button type="button" class="plain" id="clear">Clear</button>
+    <span id="copied" hidden>Copied. Paste it to Claude.</span>
+  </div>
+
+  <ul class="toc">
+    <li><a href="#top">The top five</a></li>
+    <li><a href="#all">Everything in one table</a></li>
+    <li><a href="#live">Before going live</a></li>
+    <li><a href="#bugs">Bugs</a></li>
+    <li><a href="#safety">Safety and privacy</a></li>
+    <li><a href="#students">Students and volunteers</a></li>
+    <li><a href="#speed">Speed and hosting</a></li>
+    <li><a href="#code">Code and tests</a></li>
+    <li><a href="#github">GitHub and your CV</a></li>
+    <li><a href="#plan">My suggested plan</a></li>
+  </ul>
+
+  <!-- ===================================================== -->
+  <h2 id="top">The review's top five</h2>
+  <ol>
+    <li><a href="#A1">A1</a> Say on the website that it's a student project.</li>
+    <li><a href="#H3">H3</a> Stop a few slow connections from freezing the site on booking night.</li>
+    <li><a href="#C1">C1</a>, <a href="#C8">C8</a>, <a href="#X2">X2</a> Turn three rare 5 pm "Something went wrong" errors into readable answers.</li>
+    <li><a href="#C2">C2</a> Stop "Out of stock" from turning into stock that isn't on the shelf.</li>
+    <li><a href="#S1">S-1</a> Keep the student's food list when their 10 minutes run out.</li>
+  </ol>
+  <p>I agree with all five.</p>
+
+  <!-- ===================================================== -->
+  <h2 id="all">Everything in one table</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>#</th><th>In a few words</th><th>How important</th><th>Work</th><th>My advice</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#A1">A1</a></td><td>"A student project" line on the site</td><td><span class="tag t-must">Before live</span></td><td>Small</td><td>Yes, now</td></tr>
+      <tr><td><a href="#A2">A2</a></td><td>A privacy page for students</td><td><span class="tag t-must">Before live</span></td><td>Small</td><td>Yes, now or later</td></tr>
+      <tr><td><a href="#H3">H3</a></td><td>Timeouts in Caddy for slow connections</td><td><span class="tag t-must">Before live</span></td><td>Small</td><td>Yes (deploy page)</td></tr>
+      <tr><td><a href="#C1">C1</a></td><td>Hold runs out while Book waits → 500</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#C2">C2</a></td><td>"Out of stock" food comes back as "1 left"</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#C3">C3</a></td><td>An older old-system date can shorten the 30 days</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#C8">C8</a></td><td>Two bookings get the same code → 500</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#X2">X2</a></td><td>A rare error writes the ID hash into the error log</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#R215">21.5</a></td><td>Two volunteers make the same new card → 500</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes (with C8)</td></tr>
+      <tr><td><a href="#C7">C7</a></td><td>Extras aren't recorded at the counter any more</td><td><span class="tag t-choice">Your choice</span></td><td>Small</td><td>Decide</td></tr>
+      <tr><td><a href="#C4">C4</a></td><td>A day closed far ahead keeps old hours if reopened</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Later</td></tr>
+      <tr><td><a href="#C5">C5</a></td><td>Booking codes could run out with huge settings</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Yes, tiny</td></tr>
+      <tr><td><a href="#C6">C6</a></td><td>"Change time" gives a fresh 10 minutes</td><td><span class="tag t-choice">Your choice</span></td><td>Small</td><td>Accept it</td></tr>
+      <tr><td><a href="#X1">X1</a></td><td>Check where a request comes from (CSRF)</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#X3a">X3a</a></td><td>Slow down guessing from one computer (per IP)</td><td><span class="tag t-should">Should</span></td><td>Medium</td><td>Yes, carefully</td></tr>
+      <tr><td><a href="#X3b">X3b</a></td><td>Log when a volunteer checks a card</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#X3c">X3c</a></td><td>Public page shows "free/taken", not numbers</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Later</td></tr>
+      <tr><td><a href="#X4">X4</a></td><td>"Fewer than 5" can be worked out</td><td><span class="tag t-choice">Your choice</span></td><td>Small</td><td>Write it down</td></tr>
+      <tr><td><a href="#R211">21.1</a></td><td>Error answers miss the safety headers</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#X5a">X5a</a></td><td>Refuse to start with a weak secret key</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#X5b">X5b</a></td><td>Clean photo location data on the server</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Later</td></tr>
+      <tr><td><a href="#X5c">X5c</a></td><td>Accented passwords on iPhone vs Android</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Later</td></tr>
+      <tr><td><a href="#X5d">X5d</a></td><td>"Log them out everywhere" at the counter</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Yes, cheap</td></tr>
+      <tr><td><a href="#S1">S-1</a></td><td>Keep the food list when time runs out</td><td><span class="tag t-should">Should</span></td><td>Medium</td><td>Yes</td></tr>
+      <tr><td><a href="#S2">S-2</a></td><td>Times page refreshes by itself</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#S3">S-3</a></td><td>"Give a setup code now" after a first walk-in</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#S4">S-4</a></td><td>Ask the old-system question only for new accounts</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Yes, after C3</td></tr>
+      <tr><td><a href="#S5a">S-5a</a></td><td>A nicer "Cancel booking?" box</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Yes, cheap</td></tr>
+      <tr><td><a href="#S5b">S-5b</a></td><td>Go back to the times when booking closed early</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#S5c">S-5c</a></td><td>"Add to calendar" file</td><td><span class="tag t-choice">Your choice</span></td><td>Small</td><td>Decide</td></tr>
+      <tr><td><a href="#H1">H1</a></td><td>Photos use the same 15 places as Book</td><td><span class="tag t-should">Should</span></td><td>Medium</td><td>Yes</td></tr>
+      <tr><td><a href="#H2">H2</a></td><td>Booking page asks for the food list too often</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#H6">H6</a></td><td>Remember the pickup days list for 1–2 seconds</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#H5">H5</a></td><td>2 password checks at once, not 4</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Test first</td></tr>
+      <tr><td><a href="#H4a">H4a</a></td><td>A health check and a jobs alarm</td><td><span class="tag t-must">Before live</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#H4b">H4b</a></td><td>Server updates, backups kept 30 days, encrypted</td><td><span class="tag t-must">Before live</span></td><td>Small</td><td>Yes (deploy page)</td></tr>
+      <tr><td><a href="#H4c">H4c</a></td><td>Load test again on the real server</td><td><span class="tag t-must">Before live</span></td><td>Medium</td><td>Yes, when hosting</td></tr>
+      <tr><td><a href="#R21x">21.8/21.10</a></td><td>Backup wording in the rules; jobs.log grows forever</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Yes, tiny</td></tr>
+      <tr><td><a href="#M1">M1</a></td><td>One file for all the locks, that checks the order</td><td><span class="tag t-optional">Optional</span></td><td>Medium</td><td>Yes, later</td></tr>
+      <tr><td><a href="#M2">M2</a></td><td>New kinds of tests: random sequences, browser tests</td><td><span class="tag t-optional">Optional</span></td><td>Medium</td><td>Yes, later</td></tr>
+      <tr><td><a href="#M3">M3</a></td><td>Split the biggest files</td><td><span class="tag t-optional">Optional</span></td><td>Medium</td><td>Later</td></tr>
+      <tr><td><a href="#M4">M4</a></td><td>Check libraries for known security holes in CI</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#G1">G1</a></td><td>Fix README numbers and extras line</td><td><span class="tag t-should">Should</span></td><td>Small</td><td>Yes</td></tr>
+      <tr><td><a href="#G2">G2</a></td><td>Move the explainer pages into a folder</td><td><span class="tag t-optional">Optional</span></td><td>Small</td><td>Your choice</td></tr>
+      <tr><td><a href="#G3">G3</a></td><td>A licence, and the logo in a public repo</td><td><span class="tag t-choice">Your choice</span></td><td>Small</td><td>Decide</td></tr>
+      <tr><td><a href="#G4">G4</a></td><td>A picture of how it fits together, and a short GIF</td><td><span class="tag t-optional">Optional</span></td><td>Medium</td><td>Later</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2 id="live">Before going live</h2>
+  <p>None of these change how the app works. They matter the moment anyone outside your own testing can open the site.</p>
+
+  <div class="card must" id="A1" data-id="A1" data-title="'A student project' line on the site">
+    <div class="head"><h3><span class="num">A1</span>Say on the website that it's a student project</h3>
+      <div class="tags"><span class="tag t-must">Before going live</span><span class="tag t-work">Small</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>The website has the food bank's logo and MUN's claret colour, and it asks for a MUN ID number and a password.
+       But nowhere on the site does it say it's unofficial. The README says so, but students don't read the README.</p>
+    <span class="label">Tiny example</span>
+    <div class="example"><p>A friend shares the link. A student sees "MUN Campus Food Bank", a login box, and "Enter the 9 digits on your MUN card".
+       It looks exactly like a fake website trying to steal MUN passwords (phishing), even though it isn't.</p></div>
+    <span class="label">The fix</span>
+    <p>One line on the home, login and setup pages: <b>"A student project, not run by the Campus Food Bank or MUN."</b>
+       Remove it once the food bank agrees in writing.</p>
+    <div class="advice"><p><b>My advice: yes, now.</b> It takes minutes and it protects you, not only the students.</p></div>
+  </div>
+
+  <div class="card must" id="A2" data-id="A2" data-title="Privacy page for students">
+    <div class="head"><h3><span class="num">A2</span>A privacy page: what we keep about students</h3>
+      <div class="tags"><span class="tag t-must">Before going live</span><span class="tag t-work">Small</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>The privacy design is very good, but the website never tells students about it.</p>
+    <span class="label">What the page would say</span>
+    <ul>
+      <li><b>What we keep:</b> a scrambled form of your ID number (a keyed hash), a scrambled password, your bookings and food, and the date of your last pickup.</li>
+      <li><b>How long:</b> booking details 90 days. An account with no pickup for a year is deleted.</li>
+      <li><b>Who sees what:</b> volunteers see your booking code and food, never your ID number.</li>
+      <li><b>Who to contact.</b></li>
+    </ul>
+    <span class="label">Why</span>
+    <p>MUN's privacy office will ask for the same thing anyway (Newfoundland's privacy law is called ATIPPA). Write it once, use it twice.</p>
+    <div class="advice"><p><b>My advice: yes.</b> I can write it now, and link it from the setup page. It's also a good page to show in an interview.</p></div>
+  </div>
+
+  <div class="card must" id="H3" data-id="H3" data-title="Caddy timeouts for slow connections">
+    <div class="head"><h3><span class="num">H3</span>A few slow connections can freeze booking night</h3>
+      <div class="tags"><span class="tag t-must">Before going live</span><span class="tag t-work">Small</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>Remember the "queue at the door" (<code>door.py</code>): only 15 requests are inside at once, the rest wait. A request
+       takes its place inside <b>before</b> the server has read what it's sending. Someone can send 15 logins very, very slowly,
+       one letter per second, and hold all 15 places for as long as they like. They don't even need an account.</p>
+    <span class="label">Tiny example</span>
+    <div class="example"><p>At 4:59 pm someone starts 30 slow connections (15 for each of the 2 server processes). At 5:00 pm booking opens and every student waits forever.
+       It's called a "slowloris" attack.</p></div>
+    <span class="label">The fix</span>
+    <p>A few lines in the Caddy settings (Caddy is the "front door" program from the deploy page): give up on a request whose body takes more than 10 seconds,
+       refuse bodies bigger than 3 MB (that also answers the big-photo problem, 21.6), and have Caddy collect small bodies fully before passing them on.
+       No change to our Python code.</p>
+    <div class="advice"><p><b>My advice: yes.</b> I'll add it to <code>deploy-to-the-cloud.html</code> now, so it's in place the day you host.</p></div>
+  </div>
+
+  <div class="card must" id="H4a" data-id="H4a" data-title="Health check and jobs alarm">
+    <div class="head"><h3><span class="num">H4a</span>A health check, and an alarm if the jobs stop running</h3>
+      <div class="tags"><span class="tag t-must">Before going live</span><span class="tag t-work">Small</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>If the jobs script stops (say cron breaks), no-shows aren't marked and no new pickup days are made, and nobody notices for days.</p>
+    <span class="label">The fix</span>
+    <ul>
+      <li>A tiny address <code>/api/health</code>: "the database answers, and the jobs last ran at 3:15 pm". A free website checker visits it every few minutes and emails you if it fails.</li>
+      <li>After each successful jobs run, cron sends a "still alive" ping to a free service (like healthchecks.io). If the ping doesn't come, it emails you.</li>
+    </ul>
+    <span class="label">Does this go against a decision?</span>
+    <p>No. On 11 November you said no warning <b>inside the app</b> for the coordinator. This is for whoever runs the server, which is what you decided.</p>
+    <div class="advice"><p><b>My advice: yes</b>, when you host. The <code>/api/health</code> part is small and I can add it any time.</p></div>
+  </div>
+
+  <div class="card must" id="H4b" data-id="H4b" data-title="Server updates, backups 30 days, encrypted">
+    <div class="head"><h3><span class="num">H4b</span>Server updates, and how long backups are kept</h3>
+      <div class="tags"><span class="tag t-must">Before going live</span><span class="tag t-work">Small</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>We promise "booking details are deleted after 90 days". But a backup made on day 89 still has them. Copies on your laptop could keep them for years.</p>
+    <span class="label">The fix</span>
+    <ul>
+      <li>Delete backup copies older than about 30 days, and tell students "90 days, plus up to 30 days in backups".</li>
+      <li>Lock (encrypt) the copies that leave the server. Never keep them in the same place as the secret key.</li>
+      <li>Turn on automatic security updates on the server, and reboot it once a month, never on a Monday or Thursday.</li>
+      <li>Write down that the secret key can never be changed (every student would have to make a new account). Change the database password and server keys once a year instead.</li>
+    </ul>
+    <div class="advice"><p><b>My advice: yes.</b> I'll add these steps to the deploy page.</p></div>
+  </div>
+
+  <div class="card must" id="H4c" data-id="H4c" data-title="Load test again on the real server">
+    <div class="head"><h3><span class="num">H4c</span>Run the load test again on the real server</h3>
+      <div class="tags"><span class="tag t-must">Before going live</span><span class="tag t-work">Medium</span></div></div>
+    <p>The last load test used 12 times a day (the old 3:30–5:30 hours). Now there are 24. It also never asked for photos (see H1).
+       It should be run again on the real Linux server, with the real hours, photos, and the Caddy timeouts in place.
+       The load test needs small changes to work on Linux.</p>
+    <div class="advice"><p><b>My advice: yes, when you host.</b> Not before.</p></div>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2 id="bugs">Bugs</h2>
+  <p>Real mistakes in the code. The database still keeps the rules safe in every one of them, so nothing is overbooked. But a person gets a confusing error, or a number is wrong.</p>
+
+  <div class="card should" id="C1" data-id="C1" data-title="Hold runs out while Book waits">
+    <div class="head"><h3><span class="num">C1</span>A hold that runs out while Book is waiting can cause a 500</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span><span class="tag t-checked">Checked ✓</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>When a request starts, the server reads the clock once. Then it may wait a moment for a lock. While it waits, time moves on, but the request still uses the old time.</p>
+    <span class="label">Tiny example</span>
+    <div class="example">
+      <p>Ana holds the 3:30 time until <b>5:10:00</b>. She presses Book at 5:09:59.9. Her request reads the clock (5:09:59.9) and waits for the lock on the 3:30 time, because Ben is using it.</p>
+      <p>Ben taps 3:30 at 5:10:00.1. For him, Ana's hold has just run out, so he gets the hold.</p>
+      <p>Now Ana's request gets the lock. With its old clock, her hold still looks fine, so she is booked. The 3:30 time is now full.</p>
+      <p>Ben presses Book. The database says "the time is over its places" and refuses. Ben sees <b>"Something went wrong on our side"</b>, right after the page promised him the time.</p>
+    </div>
+    <span class="label">The fix</span>
+    <p>In Book, check "is there still a place?" before taking one, and if not, say <b>"Someone else just took that time"</b> (a 409, like today's other refusals).
+       Also give holds a few seconds of grace before someone else can take them. Write a race test first that fails today.</p>
+    <div class="advice"><p><b>My advice: yes.</b> It happens exactly at the busiest moment, 10 minutes after 5 pm.</p></div>
+  </div>
+
+  <div class="card should" id="C2" data-id="C2" data-title="Out of stock food comes back as '1 left'">
+    <div class="head"><h3><span class="num">C2</span>"Out of stock" food can come back as "1 left" when it isn't there</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span><span class="tag t-checked">Checked ✓</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>When a packer taps Out of stock, the food becomes 0. Later, if another bag with that food is cancelled or becomes a no-show, it "puts back" its food and adds 1.
+       But the shelf is empty. We just found that out.</p>
+    <span class="label">Tiny example</span>
+    <div class="example">
+      <p>Rice has no number ("In stock"). On Monday, Sam can't find rice and taps Out of stock. Rice becomes 0, so nobody can book it. Good.</p>
+      <p>Lee booked rice for Thursday, but walks in on Monday instead, so their Thursday booking is cancelled (W4). The cancel puts back 1 rice.</p>
+      <p>Students now see <b>"Rice: 1 left"</b>. There is no rice.</p>
+    </div>
+    <span class="label">What keeps it small today</span>
+    <p>The Stock page still lists rice as "needs checking", so a volunteer who checks before booking opens fixes it.</p>
+    <span class="label">The fix</span>
+    <p>While a food is marked "ran out" (or "found while packing"), putting back adds nothing. It stays 0 until someone checks the shelf. That's the same idea we chose for "Found it".</p>
+    <div class="advice"><p><b>My advice: yes.</b> One small change in one place (<code>put_back</code>), plus a test.</p></div>
+  </div>
+
+  <div class="card should" id="C3" data-id="C3" data-title="Older old-system date can shorten the 30 days">
+    <div class="head"><h3><span class="num">C3</span>Typing an older old-system date can shorten the 30 days</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span><span class="tag t-checked">Checked ✓</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>The "Last pickup in the old system" date always replaces the one saved before, even if the new one is older.</p>
+    <span class="label">Tiny example</span>
+    <div class="example">
+      <p>At the first setup code, Sam types <b>10 November</b>. Two weeks later the student forgets their password. Another volunteer gives a new code and, from an older paper record, types <b>1 October</b>.</p>
+      <p>The 30 days now count from 1 October, so the student can book about five weeks too early.</p>
+    </div>
+    <span class="label">The fix</span>
+    <p>Keep the <b>later</b> of the two dates. One line.</p>
+    <span class="label">The catch</span>
+    <p>A typo that's too late (12 November instead of 2 November) can then never be made earlier. That only makes the wait longer, which is the safe side, and it only matters in the first month after switching over.</p>
+    <div class="advice"><p><b>My advice: yes.</b></p></div>
+  </div>
+
+  <div class="card should" id="C8" data-id="C8" data-title="Two bookings get the same code">
+    <div class="head"><h3><span class="num">C8</span>Two bookings at the same moment can get the same code</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span><span class="tag t-checked">Checked ✓</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>A booking code (like K3P) is picked at random from 4,232 codes. The server checks the codes already used that day, but two bookings for different times run side by side, and neither can see the other's code yet.</p>
+    <span class="label">Tiny example</span>
+    <div class="example"><p>At 5:00:03 Ana books 3:30 and Ben books 4:10. Both draw <b>K3P</b>. The database allows each code only once a day, so it refuses Ben's: he sees "Something went wrong". With about 15 Books at once at 5 pm, this happens to someone every few weeks.</p></div>
+    <span class="label">The fix</span>
+    <p>If the database says "code already used", quietly pick another code and try again. We already do this trick for food names (<code>_save_name</code> in <code>stock.py</code>).</p>
+    <div class="advice"><p><b>My advice: yes.</b> Rare, but it lands at the worst moment.</p></div>
+  </div>
+
+  <div class="card should" id="R215" data-id="21.5" data-title="Two volunteers make the same new card">
+    <div class="head"><h3><span class="num">21.5</span>Two volunteers making the same new card at once → 500</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span><span class="tag t-checked">Checked ✓</span></div></div>
+    <p>I found this one in the brief. Two volunteers type the same never-seen MUN card at the same second (one gives a setup code, one serves a walk-in).
+       Both find "no account" and both make one. The database refuses the second: that volunteer sees a 500.
+       The same can happen when two coordinators add the same volunteer name at once.</p>
+    <p><b>Fix:</b> the same trick as C8. Catch it and say "Someone just made this account. Press the button again."</p>
+    <div class="advice"><p><b>My advice: yes</b>, together with C8 and X2.</p></div>
+  </div>
+
+  <div class="card choice" id="C7" data-id="C7" data-title="Extras aren't recorded at the counter">
+    <div class="head"><h3><span class="num">C7</span>Extras aren't recorded at the counter any more</h3>
+      <div class="tags"><span class="tag t-choice">Your choice</span><span class="tag t-work">Small</span><span class="tag t-checked">Checked ✓</span></div></div>
+    <span class="label">What's going on</span>
+    <p>On 13 November we removed the extras section from the hand-over page (you asked for "no extras section at the counter"). So the page always sends "no extras".
+       But the rules (E3, E4), the README and the brief still say "the volunteer records the extras given".</p>
+    <span class="label">What it means</span>
+    <div class="example"><p>A student gets bread and eggs at the counter. Nothing records it. The weekly totals never count bread or eggs, and "one bread per student" isn't checked by the app.</p></div>
+    <span class="label">Two ways to go</span>
+    <ul>
+      <li><b>A:</b> keep it as it is, and change the rules and README to say "extras are handed out but not recorded".</li>
+      <li><b>B:</b> bring back one tap per extra on the hand-over page.</li>
+    </ul>
+    <div class="advice"><p><b>My advice: A</b>, unless the food bank wants extras in its totals. Ask them. Either way the words must match what the app does.</p></div>
+  </div>
+
+  <div class="card optional" id="C4" data-id="C4" data-title="Day closed far ahead keeps old hours">
+    <div class="head"><h3><span class="num">C4</span>A day closed far ahead keeps old hours if it's opened again</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <div class="example"><p>In November, Alex closes Monday 5 January (it's made then, with November's hours). In December the hours change. In January Alex opens 5 January again: it has November's hours and times.</p></div>
+    <p><b>Fix:</b> when such a day is opened again before its booking opens, delete it and let the jobs make it fresh.</p>
+    <div class="advice"><p><b>My advice: later.</b> Rare, and the coordinator can see the times on the Pickup days page.</p></div>
+  </div>
+
+  <div class="card optional" id="C5" data-id="C5" data-title="Booking codes could run out">
+    <div class="head"><h3><span class="num">C5</span>Booking codes could run out with very big settings</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <p>There are 4,232 codes per day. The settings allow 5-minute times with 50 students each. Over 8 hours that's 4,800 places, more than the codes. Then the code picker would loop forever.
+       With today's settings (24 times, 1 student) it can't happen.</p>
+    <p><b>Fix:</b> stop after a few hundred tries with a readable error, or refuse such settings on the Settings page.</p>
+    <div class="advice"><p><b>My advice: yes</b>, it's a two-line safety net. Do it with C8.</p></div>
+  </div>
+
+  <div class="card choice" id="C6" data-id="C6" data-title="'Change time' gives a fresh 10 minutes">
+    <div class="head"><h3><span class="num">C6</span>"Change time" and back gives a fresh 10 minutes</h3>
+      <div class="tags"><span class="tag t-choice">Your choice</span><span class="tag t-work">Small</span></div></div>
+    <p>Tapping the same time again doesn't add time. But "let go" and then tap it again starts a new 10 minutes. So a student could keep one time for as long as they like.</p>
+    <p>It's still only one time per student, so the harm is small. And S-1 below actually <b>uses</b> this to help students who ran out of time.</p>
+    <div class="advice"><p><b>My advice: accept it</b>, and write it down in DECISIONS.md.</p></div>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2 id="safety">Safety and privacy</h2>
+
+  <div class="card should" id="X2" data-id="X2" data-title="ID hash in the error log">
+    <div class="head"><h3><span class="num">X2</span>A rare error can write a student's ID hash into the error log</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span><span class="tag t-checked">Checked ✓</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>We hide the values we send to the database in error messages. But when the database refuses a duplicate, it adds its own line, like
+       <code>Key (id_hash)=(3f9a…) already exists</code>. The error log saves that whole message.</p>
+    <div class="example"><p>The 21.5 race happens. <code>errors.log</code> now holds that student's ID hash. It's not the ID number, but we promised the hash never leaves the database either.</p></div>
+    <p><b>Fix:</b> log only the first line of a database error, like the jobs script already does. And fix 21.5 so that error doesn't happen at all. Also make the privacy test search for the hash, not only the number.</p>
+    <div class="advice"><p><b>My advice: yes.</b></p></div>
+  </div>
+
+  <div class="card should" id="R211" data-id="21.1" data-title="Error answers miss the safety headers">
+    <div class="head"><h3><span class="num">21.1</span>Error answers (500) miss the safety headers</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span><span class="tag t-checked">Checked ✓</span></div></div>
+    <p>I found this one and ran it to be sure. Normal answers carry the safety headers (no framing, no guessing file types, don't store a copy). A 500 answer carries none of them.
+       The 500's text is always the same sentence, so the risk is low.</p>
+    <p><b>Fix:</b> move the headers into a layer that wraps everything, including errors.</p>
+    <div class="advice"><p><b>My advice: yes</b>, it's quick.</p></div>
+  </div>
+
+  <div class="card should" id="X1" data-id="X1" data-title="Check where a request comes from (CSRF)">
+    <div class="head"><h3><span class="num">X1</span>Check where each request comes from</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>Today we trust the cookie's "SameSite=Strict" setting to stop other websites from pressing buttons for a logged-in student (an attack called CSRF).
+       But "same site" means the same main domain. If the app ever lives at <code>foodbank.mun.ca</code>, every other <code>something.mun.ca</code> page counts as "the same site".</p>
+    <div class="example"><p>A student is logged in. They visit a badly made page on some other <code>mun.ca</code> address. That page secretly sends "cancel my booking" to our site, and the browser adds the student's cookie. Booking cancelled.</p></div>
+    <p><b>Fix:</b> about 15 lines. For anything that changes data, the server checks the browser's "where did this come from" header and refuses if it isn't our own site. Pages need no change.</p>
+    <div class="advice"><p><b>My advice: yes.</b> Cheap, and a very good interview topic.</p></div>
+  </div>
+
+  <div class="card should" id="X3a" data-id="X3a" data-title="Slow down guessing per IP">
+    <div class="head"><h3><span class="num">X3a</span>Slow down password guessing from one computer, not only per ID number</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Medium</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>Today we allow 5 wrong tries per 15 minutes <b>per ID number</b>. Someone can try one common password, like "password123", on 1,000 different ID numbers. Each number only gets one wrong try, so nothing slows them down.</p>
+    <span class="label">The fix</span>
+    <p>A second counter per computer address (IP): for example 30 wrong tries per 15 minutes from one address. It slows the guesser, never locks a student's account, so P9 still holds.</p>
+    <span class="label">The catch, and why I say "carefully"</span>
+    <div class="example"><p>At 5 pm, hundreds of students on campus Wi-Fi may all share <b>one</b> public address. A few typos each could add up to 30 and slow everyone on campus. So the limit must be generous, and phones that logged in before (the trusted-device cookie) should skip it.</p></div>
+    <div class="advice"><p><b>My advice: yes, carefully.</b> It could live in Caddy or in our code; I'd put it in our code so the tests check it.</p></div>
+  </div>
+
+  <div class="card should" id="X3b" data-id="X3b" data-title="Log when a volunteer checks a card">
+    <div class="head"><h3><span class="num">X3b</span>Leave a trace when a volunteer looks up a card</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span></div></div>
+    <p>On the Walk-in page, any volunteer can type any ID number and see whether it has an account and when it can next pick up. Nothing is logged.</p>
+    <div class="example"><p>A volunteer types their roommate's ID number just to see if the roommate uses the food bank. Nobody would ever know.</p></div>
+    <p><b>Fix:</b> write one line in the activity log, "Sam checked a card at 4:12 pm", <b>without</b> saying whose card. The trace is what stops people.</p>
+    <div class="advice"><p><b>My advice: yes.</b></p></div>
+  </div>
+
+  <div class="card optional" id="X3c" data-id="X3c" data-title="Public page shows free/taken only">
+    <div class="head"><h3><span class="num">X3c</span>The public times list shows numbers of places</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <p>Anyone, without logging in, can see how many places are left in each time. With 1 student per time, it's only ever 0 or 1, so it already just means "free" or "taken". If you raise it to 2 or more, send only "free" or "taken".</p>
+    <div class="advice"><p><b>My advice: later</b>, only if students per time goes above 1.</p></div>
+  </div>
+
+  <div class="card choice" id="X4" data-id="X4" data-title="'Fewer than 5' can be worked out">
+    <div class="head"><h3><span class="num">X4</span>"Fewer than 5" can be worked out by subtracting</h3>
+      <div class="tags"><span class="tag t-choice">Your choice</span><span class="tag t-work">Small</span></div></div>
+    <div class="example"><p>On Monday night the coordinator sees "7 picked up" this week. On Thursday night it says "9". So Thursday had 2, even though we hide numbers under 5.
+       And "Halal chicken: fewer than 5" tells you somebody took halal chicken.</p></div>
+    <p><b>Ways to go:</b> show a week only once it's over, and leave out foods given out fewer than 5 times. Or just write down that "fewer than 5" protects reports shared <b>outside</b> the food bank, because staff see daily numbers on other pages anyway.</p>
+    <div class="advice"><p><b>My advice: write it down</b> in CONSTRAINTS.md. Hiding the current week would make the page less useful for little gain.</p></div>
+  </div>
+
+  <div class="card should" id="X5a" data-id="X5a" data-title="Refuse to start with a weak secret key">
+    <div class="head"><h3><span class="num">X5a</span>Refuse to start with a weak secret key</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span></div></div>
+    <p>If someone hosting it forgets to make a real <code>SECRET_KEY</code> and uses a short one like "test", all ID hashes become easy to work back to ID numbers.</p>
+    <p><b>Fix:</b> the server refuses to start unless the key is at least 64 random characters.</p>
+    <div class="advice"><p><b>My advice: yes</b>, a few lines, and it protects the most important secret.</p></div>
+  </div>
+
+  <div class="card optional" id="X5b" data-id="X5b" data-title="Clean photo location data on the server">
+    <div class="head"><h3><span class="num">X5b</span>Clean photos on the server too</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <p>Phone photos hold hidden data, like where the photo was taken. The Stock page already removes it by redrawing the photo. But a photo sent straight to the server address (not through the page) keeps it, and photos are public.</p>
+    <div class="example"><p>A volunteer takes a photo of rice at home and someone uploads it without the page. Anyone can now read the volunteer's home location from the photo.</p></div>
+    <p><b>Fix:</b> redraw every photo on the server too (with the Pillow library).</p>
+    <div class="advice"><p><b>My advice: later.</b> Only staff can upload, and the page already cleans it.</p></div>
+  </div>
+
+  <div class="card optional" id="X5c" data-id="X5c" data-title="Accented passwords on iPhone vs Android">
+    <div class="head"><h3><span class="num">X5c</span>Accented passwords can differ between iPhone and Android</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <p>A letter like "é" can be stored by phones in two different ways. A student who chose "café2026!" on an iPhone may fail to log in from an Android laptop.</p>
+    <p><b>Fix:</b> turn every password into one standard form before checking it (called NFKC). Old passwords need care, so they keep working.</p>
+    <div class="advice"><p><b>My advice: later.</b> Rare in English. Worth it if many students use accents.</p></div>
+  </div>
+
+  <div class="card optional" id="X5d" data-id="X5d" data-title="'Log them out everywhere' at the counter">
+    <div class="head"><h3><span class="num">X5d</span>"Log them out everywhere" when giving a new code</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <div class="example"><p>A student says "my flatmate knows my password". They get a new setup code, but until they use it at home tonight, the flatmate is still logged in and could cancel the booking.</p></div>
+    <p><b>Fix:</b> a tick box "Log them out everywhere now" on the Setup code page.</p>
+    <div class="advice"><p><b>My advice: yes</b>, it's one line on the server and one tick box.</p></div>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2 id="students">Students and volunteers</h2>
+
+  <div class="card should" id="S1" data-id="S-1" data-title="Keep the food list when time runs out">
+    <div class="head"><h3><span class="num">S-1</span>When the 10 minutes run out, the whole food list is lost</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Medium</span><span class="tag t-checked">Checked ✓</span></div></div>
+    <div class="example"><p>Priya spends 10 minutes picking 13 foods and 5 backups. Her friend calls. She comes back to "Your time ran out" and an <b>empty</b> list. She taps a new time and starts again from nothing. Some students would give up.</p></div>
+    <span class="label">The fix</span>
+    <p>Remember her choices in the browser tab. When she holds a new time, put them back. Leave out anything now out of stock, and say so. If her old time is still free, offer a <b>"Keep this time"</b> button.</p>
+    <div class="advice"><p><b>My advice: yes.</b> Of all the ideas for students, this is the one they'd notice most.</p></div>
+  </div>
+
+  <div class="card should" id="S2" data-id="S-2" data-title="Times page refreshes by itself">
+    <div class="head"><h3><span class="num">S-2</span>The list of times never refreshes by itself</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span></div></div>
+    <div class="example"><p>At 5:02 Priya looks at "Free" times that were taken a minute ago. She taps one, "Someone else just took that time". Taps another, same again. Each failed tap is frustrating.</p></div>
+    <p><b>Fix:</b> while booking is open, ask the server for fresh times every 15–20 seconds, and when she comes back to the tab. Show "Just taken" for a moment instead of letting a time vanish under her finger.</p>
+    <div class="advice"><p><b>My advice: yes</b>, together with H6 so the extra asking is cheap.</p></div>
+  </div>
+
+  <div class="card optional" id="S3" data-id="S-3" data-title="'Give a setup code now' after first walk-in">
+    <div class="head"><h3><span class="num">S-3</span>After a first walk-in: "Give them a setup code now"</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <p>Today the done box says "Give them a setup code if they want to book online". The volunteer then has to go to another tab, type the ID twice again, and answer the old-system question again.</p>
+    <p><b>Fix:</b> one button right there that uses the number already checked.</p>
+    <div class="advice"><p><b>My advice: yes</b>, it saves a minute per new student.</p></div>
+  </div>
+
+  <div class="card optional" id="S4" data-id="S-4" data-title="Old-system question only for new accounts">
+    <div class="head"><h3><span class="num">S-4</span>Ask the old-system question only when it's needed</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <p>Today it's asked every time, even at a password reset for an account that answered it months ago. Once C3 is fixed, an answer can only make the wait longer, so it's safe to skip it for accounts that already have one, or a pickup in this system.</p>
+    <div class="advice"><p><b>My advice: yes, after C3.</b> Fewer questions at a busy counter.</p></div>
+  </div>
+
+  <div class="card optional" id="S5a" data-id="S-5a" data-title="Nicer 'Cancel booking?' box">
+    <div class="head"><h3><span class="num">S-5a</span>A nicer "Cancel your booking?" box</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <p>Cancel uses the browser's own grey pop-up. On some phones it shows the web address as its title and looks like a warning. A pop-up in our own style, like "Ready to book?", would match.</p>
+    <div class="advice"><p><b>My advice: yes</b>, cheap polish.</p></div>
+  </div>
+
+  <div class="card optional" id="S5b" data-id="S-5b" data-title="Back to the times when booking closed early">
+    <div class="head"><h3><span class="num">S-5b</span>If the coordinator closes booking early, go back to the times</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <p>If the coordinator moves the close time earlier while Priya is choosing food, Book is refused but her countdown keeps running on the food page. It should send her back to the times page with the reason, like when the time runs out.</p>
+    <div class="advice"><p><b>My advice: yes</b>, a small server change (answer 410 instead of 400).</p></div>
+  </div>
+
+  <div class="card choice" id="S5c" data-id="S-5c" data-title="'Add to calendar' file">
+    <div class="head"><h3><span class="num">S-5c</span>An "Add to my calendar" button</h3>
+      <div class="tags"><span class="tag t-choice">Your choice</span><span class="tag t-work">Small</span></div></div>
+    <p>After booking, a button downloads a small calendar file ("Food bank pickup, Thursday 3:40 pm, code K3P"). It's made on the phone and stored nowhere, so it needs no email.</p>
+    <span class="label">History</span>
+    <p>On 30 October we decided "No calendar reminder", because booking happens the evening before. The ideas page from earlier today suggested it again as a top pick. So it's back to you.</p>
+    <div class="advice"><p><b>My advice: yes</b>, it might cut no-shows. But it's your call.</p></div>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2 id="speed">Speed at 5 pm, and hosting</h2>
+
+  <div class="card should" id="H1" data-id="H1" data-title="Photos use the same 15 places as Book">
+    <div class="head"><h3><span class="num">H1</span>Food photos use the same 15 places as Book</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Medium</span></div></div>
+    <span class="label">What's wrong</span>
+    <p>Every photo is read from the database and goes through the "queue at the door", like a booking. The load test never asked for photos.</p>
+    <div class="example"><p>At 5 pm, 300 students open the food cards for the first time this term. With 20 photos each, that's 6,000 photo requests, all waiting in the same queue as the Book presses.</p></div>
+    <p><b>Fix:</b> let Caddy keep copies of the photos (each photo's address already changes when the photo does, so a copy is always right), or let photos skip the queue. Add photos to the load test.</p>
+    <div class="advice"><p><b>My advice: yes.</b> The Caddy copy is the simplest, and keeps "photos in the database".</p></div>
+  </div>
+
+  <div class="card should" id="H2" data-id="H2" data-title="Booking page asks for the food list too often">
+    <div class="head"><h3><span class="num">H2</span>The booking page asks for the food list 3 times per student</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span></div></div>
+    <p>The booking page reloads three things together every time something changes: my booking, the times, and the food list. The food list is the biggest answer and doesn't change at 5 pm.</p>
+    <p><b>Fix:</b> ask for the food list once per visit, and again only when the server says food changed (a 409). That removes about a third of the 5 pm requests.</p>
+    <div class="advice"><p><b>My advice: yes.</b></p></div>
+  </div>
+
+  <div class="card should" id="H6" data-id="H6" data-title="Remember the pickup days list for 1-2 seconds">
+    <div class="head"><h3><span class="num">H6</span>Remember the times list for 1–2 seconds</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span></div></div>
+    <p>In the load test, the times list took 3–6 seconds at 5 pm. Not because the database was slow, but because every student asked for it at once and waited in the queue.</p>
+    <p><b>Fix:</b> the server keeps the answer for 1–2 seconds and gives the same copy to everyone who asks in that time. A time shown as "Free" for an extra second is already handled: tapping it says "Someone else just took that time".</p>
+    <div class="advice"><p><b>My advice: yes</b>, it makes S-2 cheap.</p></div>
+  </div>
+
+  <div class="card optional" id="H5" data-id="H5" data-title="2 password checks at once, not 4">
+    <div class="head"><h3><span class="num">H5</span>2 password checks at once instead of 4</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <p>The real server has 2 CPU cores. With 4 checks at once per process, they just share the 2 cores. The review says 2 at once is just as fast and fairer. Don't make the password scrambling weaker to speed up logins.</p>
+    <div class="advice"><p><b>My advice: test it first</b> in the load test on the real server (H4c). One number to change.</p></div>
+  </div>
+
+  <div class="card optional" id="R21x" data-id="21.8/21.10" data-title="Backup wording; jobs.log grows forever">
+    <div class="head"><h3><span class="num">21.8 · 21.10</span>Backup wording in the rules, and jobs.log</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <ul>
+      <li><b>21.8:</b> CONSTRAINTS.md says "no backup script of our own", but the deploy plan (our own server) needs one. Change the words to match.</li>
+      <li><b>21.10:</b> <code>jobs.log</code> grows forever. Have the server start a new one each week and keep 8.</li>
+    </ul>
+    <div class="advice"><p><b>My advice: yes</b>, both tiny.</p></div>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2 id="code">Code and tests</h2>
+
+  <div class="card optional" id="M1" data-id="M1" data-title="One lock file that checks the order">
+    <div class="head"><h3><span class="num">M1</span>One file for all the locks, that checks the order by itself</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Medium</span></div></div>
+    <p>We always lock in the same order (student, slot, booking, food) so two people never wait for each other forever. But that rule is written only in comments. The lock code is copied in five files, each a little different.</p>
+    <p><b>Fix:</b> one file, <code>services/locks.py</code>. During the tests it shouts if anything locks in the wrong order. Then the 578 tests check the order for us. It would have caught the Ana-and-Ben deadlock without the load test.</p>
+    <div class="advice"><p><b>My advice: yes, later.</b> Not urgent, but very strong in an interview: "I turned a rule in comments into a rule the tests enforce".</p></div>
+  </div>
+
+  <div class="card optional" id="M2" data-id="M2" data-title="New kinds of tests">
+    <div class="head"><h3><span class="num">M2</span>New kinds of tests</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Medium</span></div></div>
+    <ul>
+      <li><b>Tests for C1 and C2</b>: these come with the fixes anyway.</li>
+      <li><b>Random sequences</b> (a library called Hypothesis): the computer tries thousands of random mixes of book, cancel, pack, undo, no-show, fix, close and count, and checks the stock numbers still make sense. It finds orders no person would think of.</li>
+      <li><b>3 to 5 browser tests</b> (Playwright): a real browser books, packs and hands over, by itself. They catch page bugs like S-1 that our current tests can't see.</li>
+    </ul>
+    <div class="advice"><p><b>My advice: yes, later</b>, after the bugs. The browser tests are worth it.</p></div>
+  </div>
+
+  <div class="card optional" id="M3" data-id="M3" data-title="Split the biggest files">
+    <div class="head"><h3><span class="num">M3</span>Split the biggest files</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Medium</span></div></div>
+    <p>A few files are long: the food page (672 lines), the packing page (720), the main CSS file (1,853), and the packing rules (660). Split each into smaller files with clear names, for example the pure refill rule into its own <code>refill.py</code>. Nothing changes for users.</p>
+    <div class="advice"><p><b>My advice: later.</b> Easy to read already. Do it when you next change those pages.</p></div>
+  </div>
+
+  <div class="card optional" id="M4" data-id="M4" data-title="Check libraries for security holes in CI">
+    <div class="head"><h3><span class="num">M4</span>Check our libraries for known security holes</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <p>GitHub can check every push for libraries with known security holes (<code>pip-audit</code>, <code>npm audit</code>), and Dependabot can suggest updates. Also: one shared function for "show this in Newfoundland time", instead of four copies.</p>
+    <div class="advice"><p><b>My advice: yes</b>, it's a few lines in the CI file.</p></div>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2 id="github">GitHub and your CV</h2>
+
+  <div class="card should" id="G1" data-id="G1" data-title="Fix README numbers and extras line">
+    <div class="head"><h3><span class="num">G1</span>Fix the old lines in the README</h3>
+      <div class="tags"><span class="tag t-should">Should do</span><span class="tag t-work">Small</span><span class="tag t-checked">Checked ✓</span></div></div>
+    <p>It says 574 server tests and 22 page tests. It's now 578 and 35. And "record the extras given" (see C7).</p>
+    <div class="advice"><p><b>My advice: yes</b>, minutes.</p></div>
+  </div>
+
+  <div class="card optional" id="G2" data-id="G2" data-title="Move the explainer pages into a folder">
+    <div class="head"><h3><span class="num">G2</span>Move the explainer pages into a folder</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Small</span></div></div>
+    <p>The top of the GitHub page shows 20 HTML pages and a PDF before <code>backend/</code>. A recruiter looks for about 90 seconds. Moving them into <code>docs/explainers/</code> makes the code easy to find. The links in the README would be updated.</p>
+    <div class="advice"><p><b>My advice: your choice.</b> I think it looks tidier.</p></div>
+  </div>
+
+  <div class="card choice" id="G3" data-id="G3" data-title="A licence, and the logo in a public repo">
+    <div class="head"><h3><span class="num">G3</span>A licence, the logo, and what not to publish</h3>
+      <div class="tags"><span class="tag t-choice">Your choice</span><span class="tag t-work">Small</span></div></div>
+    <ul>
+      <li><b>Licence:</b> with no licence file, visitors can't tell if they may reuse the code. Either add one, or write "All rights reserved, shared for viewing".</li>
+      <li><b>The food bank's logo</b> is in the repository. If the repo is or becomes public, ask the food bank first, or use a neutral logo until they agree.</li>
+      <li><b>.gitignore:</b> add <code>email-screenshots/</code>, <code>Claude outputs/</code>, and the review brief if you want to keep them private, so <code>git add .</code> can never publish them by mistake.</li>
+    </ul>
+    <div class="advice"><p><b>My advice:</b> "All rights reserved" for now; ask about the logo in your meeting with the food bank; and yes to the .gitignore lines.</p></div>
+  </div>
+
+  <div class="card optional" id="G4" data-id="G4" data-title="Architecture picture and a short GIF">
+    <div class="head"><h3><span class="num">G4</span>A picture and a short GIF at the top of the README</h3>
+      <div class="tags"><span class="tag t-optional">Optional</span><span class="tag t-work">Medium</span></div></div>
+    <p>One picture of how a request travels (phone → Caddy → queue at the door → route → rules → database), and a 30-second GIF of one booking, from picking a time to the code.</p>
+    <div class="advice"><p><b>My advice: later</b>, once the bugs are fixed. Very good for recruiters.</p></div>
+  </div>
+
+  <div class="note">
+    <p><b>The review's CV and interview advice</b> (no code to choose here). Lead with results you can explain:</p>
+    <ul>
+      <li>"Found and fixed a deadlock that stopped all 370 logins in a load test (0 → 370 logins, 1,378 → 0 errors)."</li>
+      <li>"Kept booking and stock rules safe with many users at once, using row locks and tests that race two real database connections."</li>
+      <li>"Privacy by design: no student ID stored, a keyed hash (HMAC-SHA256) with the key outside the database."</li>
+    </ul>
+    <p>Be ready to explain: why the queue at the door works, why the lock order prevents deadlocks, why a keyed hash and not a plain one, SameSite vs CSRF (X1), and one thing you'd do differently (C1 or H1 are honest answers).</p>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2 id="plan">My suggested plan</h2>
+  <ol>
+    <li><b>Today or tomorrow, the bugs:</b> C1, C2, C3, C8 + 21.5 + C5, X2, 21.1. Each with a test that fails first. About a day in all.</li>
+    <li><b>Then the quick safety and words:</b> A1, X1, X3b, X5a, X5d, G1, and your answer for C7.</li>
+    <li><b>Then students:</b> S-1, S-2 with H6, H2, S-5a, S-5b, S-3, S-4.</li>
+    <li><b>When you write the hosting:</b> H3, H4a, H4b, H1, 21.8, 21.10, then H4c and H5 on the real server.</li>
+    <li><b>Later, for quality and your CV:</b> M1, M2, M4, X3a, A2, G2 to G4.</li>
+  </ol>
+  <p>Choose Yes, Later or No on each card, press <b>Copy my choices</b> at the top, and paste it to me. Your choices are kept in this browser, so you can close the page and come back.</p>
+</main>
+
+<script>
+(function () {
+  var KEY = 'review-improvements-choices';
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.card[data-id]'));
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} }
+
+  function refresh() {
+    var yes = 0, later = 0, no = 0;
+    cards.forEach(function (card) {
+      var v = saved[card.dataset.id];
+      if (v === 'yes') yes++; else if (v === 'later') later++; else if (v === 'no') no++;
+      card.querySelectorAll('.decide button').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.v === v));
+      });
+    });
+    document.getElementById('counts').textContent =
+      'Your choices: ' + yes + ' Yes · ' + later + ' Later · ' + no + ' No · ' +
+      (cards.length - yes - later - no) + ' not chosen yet';
+  }
+
+  cards.forEach(function (card) {
+    var bar = document.createElement('div');
+    bar.className = 'decide';
+    bar.innerHTML = '<span>Build it?</span>' +
+      '<button type="button" data-v="yes">Yes</button>' +
+      '<button type="button" data-v="later">Later</button>' +
+      '<button type="button" data-v="no">No</button>';
+    bar.addEventListener('click', function (event) {
+      var button = event.target.closest('button');
+      if (!button) return;
+      var id = card.dataset.id;
+      saved[id] = saved[id] === button.dataset.v ? undefined : button.dataset.v;
+      if (!saved[id]) delete saved[id];
+      save(); refresh();
+    });
+    card.appendChild(bar);
+  });
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var groups = { yes: [], later: [], no: [], none: [] };
+    cards.forEach(function (card) {
+      var line = card.dataset.id + ' ' + card.dataset.title;
+      (groups[saved[card.dataset.id]] || groups.none).push(line);
+    });
+    var text = 'My choices from review-improvements.html\n\n' +
+      'YES:\n' + (groups.yes.join('\n') || '(none)') + '\n\n' +
+      'LATER:\n' + (groups.later.join('\n') || '(none)') + '\n\n' +
+      'NO:\n' + (groups.no.join('\n') || '(none)') + '\n\n' +
+      'NOT CHOSEN YET:\n' + (groups.none.join('\n') || '(none)');
+    var done = function () {
+      var note = document.getElementById('copied');
+      note.hidden = false;
+      setTimeout(function () { note.hidden = true; }, 3000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { window.prompt('Copy this:', text); });
+    } else {
+      window.prompt('Copy this:', text);
+    }
+  });
+
+  document.getElementById('clear').addEventListener('click', function () {
+    if (!window.confirm('Clear all your choices on this page?')) return;
+    saved = {}; save(); refresh();
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>

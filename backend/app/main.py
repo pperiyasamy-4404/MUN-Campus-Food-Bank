@@ -1,4 +1,5 @@
 import logging
+import traceback
 from contextlib import asynccontextmanager
 from logging.handlers import RotatingFileHandler
 
@@ -113,12 +114,39 @@ def server_fault(request: Request, error: Exception) -> JSONResponse:
 
     The log gets the address and the error, never the request's body or query,
     so never an ID number or a password (P10). Addresses never hold an ID number.
-    The database's error messages leave out the values sent (db.py, hide_parameters).
+    The database's error messages leave out the values sent (db.py, hide_parameters),
+    and said_safely() leaves out the database's own DETAIL lines too (review X2).
+
+    This answer is made outside the middleware below, so it gets the safety
+    headers here (review 21.1, 14 Nov).
     """
-    errors.error("%s %s failed", request.method, request.url.path, exc_info=error)
+    errors.error("%s %s failed\n%s", request.method, request.url.path, said_safely(error))
     return JSONResponse(
-        {"detail": "Something went wrong on our side. Please try again in a minute."}, status_code=500
+        {"detail": "Something went wrong on our side. Please try again in a minute."},
+        status_code=500,
+        headers=safety_headers_for(request.url.path) | {"Cache-Control": "no-store"},
     )
+
+
+def said_safely(error: BaseException) -> str:
+    """The traceback, with only the first line of each error's message.
+
+    A database error's message goes on with lines like
+    'DETAIL:  Key (id_hash)=(3f9a...) already exists.' and the SQL. Those can
+    name a student's ID hash, so they never reach errors.log (review X2, 14 Nov).
+    What went wrong (the first line) and where (the stack) are enough to fix it.
+    The stack shows lines of our code, never the values in them.
+    """
+    chain: list[BaseException] = []
+    while error is not None and error not in chain:
+        chain.append(error)
+        error = error.__cause__ or (None if error.__suppress_context__ else error.__context__)
+    parts = []
+    for one in reversed(chain):
+        frames = "".join(traceback.format_list(traceback.extract_tb(one.__traceback__)))
+        first_line = (str(one).splitlines() or [""])[0]
+        parts.append(f"Traceback (most recent call last):\n{frames}{type(one).__name__}: {first_line}")
+    return "\n\nThe above caused:\n\n".join(parts)
 
 
 # FastAPI's own pages about the addresses. Off unless config.api_docs says so.
@@ -144,19 +172,24 @@ SAFETY_HEADERS = {
 }
 
 
+def safety_headers_for(path: str) -> dict[str, str]:
+    headers = dict(SAFETY_HEADERS)
+    # The docs page loads its scripts from a CDN, so it keeps FastAPI's own rules.
+    if path in API_DOCS:
+        del headers["Content-Security-Policy"]
+    if config.cookie_secure:
+        # Over https: the browser uses https for this site for a year, even if someone types http.
+        headers["Strict-Transport-Security"] = "max-age=31536000"
+    return headers
+
+
 @app.middleware("http")
 async def safety_headers(request: Request, call_next):
     if request.url.path in API_DOCS and not config.api_docs:
         return Response(status_code=404)
     response = await call_next(request)
-    for name, value in SAFETY_HEADERS.items():
-        # The docs page loads its scripts from a CDN, so it keeps FastAPI's own rules.
-        if name == "Content-Security-Policy" and request.url.path in API_DOCS:
-            continue
+    for name, value in safety_headers_for(request.url.path).items():
         response.headers.setdefault(name, value)
-    if config.cookie_secure:
-        # Over https: the browser uses https for this site for a year, even if someone types http.
-        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return response
 
 
