@@ -1,4 +1,4 @@
-import { send, type Answer, type StockCategory, type StockPage, type StockVariety, type TagChoice } from '../api.ts'
+import { send, type Answer, type StockCategory, type StockItem, type StockPage, type StockVariety, type TagChoice } from '../api.ts'
 
 /** What every part of the stock page needs from the page itself. */
 export type StockTools = {
@@ -78,6 +78,16 @@ export function pickFood(categories: StockCategory[], picking: Picking): StockCa
         .filter((item) => item.varieties.length > 0),
     }))
     .filter((category) => category.items.length > 0)
+}
+
+/**
+ * Every food, A to Z by its name, whatever its category (15 Nov, Prakash: "all the
+ * cereals, then all the sauces"). Each keeps its category's name, for the cards.
+ */
+export function foodsAtoZ(categories: StockCategory[]): (StockItem & { category: string })[] {
+  return categories
+    .flatMap((category) => category.items.map((item) => ({ ...item, category: category.name })))
+    .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }))
 }
 
 /** The page, with one variety swapped for the server's newer copy. */

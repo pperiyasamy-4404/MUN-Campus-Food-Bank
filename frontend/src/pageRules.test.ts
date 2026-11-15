@@ -4,7 +4,7 @@ import type { ShelfFood, StockVariety } from './api.ts'
 import { NO_OLD_SYSTEM_ANSWER, oldSystemAnswer, oldSystemProblem } from './oldSystem.ts'
 import { asChoices, whyNotMore } from './pages/counterTools.ts'
 import { count, forTimeBox, sayWeekdays } from './pages/coordinatorTools.ts'
-import { needsCounting, pickFood } from './pages/stockTools.ts'
+import { foodsAtoZ, needsCounting, pickFood } from './pages/stockTools.ts'
 import { showClock, showDate, showDay, showDayAndClock } from './time.ts'
 
 describe('Newfoundland time, wherever the browser is (T1)', () => {
@@ -144,6 +144,19 @@ describe('which food a Stock tab shows', () => {
     expect(names(pickFood(categories, { isExtra: false, search: 'OAT', withHidden: true }))).toEqual(['Quick oats', 'Steel-cut oats'])
     expect(names(pickFood(categories, { isExtra: false, search: 'corn', withHidden: true }))).toEqual(['Corn flakes'])
     expect(names(pickFood(categories, { isExtra: false, search: 'breakfast', withHidden: false }))).toEqual(['Quick oats', 'Corn flakes'])
+  })
+
+  it('puts every food in its own group, A to Z, whatever its category', () => {
+    const more = [
+      ...categories,
+      { id: 4, name: 'Cooking', items: [{ id: 5, name: 'cooking oil', is_extra: false, photo_url: null, varieties: [variety(5, 'Sunflower oil')] }] },
+    ]
+    const picked = pickFood(more, { isExtra: false, search: '', withHidden: true })
+    expect(foodsAtoZ(picked).map((item) => `${item.name} (${item.category})`)).toEqual([
+      'Cereal (Breakfast)',
+      'cooking oil (Cooking)',
+      'Oats (Breakfast)',
+    ])
   })
 
   it('can show only the food that needs checking', () => {

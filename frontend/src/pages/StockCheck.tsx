@@ -1,11 +1,11 @@
 import { useId, useState, type FormEvent } from 'react'
 import type { StockCategory, StockPage, StockVariety } from '../api.ts'
 import { showDate, showDayAndClock } from '../time.ts'
-import { change, needsCounting, pickFood, type StockTools } from './stockTools.ts'
+import { change, foodsAtoZ, needsCounting, pickFood, type StockTools } from './stockTools.ts'
 
 // The Stock page's "Check the shelf" tab (15 Nov): the check before booking opens (I8).
-// One line per food: what it is, its stock now, when it was last checked, and four
-// buttons. Nothing else: names, photos and tags are on the Food list tab.
+// One box per food (Cereal, Jam, ...), A to Z, each with only its own varieties: what it
+// is, its stock now, when it was last checked, and four buttons. Nothing else: names, photos and tags are on the Food list tab.
 
 export function CheckShelf({ page, tools, search }: { page: StockPage; tools: StockTools; search: string }) {
   const [onlyToCheck, setOnlyToCheck] = useState(false)
@@ -70,39 +70,32 @@ function CheckSection({
   empty: boolean
 }) {
   if (categories.length === 0 && !empty) return null
+  // One box per food, A to Z: all the cereals, then all the cooking oils, and so on (15 Nov, Prakash).
+  const foods = foodsAtoZ(categories)
   return (
     <section className="check-section">
       <h2>{title}</h2>
-      {categories.length === 0 ? (
-        <p className="muted">Nothing here.</p>
-      ) : (
-        <div className="check-table">
-          <div className="check-head" aria-hidden="true">
-            <span>Food</span>
-            <span>Stock now</span>
-            <span>Last checked</span>
-            <span>Change it</span>
-          </div>
-          {categories.map((category) => (
-            <div key={category.id} role="group" aria-label={category.name}>
-              <h3 className="check-category">{category.name}</h3>
-              <ul className="check-list">
-                {category.items.flatMap((item) =>
-                  item.varieties.map((variety) => (
-                    <CheckRow
-                      key={variety.id}
-                      item={item.name}
-                      variety={variety}
-                      tools={tools}
-                      toCheck={needsCounting(variety, page.last_pickup_ended_at)}
-                    />
-                  )),
-                )}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
+      {foods.length === 0 && <p className="muted">Nothing here.</p>}
+      {foods.map((item) => (
+        <article className="card check-box" key={item.id} aria-label={item.name}>
+          <header className="card-header">
+            <h3>{item.name}</h3>
+            <span className="check-box-count">
+              {item.varieties.length} {item.varieties.length === 1 ? 'variety' : 'varieties'}
+            </span>
+          </header>
+          <ul className="check-list">
+            {item.varieties.map((variety) => (
+              <CheckRow
+                key={variety.id}
+                variety={variety}
+                tools={tools}
+                toCheck={needsCounting(variety, page.last_pickup_ended_at)}
+              />
+            ))}
+          </ul>
+        </article>
+      ))}
     </section>
   )
 }
@@ -143,12 +136,10 @@ function pressed(variety: StockVariety): Level | 'Count' {
 }
 
 function CheckRow({
-  item,
   variety,
   tools,
   toCheck,
 }: {
-  item: string
   variety: StockVariety
   tools: StockTools
   toCheck: boolean
@@ -195,7 +186,6 @@ function CheckRow({
     <li className={toCheck ? 'check-row check-row-due' : 'check-row'}>
       <div className="check-food">
         <strong>{variety.name}</strong>
-        {item !== variety.name && <span className="muted"> {item}</span>}
         {toCheck && <span className="due-badge">Check</span>}
       </div>
 
@@ -206,8 +196,8 @@ function CheckRow({
       <div className={toCheck ? 'check-when check-when-due' : 'check-when'}>
         {variety.counted_at ? (
           <>
-            {showDayAndClock(variety.counted_at)}
-            <span className="muted"> · {variety.counted_by}</span>
+            Checked {showDayAndClock(variety.counted_at)}
+            <span className="muted"> by {variety.counted_by}</span>
           </>
         ) : (
           'Never checked'

@@ -6,7 +6,8 @@ import { logInStaff } from './helpers.ts'
 const PHOTO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'backend', 'app', 'sample_photos', 'chips.jpg')
 
 // The Stock page (rebuilt 15 Nov, two tabs): a volunteer checks the shelf, then adds
-// food in a category that doesn't exist yet, with a new tag and a set number, and edits it.
+// food in a category that doesn't exist yet, with a new tag and a set number, and edits it
+// from its photo card.
 test('a volunteer checks the shelf, and adds and edits food on the Food list', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 }) // a laptop, where Stock is mostly used
   await logInStaff(page, 'Sam')
@@ -46,23 +47,28 @@ test('a volunteer checks the shelf, and adds and edits food on the Food list', a
   await form.getByLabel('Number on the shelf').fill('4')
   await form.getByRole('button', { name: 'Add food' }).click()
 
-  const card = page.locator('article.food-list-card', { has: page.getByRole('heading', { name: 'Baby food' }) })
-  await expect(card).toContainText('Infant formula (Dairy-free)')
+  // A card for it, with its category; the card opens a window to edit it.
+  const card = page.getByRole('button', { name: /Formula/ })
+  await expect(card).toContainText('Baby food')
+  await expect(card).toContainText('1 variety')
+  await card.click()
+  const edit = page.getByRole('dialog', { name: 'Formula' })
+  await expect(edit.getByLabel('Dairy-free')).toBeChecked()
 
-  // Edit it: a photo, a new name, tick a tag (saved at once), hide it, show it again.
-  await card.getByRole('button', { name: 'Edit Formula' }).click()
-  await card.getByLabel('Add photo').setInputFiles(PHOTO)
-  await expect(card.locator('.food-line-row img')).toBeVisible()
-  const name = card.getByLabel('Name of Infant formula')
-  await name.fill('Infant formula powder')
-  await card.getByRole('button', { name: 'Save name' }).click()
-  await expect(card.locator('.food-line-varieties')).toContainText('Infant formula powder')
-  await card.getByLabel('Halal').check()
-  await expect(card.locator('.food-line-varieties')).toContainText('Dairy-free, Halal')
-  await card.getByRole('button', { name: 'Hide from students Infant formula powder' }).click()
-  await expect(card.locator('.food-line-varieties')).toContainText('(hidden)')
-  await card.getByRole('button', { name: 'Show again Infant formula powder' }).click()
-  await expect(card.locator('.food-line-varieties')).not.toContainText('(hidden)')
+  // A photo, a new name, a tag ticked (saved at once), hidden, then shown again.
+  await edit.getByLabel('Add photo').setInputFiles(PHOTO)
+  await expect(edit.locator('.photo-editor img')).toBeVisible()
+  await edit.getByLabel('Name of Infant formula').fill('Infant formula powder')
+  await edit.getByRole('button', { name: 'Save name' }).click()
+  await expect(edit.getByLabel('Name of Infant formula powder')).toBeVisible()
+  await edit.getByLabel('Halal').check()
+  await edit.getByRole('button', { name: 'Hide from students Infant formula powder' }).click()
+  await expect(edit.getByText('Hidden from students')).toBeVisible()
+  await edit.getByRole('button', { name: 'Show again Infant formula powder' }).click()
+  await expect(edit.getByText('Hidden from students')).toHaveCount(0)
+  await edit.getByRole('button', { name: 'Done' }).click()
+  await expect(edit).toHaveCount(0)
+  await expect(card.locator('img')).toBeVisible()
 
   // It's on the shelf check too, with its number.
   await page.getByRole('button', { name: /^Check the shelf/ }).click()

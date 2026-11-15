@@ -1,21 +1,23 @@
-import { useState } from 'react'
-import type { StockCategory, StockItem, StockPage } from '../api.ts'
+import { useEffect, useId, useRef, useState } from 'react'
+import type { StockItem, StockPage } from '../api.ts'
 import { FoodPhoto } from '../FoodCards.tsx'
 import { AddFood, AddVariety, NameBox, NewTag, PhotoEditor, Rename, VarietyEditor } from './StockForms.tsx'
-import { pickFood, tagNames, type StockTools } from './stockTools.ts'
+import { foodsAtoZ, pickFood, type StockTools } from './stockTools.ts'
 
-// The Stock page's "Food list" tab (15 Nov): what's on the list, and changing it.
-// Each food is one quiet line (photo, name, its varieties) with one Edit button.
-// Edit opens everything about that food in one place: photo, names, tags, hide.
+// The Stock page's "Food list" tab (15 Nov, Prakash's choice): a grid of photo cards,
+// one per food, A to Z, like the students' booking page. Click a card to edit that
+// food in a window of its own: its photo, its name, and each variety's name, tags and Hide.
 
 export function FoodListTab({ page, tools, search }: { page: StockPage; tools: StockTools; search: string }) {
   const [adding, setAdding] = useState(false)
-  const [open, setOpen] = useState<number | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
   const picking = { search, withHidden: true }
-  const food = pickFood(page.categories, { ...picking, isExtra: false })
-  const extras = pickFood(page.categories, { ...picking, isExtra: true })
-  // Categories with nothing in them yet, so they can still be renamed (and food added to them).
+  const food = foodsAtoZ(pickFood(page.categories, { ...picking, isExtra: false }))
+  const extras = foodsAtoZ(pickFood(page.categories, { ...picking, isExtra: true }))
+  // Categories with nothing in them yet, so they can still be renamed.
   const empty = page.categories.filter((category) => category.items.length === 0)
+  // Read from the page each time, so the window shows what the server just saved.
+  const open = page.categories.flatMap((category) => category.items).find((item) => item.id === editing)
 
   return (
     <>
@@ -32,14 +34,12 @@ export function FoodListTab({ page, tools, search }: { page: StockPage; tools: S
       </div>
       {adding && <AddFood tools={tools} categories={page.categories} onClose={() => setAdding(false)} />}
 
-      <FoodSection title="Food to book" categories={food} tools={tools} open={open} onOpen={setOpen} searching={search !== ''} />
-      <FoodSection
+      <CardGrid title="Food to book" foods={food} onEdit={setEditing} searching={search !== ''} />
+      <CardGrid
         title="Extras"
         about="Booked on top of the 13 things, one of each. Students don't see an extra with none left."
-        categories={extras}
-        tools={tools}
-        open={open}
-        onOpen={setOpen}
+        foods={extras}
+        onEdit={setEditing}
         searching={search !== ''}
       />
 
@@ -56,104 +56,115 @@ export function FoodListTab({ page, tools, search }: { page: StockPage; tools: S
           </ul>
         </section>
       )}
+
+      {open && <EditFood key={open.id} item={open} page={page} tools={tools} onClose={() => setEditing(null)} />}
     </>
   )
 }
 
-function FoodSection({
+function CardGrid({
   title,
   about,
-  categories,
-  tools,
-  open,
-  onOpen,
+  foods,
+  onEdit,
   searching,
 }: {
   title: string
   about?: string
-  categories: StockCategory[]
-  tools: StockTools
-  open: number | null
-  onOpen: (itemId: number | null) => void
+  foods: (StockItem & { category: string })[]
+  onEdit: (itemId: number) => void
   searching: boolean
 }) {
-  if (categories.length === 0 && !searching) return null
+  if (foods.length === 0 && !searching) return null
   return (
     <section className="food-list-section">
       <h2>{title}</h2>
       {about && <p className="muted">{about}</p>}
-      {categories.length === 0 && <p className="muted">Nothing here.</p>}
-      {categories.map((category) => (
-        <article className="card food-list-card" key={category.id}>
-          <header className="card-header">
-            <h3>{category.name}</h3>
-            <Rename tools={tools} path={`/api/categories/${category.id}`} current={category.name} />
-          </header>
-          <ul className="food-list">
-            {category.items.map((item) => (
-              <FoodLine
-                key={item.id}
-                item={item}
-                tools={tools}
-                open={open === item.id}
-                onOpen={(on) => onOpen(on ? item.id : null)}
-              />
-            ))}
-          </ul>
-        </article>
-      ))}
+      {foods.length === 0 && <p className="muted">Nothing here.</p>}
+      <div className="stock-cards">
+        {foods.map((item) => {
+          const hidden = item.varieties.filter((variety) => !variety.shown).length
+          return (
+            <button key={item.id} type="button" className="stock-card" onClick={() => onEdit(item.id)}>
+              <span className="stock-card-photo">
+                <FoodPhoto url={item.photo_url} name="" />
+              </span>
+              <span className="stock-card-body">
+                <span className="stock-card-category">{item.category}</span>
+                <strong className="stock-card-name">{item.name}</strong>
+                <span className="stock-card-kinds">
+                  {item.varieties.length} {item.varieties.length === 1 ? 'variety' : 'varieties'}
+                  {hidden > 0 && ` · ${hidden} hidden`}
+                </span>
+              </span>
+              <span className="visually-hidden">: edit</span>
+            </button>
+          )
+        })}
+      </div>
     </section>
   )
 }
 
-function FoodLine({
+/**
+ * One food, in a window: the browser's own <dialog>, so Escape or a click outside
+ * closes it and the keyboard stays inside. Every change is saved as it's made.
+ */
+function EditFood({
   item,
+  page,
   tools,
-  open,
-  onOpen,
+  onClose,
 }: {
   item: StockItem
+  page: StockPage
   tools: StockTools
-  open: boolean
-  onOpen: (on: boolean) => void
+  onClose: () => void
 }) {
-  return (
-    <li className={open ? 'food-line food-line-open' : 'food-line'}>
-      <div className="food-line-row">
-        <FoodPhoto url={item.photo_url} name={item.name} />
-        <div className="food-line-about">
-          <strong>{item.name}</strong>
-          <p className="food-line-varieties">
-            {item.varieties.map((variety, index) => (
-              <span key={variety.id} className={variety.shown ? undefined : 'muted'}>
-                {index > 0 && ' · '}
-                {variety.name}
-                {tagNames(tools.tags, variety.tag_ids).length > 0 && (
-                  <span className="muted"> ({tagNames(tools.tags, variety.tag_ids).join(', ')})</span>
-                )}
-                {!variety.shown && ' (hidden)'}
-              </span>
-            ))}
-          </p>
-        </div>
-        <button type="button" className="secondary" aria-expanded={open} onClick={() => onOpen(!open)}>
-          {open ? 'Done' : 'Edit'}
-          <span className="visually-hidden"> {item.name}</span>
-        </button>
-      </div>
+  const dialog = useRef<HTMLDialogElement>(null)
+  const title = useId()
+  const category = page.categories.find((c) => c.items.some((i) => i.id === item.id))
 
-      {open && (
-        <div className="item-editor">
-          <div className="item-editor-photo">
+  useEffect(() => {
+    const box = dialog.current
+    if (box && !box.open) box.showModal()
+  }, [])
+
+  return (
+    <dialog
+      ref={dialog}
+      className="edit-food-dialog"
+      aria-labelledby={title}
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target === dialog.current) dialog.current?.close()
+      }}
+    >
+      <div className="edit-food">
+        <header className="edit-food-head">
+          <div>
+            <p className="stock-card-category">
+              {category?.name}
+              {item.is_extra && ' · Extra'}
+            </p>
+            <h2 id={title}>{item.name}</h2>
+          </div>
+          <button type="button" className="secondary" onClick={() => dialog.current?.close()}>
+            Done
+          </button>
+        </header>
+
+        <div className="edit-food-body">
+          <div className="edit-food-photo">
             <PhotoEditor tools={tools} item={item} />
           </div>
-          <div className="item-editor-main">
+          <div className="edit-food-main">
             <div className="item-editor-field">
-              <span className="item-editor-label">Item name</span>
-              <NameBox tools={tools} path={`/api/items/${item.id}`} current={item.name} label="Item name" />
+              <span className="item-editor-label">Name</span>
+              <NameBox tools={tools} path={`/api/items/${item.id}`} current={item.name} label="Name" />
             </div>
-            <h4 className="item-editor-label">Varieties</h4>
-            <p className="hint">Names are saved with Save name. Tags are saved as soon as you tick them.</p>
+            <h3 className="item-editor-label">Varieties of {item.name}</h3>
+            <p className="hint">Tags are saved as soon as you tick them.</p>
             <ul className="variety-editors">
               {item.varieties.map((variety) => (
                 <VarietyEditor key={variety.id} tools={tools} variety={variety} />
@@ -162,7 +173,7 @@ function FoodLine({
             <AddVariety tools={tools} item={item} />
           </div>
         </div>
-      )}
-    </li>
+      </div>
+    </dialog>
   )
 }

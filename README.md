@@ -43,7 +43,7 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 - **Packing queue:** bags for today, earliest first. It shows "Sam is packing" so two people don't pack the same bag.
 - **Pack a bag:** tick each item as Picked or Out of stock. Substitutes are filled in automatically in the student's order. Any swap goes on a sticky note, like "Sunflower oil → rice". Marking a food out of stock flags every other bag that booked it.
 - **Counter:** find the bag by its code, or by MUN card number if the student has no code. Type the number from the card to check it matches, and hand it over. Booked extras are in the bag; any others asked for there are handed out but not recorded (see E4). Walk-ins have a page of their own, and a first-time walk-in can get a setup code straight away.
-- **Stock:** two tabs. **Check the shelf** is one line per food with In stock, Few left, Out of stock and Count, for the check before booking opens; food worth sharing out exactly, like 6 jars from one donation, gets a number. **Food list** is for adding food (with a new category or tag made right in the form), photos, names, tags and hiding food. Any volunteer can do both.
+- **Stock:** two tabs. **Check the shelf** has a box for each food (all the cereals, then all the cooking oils, A to Z), each variety with In stock, Few left, Out of stock and Count, for the check before booking opens; food worth sharing out exactly, like 6 jars from one donation, gets a number. **Food list** is a grid of photo cards, one per food: click one to change its photo, names, tags or hide it, or use + Add food (a new category or tag is made right in the form). Any volunteer can do both.
 - **Fix a pickup:** after the day is over, change a no-show to picked up or back. Every fix is logged with who made it.
 
 **Coordinators**
@@ -69,7 +69,7 @@ A request goes from the phone through Caddy to one of two app processes. The doo
 |---|---|
 | ![Book a pickup: pickup days with free 10-minute times](docs/screenshots/1-pick-a-time.png) **Student:** pick a time | ![Your booking: the three-character code, the time, the food, an extra and substitutes](docs/screenshots/3-your-booking.png) **Student:** the booking and its code |
 | ![Packing queue: bags to pack and bags packed, with who packed them](docs/screenshots/4-packing-queue.png) **Volunteer:** packing queue | ![Pack a bag: Picked and Out of stock buttons for each item, substitutes, sticky note](docs/screenshots/5-pack-a-bag.png) **Volunteer:** pack a bag |
-| ![Hand over a bag: the bag found by its code](docs/screenshots/6-counter.png) **Volunteer:** the counter | ![Food and stock, Check the shelf: one line per food with In stock, Few left, Out of stock and Count](docs/screenshots/9-stock.png) **Volunteer:** stock |
+| ![Hand over a bag: the bag found by its code](docs/screenshots/6-counter.png) **Volunteer:** the counter | ![Food and stock, Check the shelf: a box for each food with its varieties, each with In stock, Few left, Out of stock and Count](docs/screenshots/9-stock.png) **Volunteer:** stock |
 | ![Pickup days: booking status for each day, Close this day, Move booking times](docs/screenshots/7-coordinator-days.png) **Coordinator:** pickup days | ![Weekly totals, with small numbers shown as "fewer than 5"](docs/screenshots/8-weekly-totals.png) **Coordinator:** weekly totals |
 
 ## Rules it enforces
