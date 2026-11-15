@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { send, type IssuedCode } from '../api.ts'
 import {
   Field,
@@ -60,9 +60,13 @@ export function StudentCodes({ issued, onIssued }: { issued: IssuedCode | null; 
     setSending(false)
     if (!answer.ok) {
       if (answer.status === 401) forget() // the 12 hours are over: back to the login page
-      const newCard = 'old_system_pickup_on' in answer.fields
-      if (newCard) setAskOldSystem(true)
-      setProblem(newCard ? 'This card is new here, so one more question.' : answer.message)
+      // A new card isn't a mistake: the question opens, with a calm note, and red
+      // only if they press Give a setup code again without answering (15 Nov).
+      if ('old_system_pickup_on' in answer.fields) {
+        setAskOldSystem(true)
+        return
+      }
+      setProblem(answer.message)
       setFields(answer.fields)
       return
     }
@@ -99,12 +103,15 @@ export function StudentCodes({ issued, onIssued }: { issued: IssuedCode | null; 
           required
         />
         {askOldSystem && (
-          <OldSystemPickup
+          <Reveal>
+            <p className="notice gentle-note">This card is new here: one more question.</p>
+            <OldSystemPickup
             answer={oldSystem}
             onChange={setOldSystem}
             error={fields.old_system_pickup_on}
             today={todayInNewfoundland()}
           />
+          </Reveal>
         )}
         <label className="check">
           <input type="checkbox" checked={logOutEverywhere} onChange={(event) => setLogOutEverywhere(event.target.checked)} />
@@ -147,5 +154,24 @@ export function StudentCodeBox({ issued, onDone }: { issued: IssuedCode; onDone:
         </ol>
       </div>
     </SetupCodeBox>
+  )
+}
+
+/**
+ * Something new in a form that opens smoothly, instead of jumping in (15 Nov, Prakash:
+ * the old-system question "showed up out of nowhere"). It grows to its height and fades
+ * in, then scrolls into view if it's below the screen. With less motion asked for, it
+ * just appears.
+ */
+function Reveal({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const timer = setTimeout(() => box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 320)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    <div className="reveal" ref={box}>
+      <div className="reveal-inner">{children}</div>
+    </div>
   )
 }

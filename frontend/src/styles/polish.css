@@ -968,6 +968,8 @@ button.backup-add:hover:not(:disabled) {
 
 .pack-bar-words {
   font-size: 0.95rem;
+  /* A little room from the edge (15 Nov). */
+  padding-left: 0.85rem;
 }
 
 .pack-bar-left {
@@ -1117,4 +1119,50 @@ button.backup-add:hover:not(:disabled) {
 .desk-done h2::after,
 .desk-panel h2::after {
   display: none;
+}
+
+/* ---------- something new in a form opens smoothly (15 Nov) ---------- */
+
+/* It grows from no height to its own (the grid-rows trick), and fades in. */
+.reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  /* A soft curve, not a fast one: most of a fast curve's movement is in the first
+     tenth of a second, which still looks like a jump. */
+  animation: reveal-open 450ms cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+.reveal-inner > * {
+  animation: reveal-slide 450ms cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+@keyframes reveal-slide {
+  from {
+    transform: translateY(-8px);
+  }
+}
+
+.reveal-inner {
+  min-height: 0;
+  overflow: hidden;
+  /* Room so focus rings and the box's edge aren't cut off while it grows. */
+  padding: 4px;
+  margin: -4px;
+}
+
+@keyframes reveal-open {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+/* A calm note, not a warning: gold edge, no red. */
+.notice.gentle-note {
+  margin: 0.4rem 0 0.8rem;
+  font-weight: 600;
 }
