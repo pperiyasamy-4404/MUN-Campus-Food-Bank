@@ -87,9 +87,8 @@ export function Privacy() {
         records never include ID numbers or passwords. Backup copies of the database are kept for up to 30 days,
         then deleted.
       </p>
-
-      <h2>Questions</h2>
-      <p>Ask a volunteer at the counter, or contact the Campus Food Bank.</p>
+      {/* A "Questions" part with the food bank's contact goes here once we have it
+          (taken out on 15 Nov: without an email or office, it pointed nowhere). */}
     </article>
   )
 }

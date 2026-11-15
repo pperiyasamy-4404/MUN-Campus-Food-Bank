@@ -560,7 +560,7 @@ sudo systemctl restart foodbank</pre>
 <h2 id="before"><span class="num">14</span>Before real students use it</h2>
 <p>Everything above can be done now, with made-up data, to show people. Real students need more:</p>
 <ol>
-  <li><b>The Campus Food Bank agrees</b>, and answers the open questions in CONSTRAINTS.md. MUN's privacy office may want to know what's stored: no names, emails or phone numbers, only a keyed hash of the card number, in Toronto. The students' Privacy page (<code>/privacy</code>) says it all in plain words, and can be sent to them as it is. Add the food bank's contact there first.</li>
+  <li><b>The Campus Food Bank agrees</b>, and answers the open questions in CONSTRAINTS.md. MUN's privacy office may want to know what's stored: no names, emails or phone numbers, only a keyed hash of the card number, in Toronto. The students' Privacy page (<code>/privacy</code>) says it all in plain words, and can be sent to them as it is. Add a "Questions" part with the food bank's contact there first (taken out on 15 November until we have it).</li>
   <li><b>A new database and a new secret key</b> for the real thing, with none of the made-up students in it.</li>
   <li><b>Their real food list</b> on the Stock page.</li>
   <li><b>A load test on this server.</b> The load test is written for Windows today (how it stops processes and measures memory). It needs small changes to run on Linux. Ask me then. It matters, because on Windows 4 processes sometimes left a quarter of the logins unanswered, and this server runs 2. It should use the real 24 times a day, the photos (it loads them since 15 November), and Caddy in front, with the timeouts from step 12.</li>

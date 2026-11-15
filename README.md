@@ -311,7 +311,7 @@ The rules were agreed before any code was written, and every choice is written d
 - Hosting on a cloud server with at least 2 CPU cores, with encrypted nightly backups kept 30 days
 - `SECRET_KEY` kept in the cloud's secrets setting, apart from the database
 - The scheduler set up to run the jobs script every 15 minutes, and an uptime monitor on `/api/health`
-- The food bank's contact details on the "What we keep about you" page
+- A "Questions" part with the food bank's contact on the "What we keep about you" page (taken out until we have it)
 - Agreement from the Campus Food Bank on the open questions in [CONSTRAINTS.md](CONSTRAINTS.md#to-ask-the-campus-food-bank)
 
 **Not planned for this version:** reminders by email or text, families, picking up for someone else, other campuses, and other languages.
