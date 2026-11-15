@@ -10,7 +10,7 @@ argon2-cffi==25.1.0
 pillow==13.0.0
 
 # The database
-sqlalchemy==2.1.7
+sqlalchemy==2.1.8
 psycopg[binary]==3.3.7
 alembic==1.20.1
 # Time zones for Windows, which has no list of its own (America/St_Johns)
