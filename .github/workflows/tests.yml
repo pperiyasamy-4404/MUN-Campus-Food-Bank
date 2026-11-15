@@ -41,6 +41,10 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - name: Install
         run: python -m pip install -r requirements.txt
+      # Review M4 (15 Nov): a library with a known security hole turns the run red,
+      # even if our own code didn't change.
+      - name: Check the libraries for known security holes
+        run: python -m pip install pip-audit==2.10.1 && pip-audit -r requirements.txt
       - name: Make the working database too, like a real setup
         run: PGPASSWORD=ci-only psql -h localhost -U foodbank_app -d campus_food_bank_test -c "CREATE DATABASE campus_food_bank"
       - name: A new secret key for this run only
@@ -64,6 +68,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install
         run: npm ci
+      - name: Check the libraries the pages ship with for known security holes
+        run: npm audit --omit=dev --audit-level=moderate
       - name: Lint
         run: npm run lint
       - name: Page tests

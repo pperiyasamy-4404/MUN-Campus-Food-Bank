@@ -15,7 +15,7 @@ from app.deps import DB, CurrentCoordinator, Now
 from app.models import Booking, PickupDay, PickupHours
 from app.services import day_changes
 from app.services.booking import UPCOMING
-from app.services.pickup_days import NEWFOUNDLAND, BookingStatus, booking_status
+from app.services.pickup_days import NEWFOUNDLAND, BookingStatus, booking_status, to_newfoundland
 
 router = APIRouter(prefix="/api/coordinator")
 
@@ -50,18 +50,14 @@ class DaysPage(BaseModel):
     close_until: date
 
 
-def _local(moment: datetime) -> datetime:
-    return moment.astimezone(NEWFOUNDLAND)
-
-
 def day_row(db: DB, day: PickupDay, counts: dict[str, int], now: datetime) -> DayRow:
     return DayRow(
         pickup_date=day.pickup_date,
-        booking_opens_at=_local(day.booking_opens_at),
-        booking_closes_at=_local(day.booking_closes_at),
-        pickup_starts_at=_local(day.pickup_starts_at),
-        pickup_ends_at=_local(day.pickup_ends_at),
-        no_show_at=_local(day.no_show_at),
+        booking_opens_at=to_newfoundland(day.booking_opens_at),
+        booking_closes_at=to_newfoundland(day.booking_closes_at),
+        pickup_starts_at=to_newfoundland(day.pickup_starts_at),
+        pickup_ends_at=to_newfoundland(day.pickup_ends_at),
+        no_show_at=to_newfoundland(day.no_show_at),
         booking_status=booking_status(day, now),
         closed_reason=day.closed_reason,
         booked=counts.get("booked", 0) + counts.get("packed", 0),

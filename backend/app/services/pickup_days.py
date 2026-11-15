@@ -1,5 +1,5 @@
 from datetime import date, datetime, time, timedelta
-from typing import Literal
+from typing import Literal, overload
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
@@ -8,6 +8,18 @@ from sqlalchemy.orm import Session
 from app.models import PickupDay, PickupHours, Settings, Slot
 
 NEWFOUNDLAND = ZoneInfo("America/St_Johns")
+
+
+@overload
+def to_newfoundland(moment: datetime) -> datetime: ...
+@overload
+def to_newfoundland(moment: datetime | None) -> datetime | None: ...
+def to_newfoundland(moment: datetime | None) -> datetime | None:
+    """A moment as St. John's time, for the pages (T1). None stays None.
+
+    One place for it (review M4, 15 Nov): four route files each had their own copy.
+    """
+    return moment.astimezone(NEWFOUNDLAND) if moment is not None else None
 
 # How far ahead the jobs script makes pickup days. One week (the user's answer, 10 Nov).
 DAYS_AHEAD = timedelta(days=7)

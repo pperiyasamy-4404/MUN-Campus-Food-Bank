@@ -18,14 +18,10 @@ from app.services import booking as booking_rules
 from app.services import counter, packing
 from app.services.booking import Choice
 from app.services.photos import photo_urls
-from app.services.pickup_days import NEWFOUNDLAND
+from app.services.pickup_days import to_newfoundland
 from app.services.settings import food_bank_settings
 
 router = APIRouter(prefix="/api")
-
-
-def _newfoundland(moment: datetime | None) -> datetime | None:
-    return moment.astimezone(NEWFOUNDLAND) if moment else None
 
 
 # ---------- what the counter can hand out today ----------
@@ -141,11 +137,11 @@ def bag_at_counter(booking: Booking, db: DB) -> BagAtCounter:
     return BagAtCounter(
         id=booking.id,
         code=booking.code,
-        starts_at=_newfoundland(db.get(Slot, booking.slot_id).starts_at),
+        starts_at=to_newfoundland(db.get(Slot, booking.slot_id).starts_at),
         status=booking.status,
         why_not=problem.message if problem else None,
         packed_by=packer.username if packer else None,
-        picked_up_at=_newfoundland(booking.picked_up_at),
+        picked_up_at=to_newfoundland(booking.picked_up_at),
         picked_up_by=giver.username if giver else None,
         contents=[
             InBag(variety=thing.variety.name, item_id=thing.item.id, item=thing.item.name, quantity=thing.quantity)
@@ -233,7 +229,7 @@ def hand_over(details: HandOver, staff: CurrentStaff, db: DB, now: Now) -> Hande
     student = db.get(Student, booking.student_id)
     return HandedOver(
         code=booking.code,
-        picked_up_at=_newfoundland(booking.picked_up_at),
+        picked_up_at=to_newfoundland(booking.picked_up_at),
         next_pickup_on=booking_rules.next_pickup_allowed_on(db, student, food_bank_settings(db)),
     )
 
@@ -308,7 +304,7 @@ def record_a_walk_in(details: WalkInIn, staff: CurrentStaff, db: DB, now: Now) -
         cancelled_day = db.get(PickupDay, recorded.cancelled.pickup_day_id)
         cancelled = BookingToCancelOut(pickup_date=cancelled_day.pickup_date, code=recorded.cancelled.code)
     return WalkInDone(
-        served_at=_newfoundland(recorded.walk_in.served_at),
+        served_at=to_newfoundland(recorded.walk_in.served_at),
         things=sum(choice.quantity for choice in details.food),
         extras=len(details.extras),
         new_account=recorded.new_account,

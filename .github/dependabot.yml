@@ -1,0 +1,19 @@
+# Review M4 (15 Nov): GitHub suggests library updates once a week, as pull requests.
+# Each one runs every test (tests.yml) before anyone merges it. A security fix
+# comes straight away, not on the weekly day.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

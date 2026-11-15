@@ -13,13 +13,9 @@ from app.deps import DB, CurrentStaff, Now
 from app.models import Booking, PickupDay, Slot, Staff
 from app.services import packing
 from app.services.packing import Missing, Outcome
-from app.services.pickup_days import NEWFOUNDLAND
+from app.services.pickup_days import to_newfoundland
 
 router = APIRouter(prefix="/api")
-
-
-def _newfoundland(moment: datetime | None) -> datetime | None:
-    return moment.astimezone(NEWFOUNDLAND) if moment else None
 
 
 # ---------- the queue ----------
@@ -78,14 +74,14 @@ def _queue_bags(db, day: PickupDay, staff: Staff) -> list[QueueBag]:
         QueueBag(
             id=bag.booking.id,
             code=bag.booking.code,
-            starts_at=_newfoundland(bag.starts_at),
+            starts_at=to_newfoundland(bag.starts_at),
             status=bag.booking.status,
             things=bag.things,
             ran_out=bag.ran_out,
-            packed_at=_newfoundland(bag.booking.packed_at),
+            packed_at=to_newfoundland(bag.booking.packed_at),
             packed_by=bag.packed_by,
             packing_by=bag.packing_by,
-            packing_since=_newfoundland(bag.booking.packing_started_at) if bag.packing_by else None,
+            packing_since=to_newfoundland(bag.booking.packing_started_at) if bag.packing_by else None,
             packing_is_you=bag.packing_by is not None and bag.booking.packing_by_staff_id == staff.id,
         )
         for bag in packing.queue(db, day)
@@ -102,7 +98,7 @@ def _coming_up(db, after: PickupDay, staff: Staff) -> list[ComingDay]:
     days = [
         ComingDay(
             pickup_date=day.pickup_date,
-            packing_starts_at=_newfoundland(day.booking_closes_at),
+            packing_starts_at=to_newfoundland(day.booking_closes_at),
             bags=_queue_bags(db, day, staff),
         )
         for day in later
@@ -119,9 +115,9 @@ def packing_queue(staff: CurrentStaff, db: DB, now: Now) -> PackingQueue:
     return PackingQueue(
         day=QueueDay(
             pickup_date=day.pickup_date,
-            packing_starts_at=_newfoundland(day.booking_closes_at),
-            pickup_starts_at=_newfoundland(db.scalar(select(func.min(Slot.starts_at)).where(Slot.pickup_day_id == day.id))),
-            no_show_at=_newfoundland(day.no_show_at),
+            packing_starts_at=to_newfoundland(day.booking_closes_at),
+            pickup_starts_at=to_newfoundland(db.scalar(select(func.min(Slot.starts_at)).where(Slot.pickup_day_id == day.id))),
+            no_show_at=to_newfoundland(day.no_show_at),
             can_pack=why_not is None,
             why_not=why_not,
         ),
@@ -183,9 +179,9 @@ def bag_out(booking: Booking, db: DB, now: datetime) -> Bag:
         id=booking.id,
         code=booking.code,
         pickup_date=day.pickup_date,
-        starts_at=_newfoundland(slot.starts_at),
+        starts_at=to_newfoundland(slot.starts_at),
         status=booking.status,
-        packed_at=_newfoundland(booking.packed_at),
+        packed_at=to_newfoundland(booking.packed_at),
         packed_by=packer.username if packer else None,
         can_pack=problem is None,
         why_not=problem.message if problem else None,
@@ -197,7 +193,7 @@ def bag_out(booking: Booking, db: DB, now: datetime) -> Bag:
                 item=line.item.name,
                 quantity=line.row.quantity,
                 missing=line.row.missing,
-                ran_out_at=_newfoundland(line.variety.ran_out_at),
+                ran_out_at=to_newfoundland(line.variety.ran_out_at),
             )
             for line in food
         ],
@@ -239,7 +235,7 @@ def start_packing(booking_id: int, details: StartIn, staff: CurrentStaff, db: DB
     """The page opens a bag to pack. If someone else opened it first, it says who, and changes nothing."""
     who = packing.start_packing(db, booking_id, staff, now, details.anyway)
     db.commit()
-    return WhoIsPackingOut(yours=who.yours, by=who.by, since=_newfoundland(who.since))
+    return WhoIsPackingOut(yours=who.yours, by=who.by, since=to_newfoundland(who.since))
 
 
 # ---------- the plan, and Packed ----------

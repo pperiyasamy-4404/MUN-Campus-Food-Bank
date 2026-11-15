@@ -18,7 +18,7 @@ from app.deps import DB, CurrentStaff, Now
 from app.models import Category, Item, PickupDay, Staff, Tag, Variety, VarietyTag
 from app.services import stock
 from app.services.photos import photo_urls
-from app.services.pickup_days import NEWFOUNDLAND, BookingStatus, booking_status
+from app.services.pickup_days import NEWFOUNDLAND, BookingStatus, booking_status, to_newfoundland
 
 router = APIRouter(prefix="/api")
 
@@ -143,7 +143,7 @@ def stock_page(staff: CurrentStaff, db: DB, now: Now) -> StockPage:
         ],
         tags=[TagOut(id=tag.id, name=tag.name) for tag in db.scalars(select(Tag).order_by(func.lower(Tag.name)))],
         next_booking=next_booking(db, now),
-        last_pickup_ended_at=_newfoundland(
+        last_pickup_ended_at=to_newfoundland(
             db.scalar(
                 select(func.max(PickupDay.no_show_at)).where(
                     PickupDay.no_show_at <= now, PickupDay.closed_reason.is_(None)
@@ -162,10 +162,10 @@ def variety_row(variety: Variety, tag_ids: list[int], promised: int, counters: d
         few_left=variety.few_left,
         booked_not_packed=promised,
         tag_ids=sorted(tag_ids),
-        counted_at=_newfoundland(variety.counted_at),
+        counted_at=to_newfoundland(variety.counted_at),
         counted_by=counters.get(variety.counted_by_staff_id) if variety.counted_by_staff_id else None,
-        ran_out_at=_newfoundland(variety.ran_out_at),
-        found_at=_newfoundland(variety.found_at),
+        ran_out_at=to_newfoundland(variety.ran_out_at),
+        found_at=to_newfoundland(variety.found_at),
     )
 
 
@@ -184,10 +184,6 @@ def next_booking(db: DB, now: datetime) -> NextBooking | None:
         booking_closes_at=day.booking_closes_at.astimezone(NEWFOUNDLAND),
         booking_status=booking_status(day, now),
     )
-
-
-def _newfoundland(moment: datetime | None) -> datetime | None:
-    return moment.astimezone(NEWFOUNDLAND) if moment else None
 
 
 # ---------- counting the shelf (any staff) ----------
