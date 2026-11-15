@@ -36,6 +36,7 @@ from app.models import (
     Staff,
     Variety,
 )
+from app.services import locks
 from app.problems import NotFound, Problem
 from app.services.pickup_days import say_clock, say_day
 from app.services.refill import BookedFood, Refill, SubstituteFood, refill, sticky_note
@@ -171,9 +172,7 @@ def start_packing(db: Session, booking_id: int, staff: Staff, now: datetime, any
     moment take turns: the second waits, then sees the first one's name.
     Without the lock, both would read "nobody", and both would start packing.
     """
-    booking = db.scalar(
-        select(Booking).where(Booking.id == booking_id).with_for_update().execution_options(populate_existing=True)
-    )
+    booking = locks.booking(db, booking_id)
     if booking is None:
         raise NotFound("There's no bag with that number.")
     problem = why_not_this_bag(db, booking, db.get(PickupDay, booking.pickup_day_id), now)
@@ -318,9 +317,7 @@ def pack(
     settings = food_bank_settings(db)
 
     # 1.
-    booking = db.scalar(
-        select(Booking).where(Booking.id == booking_id).with_for_update().execution_options(populate_existing=True)
-    )
+    booking = locks.booking(db, booking_id)
     if booking is None:
         raise NotFound("There's no bag with that number.")
     problem = why_not_this_bag(db, booking, db.get(PickupDay, booking.pickup_day_id), now)
@@ -329,14 +326,7 @@ def pack(
 
     # 2. ORDER BY id with FOR UPDATE locks the rows one by one in that order.
     food, substitutes = food_in(db, booking), substitutes_of(db, booking)
-    variety_ids = sorted({line.variety.id for line in [*food, *substitutes]})
-    db.scalars(
-        select(Variety)
-        .where(Variety.id.in_(variety_ids))
-        .order_by(Variety.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).all()
+    locks.food(db, {line.variety.id for line in [*food, *substitutes]})
 
     # 3.
     packed = _plan(food, substitutes, missing, not_on_shelf, settings)
@@ -401,9 +391,7 @@ def unpack(db: Session, booking_id: int, staff: Staff, now: datetime) -> Booking
 
     Locks in the same order as pack(): the booking, then the food from the lowest id up.
     """
-    booking = db.scalar(
-        select(Booking).where(Booking.id == booking_id).with_for_update().execution_options(populate_existing=True)
-    )
+    booking = locks.booking(db, booking_id)
     if booking is None:
         raise NotFound("There's no bag with that number.")
     problem = why_not_unpack(booking, db.get(PickupDay, booking.pickup_day_id), now)
@@ -411,14 +399,7 @@ def unpack(db: Session, booking_id: int, staff: Staff, now: datetime) -> Booking
         raise problem
 
     food, substitutes = food_in(db, booking), substitutes_of(db, booking)
-    used = sorted(line.variety.id for line in substitutes if line.row.replaces_variety_id is not None)
-    db.scalars(
-        select(Variety)
-        .where(Variety.id.in_(used))
-        .order_by(Variety.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).all()
+    locks.food(db, {line.variety.id for line in substitutes if line.row.replaces_variety_id is not None})
     for line in substitutes:
         if line.row.replaces_variety_id is not None:
             line.variety.put_back(1)

@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.db import refused_by
 from app.models import AuditLog, SetupCode, Staff, Student
+from app.services import locks
 from app.problems import NameTaken, NotFound, Problem
 from app.security.keyed_hash import id_hash, username_hash
 from app.security import wrong_tries
@@ -146,10 +147,8 @@ def find_or_make_student(db: Session, hashed: str, volunteer: Staff, now: dateti
     then uses the account the first just made (21.5, 14 Nov), instead of
     answering "Something went wrong". lock=True locks the account, for the counter.
     """
-    find = select(Student).where(Student.id_hash == hashed)
-    if lock:
-        find = find.with_for_update()
-    student = db.scalar(find)
+    found = db.scalar(select(Student.id).where(Student.id_hash == hashed))
+    student = (locks.student(db, found) if lock else db.get(Student, found)) if found is not None else None
     if student is not None:
         return student, False
     try:
@@ -160,7 +159,8 @@ def find_or_make_student(db: Session, hashed: str, volunteer: Staff, now: dateti
     except IntegrityError as error:
         if refused_by(error) != "uq_students_id_hash":
             raise
-        return db.scalar(find.execution_options(populate_existing=True)), False
+        made = db.scalar(select(Student.id).where(Student.id_hash == hashed))
+        return (locks.student(db, made) if lock else db.get(Student, made)), False
     log(db, volunteer, "created_student", now, student=student)
     return student, True
 
@@ -375,13 +375,7 @@ def _lock_both(db: Session, coordinator: Staff, other: Staff) -> None:
     volunteer, at the same moment: both checks pass and nobody is coordinator.
     With it, the second waits, sees it was made a volunteer, and is refused.
     """
-    db.scalars(
-        select(Staff)
-        .where(Staff.id.in_([coordinator.id, other.id]))
-        .order_by(Staff.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).all()
+    locks.staff(db, [coordinator.id, other.id])
     if coordinator.role != "coordinator" or coordinator.disabled_at is not None:
         raise NotACoordinatorAnyMore("You're not a coordinator any more, so this wasn't done.")
 

@@ -10,8 +10,13 @@ from app.deps import get_db
 from app.main import app
 from app.models import PickupHours
 from app.routes import pickup_days as pickup_days_route
-from app.services import photos
+from app.services import locks, photos
 from tests.helpers import TEST_PICKUP_HOURS, add, make_settings
+
+
+# Every row lock in every test is checked against the one order (review M1,
+# app/services/locks.py): a lock out of order fails the test it happens in.
+locks.check_order = True
 
 
 @pytest.fixture(scope="session")
@@ -53,6 +58,10 @@ def db(engine):
     with engine.connect() as connection:
         outer = connection.begin()
         session = Session(bind=connection, join_transaction_mode="create_savepoint")
+        # A test plays several people in this one transaction (Ana books, then Ben),
+        # which the real app never does, so the lock order isn't checked here. It is
+        # in every request (client, below) and in the race tests' own sessions.
+        session.info["check_locks"] = False
         yield session
         session.close()
         outer.rollback()
@@ -84,6 +93,17 @@ def client(db):
     It pretends to use https, because login cookies are Secure: sent over https only.
     Like a browser, it keeps the cookies it is given and sends them back.
     """
-    app.dependency_overrides[get_db] = lambda: db
+    def one_request():
+        # Each request is one transaction in the real app: the lock order is checked
+        # inside it, from a clean start (review M1).
+        locks.forget(db)
+        db.info["check_locks"] = True
+        try:
+            yield db
+        finally:
+            db.info["check_locks"] = False
+            locks.forget(db)
+
+    app.dependency_overrides[get_db] = one_request
     yield TestClient(app, base_url="https://testserver")
     app.dependency_overrides.clear()

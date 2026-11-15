@@ -472,6 +472,7 @@ def test_two_students_book_the_last_tin_at_the_same_moment(engine, world):
     """Each holds their own time. Only one may get the tin (I4)."""
     with Session(engine) as db:
         rules.hold_slot(db, db.get(Student, world["ana"]), world["slots"][0], OPEN)
+        db.commit()  # two students, two requests (the lock order is checked per transaction)
         rules.hold_slot(db, db.get(Student, world["ben"]), world["slots"][1], OPEN)
         db.commit()
     tin = [Choice(world["tin"])]
@@ -623,6 +624,7 @@ def test_two_bookings_with_each_others_food_as_substitutes_never_trap_each_other
         db.flush()
         ids = {"oats": oats.id, "butter": butter.id, "butter_item": butter_item.id}
         rules.hold_slot(db, db.get(Student, world["ana"]), world["slots"][0], OPEN)
+        db.commit()  # two students, two requests (the lock order is checked per transaction)
         rules.hold_slot(db, db.get(Student, world["ben"]), world["slots"][1], OPEN)
         db.commit()
 

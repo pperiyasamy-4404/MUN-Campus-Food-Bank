@@ -36,6 +36,7 @@ from app.models import (
     Variety,
     WalkIn,
 )
+from app.services import locks
 from app.problems import NotFound, Problem
 from app.security.keyed_hash import id_hash
 from app.services import accounts, packing
@@ -186,13 +187,7 @@ def _check_shelf_food(
 
 def _lock_food(db: Session, variety_ids: set[int]) -> None:
     """Lock the food, lowest id first, and read the stock again."""
-    db.scalars(
-        select(Variety)
-        .where(Variety.id.in_(sorted(variety_ids)))
-        .order_by(Variety.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).all()
+    locks.food(db, variety_ids)
 
 
 def _take_from_shelf(
@@ -222,9 +217,7 @@ def _take_from_shelf(
 
 
 def _lock_student(db: Session, student_id: int) -> Student:
-    return db.scalar(
-        select(Student).where(Student.id == student_id).with_for_update().execution_options(populate_existing=True)
-    )
+    return locks.student(db, student_id)
 
 
 def count_pickup(student: Student, day: PickupDay) -> None:
@@ -309,9 +302,7 @@ def hand_over(
 
     # 1. The student first, then the booking.
     student = _lock_student(db, found_bag.student_id)
-    booking = db.scalar(
-        select(Booking).where(Booking.id == found_bag.id).with_for_update().execution_options(populate_existing=True)
-    )
+    booking = locks.booking(db, found_bag.id)
 
     # 2.
     problem = why_not_hand_over(booking)
@@ -482,10 +473,8 @@ def record_walk_in(
                 f"They have a booking for {say_day(upcoming_day.pickup_date)} (bag {upcoming.code}). "
                 "Serving them now cancels it."
             )
-        slot = db.scalar(select(Slot).where(Slot.id == upcoming.slot_id).with_for_update())
-        upcoming = db.scalar(
-            select(Booking).where(Booking.id == upcoming.id).with_for_update().execution_options(populate_existing=True)
-        )
+        slot = locks.slot(db, upcoming.slot_id)
+        upcoming = locks.booking(db, upcoming.id)
         if upcoming.status not in booking_rules.UPCOMING:
             # The student cancelled it online while we waited for the lock: nothing to cancel.
             upcoming = None

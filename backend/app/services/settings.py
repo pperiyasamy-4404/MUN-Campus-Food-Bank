@@ -19,6 +19,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, PickupDay, PickupHours, Settings, Slot, Staff
+from app.services import locks
 from app.problems import Problem
 from app.services.pickup_days import DAYS_AHEAD, say_time
 
@@ -143,9 +144,7 @@ def change_settings(db: Session, values: dict, hours: list[WeeklyHours], staff: 
         raise Problem(reason)
 
     # Locked, so two people saving at once take turns, and the second one's values win whole.
-    settings = db.scalar(
-        select(Settings).where(Settings.id == 1).with_for_update().execution_options(populate_existing=True)
-    )
+    settings = locks.settings(db)
     if settings is None:
         raise LookupError("The settings row is missing")
     capacity_changed = settings.slot_capacity != values["slot_capacity"]

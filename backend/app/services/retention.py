@@ -19,7 +19,7 @@ from sqlalchemy import Date, cast, delete, exists, func, select
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, Booking, Hold, LoginFailure, LoginSession, PickupDay, SetupCode, Slot, Student, WalkIn
-from app.services import totals
+from app.services import locks, totals
 from app.services.pickup_days import NEWFOUNDLAND
 from app.services.settings import food_bank_settings
 
@@ -59,7 +59,7 @@ def save_totals_and_delete(db: Session, day_id: int) -> totals.Totals:
     The database deletes each booking's food, substitutes and counter food with it
     (ON DELETE CASCADE), and empties the log's link to it.
     """
-    day = db.scalar(select(PickupDay).where(PickupDay.id == day_id).with_for_update())
+    day = locks.day(db, day_id)
     day_totals = totals.day_totals(db, day)
     totals.add_to_week(db, totals.week_of(day.pickup_date), day_totals)
     db.execute(delete(WalkIn).where(WalkIn.pickup_day_id == day.id))
@@ -105,7 +105,7 @@ def delete_account(db: Session, student_id: int, now: datetime) -> bool:
     this moment, one waits for the other, and a new booking keeps the account.
     Their logins, setup code and hold go with it (ON DELETE CASCADE).
     """
-    locked = db.scalar(select(Student.id).where(Student.id == student_id).with_for_update())
+    locked = locks.student(db, student_id)
     if locked is None or db.scalar(_quiet(now).where(Student.id == student_id)) is None:
         return False
     db.execute(delete(Student).where(Student.id == student_id))

@@ -19,7 +19,8 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import AuditLog, Booking, PickupDay, PickupHours, Slot, Staff, Variety
+from app.models import AuditLog, Booking, PickupDay, PickupHours, Staff
+from app.services import locks
 from app.problems import NotFound, Problem
 from app.services import packing
 from app.services.booking import UPCOMING
@@ -84,36 +85,14 @@ def close_day(db: Session, pickup_date: date, reason: str, staff: Staff, now: da
         raise AlreadyClosed(refusal) if day.closed_at is not None else Problem(refusal)
 
     # 2.
-    slots = {
-        slot.id: slot
-        for slot in db.scalars(
-            select(Slot)
-            .where(Slot.pickup_day_id == day.id)
-            .order_by(Slot.id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-    }
+    slots = {slot.id: slot for slot in locks.slots_of_day(db, day.id)}
     # 3.
-    bookings = db.scalars(
-        select(Booking)
-        .where(Booking.pickup_day_id == day.id, Booking.status.in_(UPCOMING))
-        .order_by(Booking.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).all()
+    bookings = locks.upcoming_bookings_of_day(db, day.id, UPCOMING)
     contents = {
         booking.id: packing.bag_contents(packing.food_in(db, booking), packing.substitutes_of(db, booking))
         for booking in bookings
     }
-    variety_ids = sorted({thing.variety.id for things in contents.values() for thing in things})
-    db.scalars(
-        select(Variety)
-        .where(Variety.id.in_(variety_ids))
-        .order_by(Variety.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).all()
+    locks.food(db, {thing.variety.id for things in contents.values() for thing in things})
     were_packed = 0
     for booking in bookings:
         for thing in contents[booking.id]:
@@ -300,9 +279,4 @@ def move_booking_times(
 
 
 def _lock_day(db: Session, pickup_date: date) -> PickupDay | None:
-    return db.scalar(
-        select(PickupDay)
-        .where(PickupDay.pickup_date == pickup_date)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+    return locks.day_on(db, pickup_date)

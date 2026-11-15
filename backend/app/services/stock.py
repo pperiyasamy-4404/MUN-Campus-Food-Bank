@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.db import refused_by
 from app.models import Booking, BookingItem, Category, Item, Staff, Tag, Variety, VarietyTag
+from app.services import locks
 from app.problems import NameTaken, NotFound, Problem
 
 # A typo like 1000 instead of 10 is refused, rather than letting 1000 students book it.
@@ -88,13 +89,8 @@ def no_number(db: Session, variety_id: int, few_left: bool, staff: Staff, now: d
 
 
 def _locked_variety(db: Session, variety_id: int) -> Variety:
-    variety = db.scalar(
-        select(Variety)
-        .where(Variety.id == variety_id)
-        .with_for_update()
-        # Read the row again even if this session has it already: the lock is the point.
-        .execution_options(populate_existing=True)
-    )
+    # Read again even if this session has it already: the lock is the point.
+    variety = locks.food(db, [variety_id]).get(variety_id)
     if variety is None:
         raise NotFound("There's no food with that number.")
     return variety

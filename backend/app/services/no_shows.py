@@ -16,6 +16,7 @@ then the food from the lowest id up. So a volunteer pressing Hand over at the
 last second and the no-show job take turns, and the bag is one or the other.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
@@ -23,6 +24,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, Booking, CounterItem, PickupDay, Slot, Staff, Student, Variety, WalkIn
+from app.services import locks
 from app.problems import NotFound, Problem
 from app.services import packing
 from app.services.booking import UPCOMING
@@ -119,28 +121,41 @@ def fix_to_picked_up(db: Session, booking_id: int, staff: Staff, now: datetime) 
     2. A later booking now less than the pickup gap after this pickup is
        cancelled (decided 12 Nov). Example: Monday's bag was handed over but
        marked a no-show, so the student booked Thursday. Fixing Monday to picked
-       up cancels Thursday, or they'd get two bags in 3 days. Locked like a
-       cancel: the slot, then that booking.
+       up cancels Thursday, or they'd get two bags in 3 days. Its slot is locked
+       between the student and this bag (a slot always comes before a booking,
+       services/locks.py), then that booking.
     3. The food in the bag left with the student, so it comes off stock again.
        If the count is already lower, it stops at 0: the shelf can't have less than none.
        Food with no number keeps no number. The cancelled booking's food goes back.
     4. Picked up, recorded as by this volunteer, now. The pickup gap counts from that day (F1).
     5. Logged with who fixed it, and the cancel too.
     """
-    booking, day = _start_fix(db, booking_id, "no_show", now)
-    student = db.get(Student, booking.student_id)
+    gap_days = food_bank_settings(db).pickup_gap_days
 
-    # 2.
-    gap_ends = day.pickup_date + timedelta(days=food_bank_settings(db).pickup_gap_days)
+    def later_too_soon(bag: Booking) -> Booking | None:
+        """Their upcoming booking, if it's less than the pickup gap after this bag's day."""
+        later = db.scalar(select(Booking).where(Booking.student_id == bag.student_id, Booking.status.in_(UPCOMING)))
+        if later is None:
+            return None
+        gap_ends = db.get(PickupDay, bag.pickup_day_id).pickup_date + timedelta(days=gap_days)
+        return later if db.get(PickupDay, later.pickup_day_id).pickup_date < gap_ends else None
+
+    # 2. The later booking's slot is locked before the bag (the order in services/locks.py).
+    later = None
+
+    def its_slot(bag: Booking) -> int | None:
+        nonlocal later
+        later = later_too_soon(bag)
+        return later.slot_id if later is not None else None
+
+    booking, day = _start_fix(db, booking_id, "no_show", now, slot_first=its_slot)
+    student = db.get(Student, booking.student_id)
     too_soon, too_soon_on, slot = None, None, None
-    later = db.scalar(select(Booking).where(Booking.student_id == student.id, Booking.status.in_(UPCOMING)))
     if later is not None:
-        later_on = db.get(PickupDay, later.pickup_day_id).pickup_date
-        if later_on < gap_ends:
-            slot = db.scalar(select(Slot).where(Slot.id == later.slot_id).with_for_update())
-            locked = _lock_booking(db, later.id)
-            if locked.status in UPCOMING:
-                too_soon, too_soon_on = locked, later_on
+        slot = db.get(Slot, later.slot_id)
+        locked = _lock_booking(db, later.id)
+        if locked.status in UPCOMING and locked.slot_id == slot.id:
+            too_soon, too_soon_on = locked, db.get(PickupDay, locked.pickup_day_id).pickup_date
 
     # 3.
     contents = _contents(db, booking)
@@ -220,11 +235,22 @@ def last_pickup_on_record(db: Session, student: Student) -> date | None:
     return max((d for d in [booked, walked_in] if d is not None), default=None)
 
 
-def _start_fix(db: Session, booking_id: int, status: str, now: datetime) -> tuple[Booking, PickupDay]:
+def _start_fix(
+    db: Session, booking_id: int, status: str, now: datetime, slot_first: Callable[[Booking], int | None] | None = None
+) -> tuple[Booking, PickupDay]:
+    """Lock the student, then the bag, and check it can be fixed.
+
+    slot_first: a slot to lock between the two, worked out from the bag before it's
+    locked. A slot comes before any booking (services/locks.py), so fix_to_picked_up
+    locks the slot of the booking it may cancel here, not after the bag.
+    """
     found = db.get(Booking, booking_id)
     if found is None:
         raise NotFound("There's no bag with that number.")
     _lock_student(db, found.student_id)
+    slot_id = slot_first(found) if slot_first is not None else None
+    if slot_id is not None:
+        locks.slot(db, slot_id)
     booking = _lock_booking(db, booking_id)
     day = db.get(PickupDay, booking.pickup_day_id)
     if now >= day.no_show_at and booking.status in FIXABLE and booking.status != status:
@@ -290,23 +316,13 @@ def _contents(db: Session, booking: Booking) -> list[packing.InTheBag]:
 
 
 def _lock_student(db: Session, student_id: int) -> None:
-    db.scalar(select(Student).where(Student.id == student_id).with_for_update().execution_options(populate_existing=True))
+    locks.student(db, student_id)
 
 
 def _lock_booking(db: Session, booking_id: int) -> Booking:
-    return db.scalar(
-        select(Booking).where(Booking.id == booking_id).with_for_update().execution_options(populate_existing=True)
-    )
+    return locks.booking(db, booking_id)
 
 
 def _lock_food(db: Session, variety_ids: set[int]) -> None:
     """Lock the food, lowest id first, and read the stock again."""
-    if not variety_ids:
-        return
-    db.scalars(
-        select(Variety)
-        .where(Variety.id.in_(sorted(variety_ids)))
-        .order_by(Variety.id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    ).all()
+    locks.food(db, variety_ids)

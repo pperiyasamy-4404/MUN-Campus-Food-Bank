@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.db import refused_by
 from app.models import Booking, BookingItem, BookingSubstitute, Hold, Item, PickupDay, Settings, Slot, Student, Variety
+from app.services import locks
 from app.problems import NotFound, Problem
 from app.services.pickup_days import booking_status, say_day, say_moment
 from app.services.settings import food_bank_settings
@@ -144,11 +145,9 @@ def hold_slot(db: Session, student: Student, slot_id: int, now: datetime) -> Hol
     # different times at once, would otherwise lock different slots, both find no
     # hold, and both save one. The second broke "one hold per student" with a 500
     # (load test, 13 Nov). Now the second waits, finds the first's hold, and moves it.
-    db.scalar(
-        select(Student).where(Student.id == student.id).with_for_update().execution_options(populate_existing=True)
-    )
+    locks.student(db, student.id)
     # The slot's row is locked, so two students can't both take the last place's hold.
-    slot = db.scalar(select(Slot).where(Slot.id == slot_id).with_for_update())
+    slot = locks.slot(db, slot_id)
     if slot is None:
         raise NotFound("There's no pickup time with that number.")
     day = _day_as_it_is_now(db, slot)
@@ -217,18 +216,14 @@ def book(db: Session, student: Student, items: list[Choice], substitutes: list[i
 
     # 0. The student first. A walk-in being recorded at the counter for them right
     # now finishes first, and then the pickup gap below sees it.
-    db.scalar(
-        select(Student).where(Student.id == student.id).with_for_update().execution_options(populate_existing=True)
-    )
+    locks.student(db, student.id)
 
     # 1. Which slot does the hold say? Lock that slot first, then read the hold again.
     held = db.get(Hold, student.id)
     if held is None:
         raise _no_hold(db, student)
-    slot = db.scalar(select(Slot).where(Slot.id == held.slot_id).with_for_update())
-    hold = db.scalar(
-        select(Hold).where(Hold.student_id == student.id).with_for_update().execution_options(populate_existing=True)
-    )
+    slot = locks.slot(db, held.slot_id)
+    hold = locks.hold(db, student.id)
     # A second press of Book waited for the lock above. By now the first press
     # has booked and let go of the hold.
     if hold is None or hold.slot_id != slot.id:
@@ -262,14 +257,10 @@ def book(db: Session, student: Student, items: list[Choice], substitutes: list[i
     # for peanut butter while Ben held peanut butter and waited for oats, and the
     # database stopped one with a deadlock (found by the load test, 13 Nov).
     booked = {choice.variety_id: choice for choice in items}
-    for variety_id in sorted(set(booked) | set(substitutes)):
-        if variety_id not in booked:
-            db.scalar(select(Variety.id).where(Variety.id == variety_id).with_for_update(read=True, key_share=True))
-            continue
+    locked = locks.food(db, booked, only_kept=substitutes)
+    for variety_id in sorted(booked):
         choice = booked[variety_id]
-        variety = db.scalar(
-            select(Variety).where(Variety.id == variety_id).with_for_update().execution_options(populate_existing=True)
-        )
+        variety = locked[variety_id]
         if not variety.has(choice.quantity):
             raise TimeTaken(f"Sorry, {variety.name} has just run out. Choose something else.")
         variety.take(choice.quantity)
@@ -408,10 +399,8 @@ def cancel(db: Session, student: Student, now: datetime) -> Booking:
     if found is None:
         raise NotFound("You don't have a booking to cancel.")
     # Locks in the same order as booking: the slot, the booking, then the food.
-    slot = db.scalar(select(Slot).where(Slot.id == found.slot_id).with_for_update())
-    booking = db.scalar(
-        select(Booking).where(Booking.id == found.id).with_for_update().execution_options(populate_existing=True)
-    )
+    slot = locks.slot(db, found.slot_id)
+    booking = locks.booking(db, found.id)
     if booking.status not in UPCOMING:
         raise NotFound("You don't have a booking to cancel.")
     day = db.get(PickupDay, booking.pickup_day_id)
@@ -425,11 +414,9 @@ def cancel(db: Session, student: Student, now: datetime) -> Booking:
     booked = db.scalars(
         select(BookingItem).where(BookingItem.booking_id == booking.id).order_by(BookingItem.variety_id)
     ).all()
+    locked = locks.food(db, {item.variety_id for item in booked})
     for item in booked:
-        variety = db.scalar(
-            select(Variety).where(Variety.id == item.variety_id).with_for_update().execution_options(populate_existing=True)
-        )
-        variety.put_back(item.quantity)
+        locked[item.variety_id].put_back(item.quantity)
     booking.status = "cancelled"
     booking.cancelled_at = now
     booking.cancel_reason = "student"
