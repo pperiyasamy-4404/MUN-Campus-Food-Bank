@@ -83,20 +83,6 @@ export function ConfirmBooking({
           </>
         )}
 
-        {extras.length > 0 && (
-          <>
-            <h3>Extras: if one runs out, your bag goes without it</h3>
-            <ul className="confirm-list">
-              {extras.map((line) => (
-                <li key={line.variety.id}>
-                  <span>{line.variety.name}</span>
-                  <span className="muted">{line.item}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-
         {substitutes.length > 0 ? (
           <>
             <h3>Your backups: if something runs out, use these, in order</h3>
@@ -135,6 +121,21 @@ export function ConfirmBooking({
               Choose backups
             </button>
           </div>
+        )}
+
+        {/* Last, after the backups (15 Nov, Prakash). */}
+        {extras.length > 0 && (
+          <>
+            <h3>Extras</h3>
+            <ul className="confirm-list">
+              {extras.map((line) => (
+                <li key={line.variety.id}>
+                  <span>{line.variety.name}</span>
+                  <span className="muted">{line.item}</span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
 
         <p className="confirm-note">You can still cancel later on your booking page, until booking closes.</p>

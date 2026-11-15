@@ -579,21 +579,6 @@ function YourBooking({
           </ul>
         </>
       )}
-      {/* Booked extras (since 15 Nov): on top of the food, with no backups. */}
-      {booking.items.some((line) => line.is_extra) && (
-        <>
-          <h3>Extras, while they last</h3>
-          <ul className="booked-list">
-            {booking.items
-              .filter((line) => line.is_extra)
-              .map((line) => (
-                <li key={line.variety}>
-                  {line.variety} <span className="muted">({line.item})</span>
-                </li>
-              ))}
-          </ul>
-        </>
-      )}
       {booking.substitutes.length > 0 && (
         <>
           <h3>If something is gone, use these, in this order</h3>
@@ -607,6 +592,21 @@ function YourBooking({
         </>
       )}
 
+      {/* Booked extras (since 15 Nov): on top of the food, with no backups. Last, after the backups. */}
+      {booking.items.some((line) => line.is_extra) && (
+        <>
+          <h3>Extras</h3>
+          <ul className="booked-list">
+            {booking.items
+              .filter((line) => line.is_extra)
+              .map((line) => (
+                <li key={line.variety}>
+                  {line.variety} <span className="muted">({line.item})</span>
+                </li>
+              ))}
+          </ul>
+        </>
+      )}
       <h2>Can't come?</h2>
       <Problem message={problem} />
       {booking.can_cancel ? (

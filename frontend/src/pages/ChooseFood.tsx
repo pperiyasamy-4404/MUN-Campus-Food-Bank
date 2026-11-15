@@ -382,8 +382,7 @@ export function ChooseFood({
         <section className="food-section">
           <h2 className="food-section-title">Extras</h2>
           <p className="muted">
-            On top of your {limits.item_limit} things: one of each, while they last. If one runs out before your bag
-            is packed, your bag goes without it.
+            On top of your {limits.item_limit} things: one of each, while they last.
           </p>
           <div className="food-grid">
             {shownExtras.flatMap((category) =>
