@@ -39,6 +39,7 @@
 /* ---------- Check the shelf: one box per food, A to Z ---------- */
 
 .stock-notice {
+  margin-bottom: 1.2rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem 1.5rem;
@@ -52,10 +53,6 @@
 
 .stock-notice-done {
   border-left-color: var(--alert-success-accent);
-}
-
-.stock-help {
-  margin: 0.7rem 0 1.2rem;
 }
 
 .check-section {

@@ -35,10 +35,6 @@ export function CheckShelf({ page, tools, search }: { page: StockPage; tools: St
           </button>
         )}
       </div>
-      <p className="hint stock-help">
-        <strong>In stock</strong> and <strong>Few left</strong> keep no number. <strong>Count</strong> keeps an exact
-        number for food shared out exactly; booked bags not packed yet are taken off it for you.
-      </p>
 
       <CheckSection title="Food to book" categories={food} page={page} tools={tools} empty={search !== '' || onlyToCheck} />
       <CheckSection title="Extras" categories={extras} page={page} tools={tools} empty={search !== '' || onlyToCheck} />
