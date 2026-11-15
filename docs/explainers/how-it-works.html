@@ -120,7 +120,7 @@
   <p class="eyebrow">Campus Food Bank Booking System</p>
   <h1>How it works, step by step</h1>
   <p class="lead">This page explains everything we have decided so far, from the beginning. It follows a student from getting an account to picking up their food, and then shows what volunteers and the coordinator do.</p>
-<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0">Updated 13 November: the food bank's real hours are Monday and Thursday, 3:30 to 7:30 pm, with no-shows at 8 pm. The times on this page say so.</p>
+<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0">Updated 13 November: the food bank's real hours are Monday and Thursday, 3:30 to 7:30 pm, with no-shows at 8 pm. The times on this page say so. <b>Updated 15 November:</b> booking opens 2 days before, at 5 pm (Saturday for Monday, Tuesday for Thursday), and the times on this page say that too.</p>
   <p class="lead">Codes like <span class="rule">F1</span> or <span class="rule">P3</span> are the rule numbers in CONSTRAINTS.md. Anything we haven't decided yet is marked <span class="open">Not decided yet</span>. Problems we accept for now are marked <span class="known">Known issue</span>.</p>
   <p class="lead">Updated 30 Oct 2026 with your answers.</p>
 </header>
@@ -433,18 +433,18 @@
 <!-- 7 -->
 <h2 id="s7"><span class="num">7</span>When booking is open</h2>
 <p><b>Pickup:</b> Monday and Thursday, 3:30–7:30 pm, in 10-minute slots. <span class="rule">S1</span> The food bank is closed on the other days.</p>
-<p><b>Booking for a pickup day is open from 5 pm the day before until 12 pm on the day.</b> All of that day's slots open at the same time. <span class="rule">S5</span> Cancelling is allowed until 12 pm too. <span class="rule">S6</span></p>
+<p><b>Booking for a pickup day is open from 5 pm two days before until 12 pm on the day.</b> All of that day's slots open at the same time. <span class="rule">S5</span> Cancelling is allowed until 12 pm too. <span class="rule">S6</span></p>
 <div class="diagram">
-  <svg viewBox="0 0 940 170" role="img" aria-label="Booking for Monday is open from Sunday 5 pm until Monday 12 pm. Volunteers pack from 12 pm to 3 pm. Pickup is 3:30 to 7:30 pm.">
+  <svg viewBox="0 0 940 170" role="img" aria-label="Booking for Monday is open from Saturday 5 pm until Monday 12 pm. Volunteers pack from 12 pm to 3 pm. Pickup is 3:30 to 7:30 pm.">
     <rect x="120" y="10" width="300" height="26" fill="#f1f5f9" stroke="#e2e8f0"/>
-    <text x="270" y="28" class="t-b mid" style="font-size:14px">Sunday (food bank closed)</text>
+    <text x="270" y="28" class="t-b mid" style="font-size:14px">Saturday and Sunday (food bank closed)</text>
     <rect x="420" y="10" width="500" height="26" fill="#fff" stroke="#e2e8f0"/>
     <text x="670" y="28" class="t-b mid" style="font-size:14px">Monday</text>
     <g stroke="#e2e8f0" stroke-width="1.5">
       <line x1="245" y1="36" x2="245" y2="120"/><line x1="420" y1="36" x2="420" y2="120"/>
       <line x1="720" y1="36" x2="720" y2="120"/><line x1="807" y1="36" x2="807" y2="120"/><line x1="907" y1="36" x2="907" y2="120"/>
     </g>
-    <text x="245" y="54" class="t-s mid">5 pm</text>
+    <text x="245" y="54" class="t-s mid">Sat 5 pm</text>
     <text x="420" y="54" class="t-s mid">midnight</text>
     <text x="720" y="54" class="t-s mid">12 pm</text>
     <text x="807" y="54" class="t-s mid">3:30</text>
@@ -452,22 +452,22 @@
     <text x="8" y="84" class="t-b" style="font-size:14px">Monday</text>
     <text x="8" y="102" class="t-s">pickups</text>
     <rect x="245" y="72" width="475" height="32" rx="6" fill="#bfdbfe" stroke="#2563eb" stroke-width="1.5"/>
-    <text x="482" y="93" class="t-s mid" style="fill:#1e3a8a">booking and cancelling open: Sun 5 pm → Mon 12 pm</text>
+    <text x="482" y="93" class="t-s mid" style="fill:#1e3a8a">booking and cancelling open: Sat 5 pm → Mon 12 pm</text>
     <rect x="720" y="72" width="75" height="32" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
     <text x="757" y="93" class="t-s mid" style="fill:#78350f">packing</text>
     <rect x="807" y="72" width="100" height="32" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/>
     <text x="857" y="93" class="t-s mid" style="fill:#065f46">pickup</text>
-    <text x="120" y="150" class="t-s">Thursday is the same, one day later: booking Wednesday 5 pm → Thursday 12 pm, packing 12–3 pm, pickup 3:30–7:30 pm.</text>
+    <text x="120" y="150" class="t-s">Thursday is the same, three days later: booking Tuesday 5 pm → Thursday 12 pm, packing 12–3 pm, pickup 3:30–7:30 pm.</text>
   </svg>
 </div>
 <table>
   <tr><th>Pickup day</th><th>Booking opens</th><th>Booking and cancelling close</th><th>Packing</th><th>Pickup</th></tr>
-  <tr><td>Monday</td><td>Sunday 5 pm</td><td>Monday 12 pm</td><td>Monday 12–3 pm</td><td>Monday 3:30–7:30 pm</td></tr>
-  <tr><td>Thursday</td><td>Wednesday 5 pm</td><td>Thursday 12 pm</td><td>Thursday 12–3 pm</td><td>Thursday 3:30–7:30 pm</td></tr>
+  <tr><td>Monday</td><td>Saturday 5 pm</td><td>Monday 12 pm</td><td>Monday 12–3 pm</td><td>Monday 3:30–7:30 pm</td></tr>
+  <tr><td>Thursday</td><td>Tuesday 5 pm</td><td>Thursday 12 pm</td><td>Thursday 12–3 pm</td><td>Thursday 3:30–7:30 pm</td></tr>
 </table>
 <div class="why">
-  <p><b>Why 5 pm the day before?</b> Students with daytime classes can book in the evening. And booking close to pickup means the stock students see is close to what's really on the shelf.</p>
-  <p><b>Why stay open overnight?</b> No pickups happen between 5 pm and noon the next day, so the stock doesn't change. Staying open costs nothing in accuracy, and students who are busy in the evening can book at 9 pm or 7 am.</p>
+  <p><b>Why 5 pm, 2 days before?</b> Students with daytime classes can book in the evening, and two days gives everyone time, so not everything depends on being free at one moment (decided 15 November; it was 5 pm the day before). The catch: food donated after booking opens mostly reaches the next pickup day, not this one.</p>
+  <p><b>Why stay open overnight?</b> No pickups happen while a day's booking is open, so the stock doesn't change. Staying open costs nothing in accuracy, and students who are busy in the evening can book at 9 pm or 7 am.</p>
   <p><b>Why close at 12 pm?</b> So volunteers have every order before they start packing.</p>
 </div>
 <div class="cost">
@@ -510,7 +510,7 @@
     <p class="col-title">What the system checks when they press Book</p>
     <div class="txn">
       <div class="title">ONE TRANSACTION: ALL OF THIS HAPPENS, OR NONE OF IT</div>
-      <div class="step sys">Is booking open for this day right now (5 pm the day before until 12 pm)? <span class="rule">S5</span></div>
+      <div class="step sys">Is booking open for this day right now (5 pm two days before until 12 pm)? <span class="rule">S5</span></div>
       <div class="down">↓</div>
       <div class="step sys">Has it been 30 days since their last pickup? <span class="rule">F1</span></div>
       <div class="down">↓</div>
@@ -529,7 +529,7 @@
 
 <h3>An example: Ana books for Monday</h3>
 <ul>
-  <li><b>Sunday 5:02 pm.</b> Ana picks the 3:40 slot. It's held for her, so nobody else can take it while she chooses.</li>
+  <li><b>Saturday 5:02 pm.</b> Ana picks the 3:40 slot. It's held for her, so nobody else can take it while she chooses.</li>
   <li><b>5:02–5:08.</b> She chooses her items (like sunflower oil) and her substitutes. Nothing is taken from stock yet.</li>
   <li><b>5:08.</b> She presses Book. The system turns her held slot into a booking, takes her items off the stock count (sunflower oil 6 → 5), and saves the booking with a booking code.</li>
 </ul>
@@ -780,7 +780,7 @@
   <tr><th>Setting</th><th>Sample value</th></tr>
   <tr><td>Pickup gap</td><td>30 days</td></tr>
   <tr><td>Pickup days and hours</td><td>Monday and Thursday, 3:30–7:30 pm</td></tr>
-  <tr><td>Booking opens</td><td>5 pm the day before the pickup day</td></tr>
+  <tr><td>Booking opens</td><td>5 pm, 2 days before the pickup day</td></tr>
   <tr><td>Booking closes (and cancelling)</td><td>12 pm on the pickup day</td></tr>
   <tr><td>Slot length</td><td>10 minutes</td></tr>
   <tr><td>Slot capacity</td><td>1 student</td></tr>

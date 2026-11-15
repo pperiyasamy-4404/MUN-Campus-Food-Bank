@@ -54,7 +54,7 @@
 <p class="eyebrow">Campus Food Bank · Step 5, slots, holds and booking · 6 November 2026</p>
 <h1>Booking</h1>
 <p class="lead">Students can now book. They choose a time, which is kept for them for 10 minutes. They choose their food and up to 5 substitutes, and press Book. They get a code like <b>K3P</b> to say at the counter, and they can cancel until booking closes. This is the heart of the system, so this page goes slowly.</p>
-<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0">Updated 13 November: the food bank's real hours are Monday and Thursday, 3:30 to 7:30 pm, with no-shows at 8 pm. The times on this page say so.</p>
+<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0">Updated 13 November: the food bank's real hours are Monday and Thursday, 3:30 to 7:30 pm, with no-shows at 8 pm. The times on this page say so. <b>Updated 15 November:</b> booking opens 2 days before, at 5 pm (Saturday for Monday, Tuesday for Thursday), and the times on this page say that too.</p>
 
 <ol class="toc">
   <li><a href="#stages">Three stages, one page</a></li>
@@ -108,7 +108,7 @@
 <p>One function, <code>why_not</code> in <code>app/services/booking.py</code>, answers "why can't this student book this day right now?" in words, or says nothing if they can. It runs before the hold, and again when they press Book, in case something changed while they chose <span class="rule">S8</span>.</p>
 <table>
   <tr><th>Check</th><th>Rule</th><th>What the student reads</th></tr>
-  <tr><td>Is booking open for that day?</td><td><span class="rule">S5</span> <span class="rule">S7</span></td><td>"Booking for Monday, November 9 opens Sunday, November 8 at 5:00 p.m."</td></tr>
+  <tr><td>Is booking open for that day?</td><td><span class="rule">S5</span> <span class="rule">S7</span></td><td>"Booking for Monday, November 9 opens Saturday, November 7 at 5:00 p.m."</td></tr>
   <tr><td>Did they cancel this day already?</td><td><span class="rule">S6</span></td><td>"You cancelled your booking for Monday, November 9, so it can't be booked again. You can book a later day."</td></tr>
   <tr><td>Do they have another upcoming booking?</td><td><span class="rule">F2</span></td><td>"You already have a booking, for Thursday, November 12. You can book again after it."</td></tr>
   <tr><td>Is it at least 30 days since their last pickup?</td><td><span class="rule">F1</span></td><td>"Your next pickup can be on Tuesday, November 10 or later."</td></tr>
@@ -215,7 +215,7 @@ last pickup  Tuesday 13 October + 30 days  =  Tuesday 10 November  <span class="
 </ul>
 
 <h2 id="run"><span class="num">11</span>How to try it</h2>
-<p>Booking for the sample days only opens at 5 pm the day before each pickup day. To try it sooner, booking for one day has to be opened early, which is the coordinator's job in step 9. Until then, tell me and I'll open one day early in your working database. A student account comes from the <b>Counter</b> page: give a made-up number a setup code, then use <b>Set up your account</b> in a private window.</p>
+<p>Booking for the sample days only opens at 5 pm two days before each pickup day. To try it sooner, booking for one day has to be opened early, which is the coordinator's job in step 9. Until then, tell me and I'll open one day early in your working database. A student account comes from the <b>Counter</b> page: give a made-up number a setup code, then use <b>Set up your account</b> in a private window.</p>
 
 </main>
 </body>
