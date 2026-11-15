@@ -1,0 +1,154 @@
+/* ---------- the bar at the top, and the line at the bottom ---------- */
+
+/* The header: claret all the way across, white words, one row. The name on the
+   left, the tabs (with icons, like my.mun.ca) next to it, the account links on
+   the right. Everything is centred on the same line (decided 12 Nov night). */
+.top {
+  background: var(--header-bg);
+  color: var(--header-text);
+}
+
+.top-inner {
+  max-width: 66rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1.5rem;
+}
+
+.top .brand {
+  order: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0;
+  color: var(--header-text);
+  font-weight: 700;
+  font-size: 1.15rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+/* The food bank's MUN shape, in white (assets/logo-mark-white.png). */
+.brand-mark {
+  display: block;
+  height: 2.2rem;
+  width: auto;
+}
+
+/* The full logo, on light backgrounds: the home page and the log in pages. */
+.logo-full {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Above the Log in and Set up forms. */
+.form-logo {
+  max-width: 11rem;
+  margin: 0.5rem 0 1rem;
+}
+
+/* The tabs. The one you're on is bold, with a 4px white line under it. The line
+   is always there, see-through when it isn't you, so nothing moves. */
+.tabs {
+  order: 1;
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 3.25rem;
+  box-sizing: border-box;
+  padding: 4px 0.75rem 0;
+  color: var(--header-text);
+  font-weight: 400;
+  text-decoration: none;
+  border-bottom: 4px solid transparent;
+}
+
+.tabs a:hover {
+  border-bottom-color: var(--tab-active-bar);
+}
+
+.tabs a.active {
+  font-weight: 700;
+  border-bottom-color: var(--tab-active-bar);
+}
+
+.tab-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+/* Who's logged in, and Log out (or Set up / Log in), on the right. */
+.account-links {
+  order: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+}
+
+.account-links a,
+.account-links button.link-button,
+.account-links button.link-button:hover:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  color: var(--header-text);
+  font-weight: 400;
+  text-decoration: underline;
+  border: none;
+}
+
+.account-links a:hover,
+.account-links button.link-button:hover:not(:disabled) {
+  text-decoration-thickness: 3px;
+}
+
+.account-links a.active {
+  font-weight: 700;
+}
+
+/* On claret, a claret focus ring wouldn't show: white instead. */
+.top a:focus-visible,
+.top button:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+/* On a phone: the name and the account links on the first line, the tabs under them. */
+@media (width < 48rem) {
+  .top-inner {
+    justify-content: space-between;
+    padding-top: 0.3rem;
+  }
+
+  .tabs {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .tabs a {
+    padding: 4px 0.55rem 0;
+    min-height: 2.9rem;
+  }
+}
+
+.who {
+  font-weight: 700;
+}
+
+.banner {
+  max-width: 50rem;
+  margin: 1rem auto 0;
+}

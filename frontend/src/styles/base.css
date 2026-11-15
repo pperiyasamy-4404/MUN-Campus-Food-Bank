@@ -1,0 +1,146 @@
+/* Colours, the font and the corner radius come from styles/theme.css (MUN brand,
+   decided 12 Nov). Only the semantic tokens are used here, never a colour value.
+   Light mode only, as the brand asks: there are no dark colours any more. */
+:root {
+  font-family: var(--font-sans);
+  font-size: 100%; /* 16px: body text is never smaller */
+  line-height: 1.5;
+  color-scheme: light;
+  color: var(--text-primary);
+  background: var(--bg-page);
+}
+
+/* For anyone whose phone asks for less movement. The app has no animations
+   today; this keeps it that way if one is added. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 66rem;
+  margin: 1.5rem auto 4rem;
+  padding: 0 1rem;
+}
+
+h1 {
+  margin: 0.2rem 0 0.5rem;
+  line-height: 1.2;
+  color: var(--page-title);
+}
+
+/* Links: claret and underlined. On hover the line gets thicker; the colour stays. */
+a {
+  color: var(--text-link);
+  text-decoration: underline;
+}
+
+a:hover {
+  text-decoration-thickness: 3px;
+}
+
+/* A page heading takes the focus when a page opens (PageHeading.tsx), for
+   screen readers. It isn't something to click, so it gets no focus ring. */
+h1[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* Section headings: claret, with a short thick claret line under them, like MUN's pages. */
+h2 {
+  margin: 2.2rem 0 0.6rem;
+  font-size: 1.35rem;
+  color: var(--section-title);
+}
+
+h2::after {
+  content: '';
+  display: block;
+  width: 2.5rem;
+  height: 4px;
+  margin-top: 0.35rem;
+  background: var(--accent-line);
+}
+
+h3,
+h4 {
+  margin: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--text-link);
+  font-weight: 700;
+}
+
+.lead,
+.muted {
+  color: var(--text-secondary);
+}
+
+.problem {
+  color: var(--alert-error-accent);
+  font-weight: 700;
+  background: var(--bg-page);
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--alert-error-accent);
+  border-radius: var(--radius);
+}
+
+/* Cards: white, with a 4px claret line along the top, like the header. */
+.card {
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  border-top: 4px solid var(--accent-line);
+  border-radius: var(--radius);
+  padding: 1rem 1.2rem;
+  margin: 0.9rem 0;
+}
+
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-header + p {
+  margin: 0.3rem 0 0.8rem;
+}
+
+/* Booking status badges. The words always say it; the colour only helps. */
+.status {
+  font-size: 0.875rem;
+  font-weight: 700;
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--radius);
+}
+
+.status-open {
+  color: var(--status-on-color-text);
+  background: var(--status-available-bg);
+  border-left: 3px solid var(--status-available-edge);
+}
+
+.status-not_open_yet {
+  color: var(--status-on-color-text);
+  background: var(--status-limited-bg);
+  border-left: 3px solid var(--status-limited-edge);
+}
+
+.status-booking_over,
+.status-day_closed {
+  color: var(--status-full-text);
+  background: var(--status-full-bg);
+  border-left: 3px solid var(--status-full-edge);
+}

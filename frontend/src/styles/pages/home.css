@@ -1,0 +1,48 @@
+/* ---------- the home page ---------- */
+
+/* The welcome at the top of the home page: light grey, no gradient, a claret title. */
+.hero {
+  padding: 1.6rem 1.5rem;
+  border-radius: var(--radius);
+  border-top: 4px solid var(--accent-line);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
+
+.hero h1 {
+  margin: 0 0 0.3rem;
+  font-size: 2rem;
+}
+
+/* The logo is the heading: on the left on a wide screen, above the words on a phone. */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.hero h1:has(.hero-logo) {
+  margin: 0;
+}
+
+.hero-logo {
+  max-width: 13rem;
+}
+
+@media (min-width: 48rem) {
+  .hero {
+    grid-template-columns: 14rem 1fr;
+    align-items: center;
+    column-gap: 2rem;
+  }
+
+  .hero-logo {
+    max-width: 14rem;
+  }
+}
+
+.hero p {
+  margin: 0.2rem 0 0.9rem;
+  max-width: 38rem;
+  font-size: 1.05rem;
+}

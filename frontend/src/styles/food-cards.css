@@ -1,0 +1,144 @@
+/* ---------- food cards: a photo of each item, its varieties underneath ---------- */
+
+.food-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 0.6rem 0 1rem;
+}
+
+.food-grid-small {
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.8rem;
+}
+
+.food-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  border-top: 4px solid var(--accent-line);
+  border-radius: var(--radius);
+}
+
+/* Chosen: a 2px claret edge, and the "✓ 1" badge on the photo. */
+.food-card-chosen {
+  border: 2px solid var(--selected-border);
+  border-top-width: 4px;
+}
+
+.food-photo-frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--bg-surface);
+}
+
+.food-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.food-photo-none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+}
+
+.food-badge {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  color: var(--text-on-claret);
+  background: var(--action-primary-bg);
+}
+
+.food-body {
+  padding: 0.7rem 0.9rem 0.4rem;
+}
+
+.food-category {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.food-name {
+  margin: 0.1rem 0 0.3rem;
+  font-size: 1.15rem;
+}
+
+.food-varieties {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.food-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Out of stock: the name goes grey. Not faded with opacity, which made the
+   tags and "Out of stock" too faint to read. */
+.food-row-dim .food-row-name {
+  color: var(--text-secondary);
+}
+
+.food-row-about {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.food-row-name {
+  font-weight: 700;
+}
+
+.food-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.food-row-note {
+  color: var(--text-secondary);
+}
+
+.food-row-action {
+  flex-shrink: 0;
+}
+
+.food-row-action .why-not {
+  display: block;
+  max-width: 8rem;
+  text-align: right;
+}
+
+button.add-button,
+button.chosen-button {
+  padding: 0.35rem 0.9rem;
+}
+
+/* "✓ Added": chosen, so a 2px claret edge, white inside, unlike the filled Add. */
+button.chosen-button,
+button.chosen-button:hover:not(:disabled) {
+  border: 2px solid var(--selected-border);
+}
+
+.food-section-title {
+  margin: 1.6rem 0 0.2rem;
+  font-size: 1.2rem;
+}

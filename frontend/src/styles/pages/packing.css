@@ -1,0 +1,193 @@
+/* ---------- packing ---------- */
+
+.back {
+  margin: 0 0 0.3rem;
+}
+
+.bag-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* One bag in the queue: time, code, what's in it, and the button. On a phone, the button goes underneath. */
+.bag-row {
+  display: grid;
+  grid-template-columns: 5.5rem 3.5rem 1fr auto;
+  gap: 0.3rem 0.8rem;
+  align-items: center;
+  padding: 0.55rem 0.7rem;
+  margin: 0.4rem 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--bg-page);
+}
+
+@media (width < 40rem) {
+  .bag-row {
+    grid-template-columns: auto auto 1fr;
+  }
+
+  .bag-row .button {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+}
+
+/* U7: something this bag needs has run out. */
+.bag-row-flagged {
+  border-left: 4px solid var(--alert-warning-accent);
+}
+
+.bag-time {
+  color: var(--text-secondary);
+}
+
+.bag-code {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.bag-about {
+  display: flex;
+  flex-direction: column;
+}
+
+.pack-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pack-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Out of stock: a gold bar on the left. In the bag: a green one. The badge says which. */
+.pack-row-missing {
+  border-left: 4px solid var(--alert-warning-accent);
+}
+
+.pack-row-use {
+  border-left: 4px solid var(--alert-success-accent);
+}
+
+.pack-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.5rem;
+  align-items: baseline;
+  flex: 1;
+}
+
+/* Skipped substitutes: plain grey words, not a badge. */
+.pack-state-skip {
+  padding: 0;
+  color: var(--text-secondary);
+  background: none;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* Picked and Out of stock side by side. */
+.pack-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+/* "Sam is packing" in the packing queue (decided 12 Nov). */
+.packing-now {
+  display: block;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.pack-hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.on-shelf select {
+  margin-left: 0.3rem;
+}
+
+/* A picture of the real paper sticky note: gold, with black writing. */
+.sticky-note {
+  max-width: 24rem;
+  margin: 0.5rem 0 0.8rem;
+  padding: 0.8rem 1rem;
+  background: var(--sticky-note-bg);
+  color: var(--status-on-color-text);
+  border-radius: 2px;
+  box-shadow: 2px 3px 0 var(--sticky-note-shadow);
+  font-size: 1.1rem;
+}
+
+.sticky-note p {
+  margin: 0.15rem 0;
+}
+
+/* Done: green bar, black words. */
+.done-box {
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--alert-success-accent);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  background: var(--bg-page);
+  font-weight: 700;
+}
+
+.stock-ran-out {
+  padding-left: 0.5rem;
+  border-left: 4px solid var(--alert-warning-accent);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* A card that starts with a heading gets a claret title strip across its top,
+   with white words, like "Student Self-Service" on my.mun.ca (decided 12 Nov night).
+   "Are you sure?" boxes (.undo-box) keep their gold bar instead. */
+.card:not(.undo-box) > h2:first-child,
+.card:not(.undo-box) > h3:first-child,
+.card:not(.undo-box) > .card-header:first-child {
+  margin: -1rem -1.2rem 0.9rem;
+  padding: 0.5rem 1.2rem;
+  background: var(--strip-bg);
+  color: var(--strip-text);
+  font-size: 1.05rem;
+}
+
+.card:not(.undo-box) > .card-header:first-child :is(h2, h3, .muted) {
+  color: var(--strip-text);
+  font-size: 1.05rem;
+}
+
+/* No short line under a heading that's already in a strip. */
+.card:not(.undo-box) > h2:first-child::after,
+.card:not(.undo-box) > .card-header:first-child h2::after {
+  content: none;
+}
+
+.card:not(.undo-box) > .card-header:first-child button.link-button,
+.card:not(.undo-box) > .card-header:first-child button.link-button:hover:not(:disabled) {
+  color: var(--strip-text);
+}
+
+.card:not(.undo-box) > :is(h2, h3, .card-header):first-child :focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+/* "Are you sure?" boxes: closing a day, packing a bag someone else opened. A gold bar, not red. */
+.undo-box {
+  border-top: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--alert-warning-accent);
+}

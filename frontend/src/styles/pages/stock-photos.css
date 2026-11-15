@@ -1,0 +1,73 @@
+/* ---------- photos on the stock page ---------- */
+
+.item-header-photo {
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+
+.photo-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+}
+
+.photo-editor .food-photo {
+  width: 6rem;
+  height: 4.5rem;
+  border-radius: var(--radius);
+}
+
+.photo-editor-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.item-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.item-title h4 {
+  font-size: 1.05rem;
+}
+
+.photo-links {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+/* "Change photo": looks like a secondary button. It's a label around a hidden file box. */
+.photo-button {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--action-primary-bg);
+  border-radius: var(--radius);
+  background: var(--bg-page);
+  color: var(--text-link);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.photo-button:hover {
+  background: var(--bg-surface);
+}
+
+.photo-button.busy {
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+  background: var(--bg-surface);
+  cursor: wait;
+}
+
+.photo-editor .field-error {
+  flex-basis: 100%;
+}

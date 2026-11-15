@@ -1,0 +1,248 @@
+/* ---------- forms ---------- */
+
+.narrow {
+  max-width: 26rem;
+}
+
+form {
+  margin-top: 1rem;
+}
+
+.field {
+  margin-bottom: 1rem;
+}
+
+.field label {
+  display: block;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0.1rem 0 0;
+  color: var(--text-secondary);
+}
+
+input:not([type='checkbox']),
+select {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.6rem 0.7rem;
+  /* 16px or more, so phones don't zoom in when the box is tapped */
+  font: inherit;
+  font-size: max(1rem, 16px);
+  min-height: 2.75rem;
+  color: var(--text-primary);
+  background: var(--bg-page);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius);
+}
+
+/* Every control shows a claret ring when it's reached with the keyboard. */
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible,
+label:focus-within:has(input[type='file']) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Ticks and radio dots in claret. */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--action-primary-bg);
+}
+
+/* Shown in capitals, like the code on the slip. The server doesn't mind either way. */
+.code-input {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.field-wrong input {
+  border: 2px solid var(--alert-error-accent);
+}
+
+.field-error {
+  margin: 0.3rem 0 0;
+  color: var(--alert-error-accent);
+  font-weight: 700;
+}
+
+/* Last pickup in the old system: a date, or the "none" tick box (decided 12 Nov). */
+.old-system {
+  border: 0;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+.old-system legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.old-system-date {
+  display: block;
+  margin-top: 0.4rem;
+}
+
+.old-system .check {
+  margin: 0.3rem 0 0;
+}
+
+/* A tick box and its words: the whole line can be tapped, and it's 44px tall. */
+.check {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: -0.3rem 0 1.2rem;
+}
+
+.check input {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Buttons. Primary: claret, white words, black on hover. Every button is at least 44px tall. */
+button,
+a.button {
+  display: inline-block;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  font: inherit;
+  font-weight: 700;
+  padding: 0.6rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--action-primary-bg);
+  background: var(--action-primary-bg);
+  color: var(--action-primary-text);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+button:hover:not(:disabled),
+a.button:hover {
+  background: var(--action-primary-hover-bg);
+  border-color: var(--action-primary-hover-bg);
+  color: var(--action-primary-text);
+}
+
+button:disabled {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+  cursor: not-allowed;
+}
+
+/* Secondary, and things that undo or cancel: white, claret words and edge. No red. */
+button.secondary,
+button.danger,
+a.button.ghost,
+button.level-button,
+button.chosen-button {
+  background: var(--bg-page);
+  color: var(--text-link);
+  border-color: var(--action-primary-bg);
+}
+
+button.secondary:hover:not(:disabled),
+button.danger:hover:not(:disabled),
+a.button.ghost:hover,
+button.level-button:hover:not(:disabled),
+button.chosen-button:hover:not(:disabled) {
+  background: var(--bg-surface);
+  color: var(--text-link);
+  border-color: var(--action-primary-bg);
+}
+
+/* Disabled, whatever kind of button it is: grey, and it says it can't be pressed. */
+button.secondary:disabled,
+button.danger:disabled,
+button.level-button:disabled,
+button.chosen-button:disabled {
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+/* A button that reads like a link, such as "Edit" or "Log out". Still 44px to tap. */
+button.link-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 0.25rem;
+  border: none;
+  background: none;
+  color: var(--text-link);
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+button.link-button:hover:not(:disabled) {
+  background: none;
+  border: none;
+  color: var(--text-link);
+  text-decoration-thickness: 3px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+/* Student | Staff on the Log in page: two halves of one claret-edged box.
+   The one you're on is filled claret, the other is white with claret words. */
+.login-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 1rem;
+  border: 2px solid var(--action-primary-bg);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.login-switch a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--text-link);
+  background: var(--bg-page);
+}
+
+.login-switch a:hover {
+  background: var(--bg-surface);
+}
+
+.login-switch a[aria-current='page'] {
+  color: var(--action-primary-text);
+  background: var(--action-primary-bg);
+}
+
+.login-switch a:focus-visible {
+  outline-offset: -5px;
+}
+
+.login-switch a[aria-current='page']:focus-visible {
+  outline-color: var(--focus-ring-on-dark);
+}
+
+.after-form {
+  margin-top: 1.5rem;
+  color: var(--text-secondary);
+}
+
+/* A warning or something to know: gold bar, black words. */
+.notice {
+  color: var(--text-primary);
+  background: var(--bg-page);
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--alert-warning-accent);
+  border-radius: var(--radius);
+}

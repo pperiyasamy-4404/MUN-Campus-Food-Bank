@@ -1,0 +1,40 @@
+/* ---------- the style guide page (development only) ---------- */
+
+.sg-swatches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.5rem 1rem;
+}
+
+.sg-swatches li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sg-swatch {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+
+/* The hover and focus looks, to show them without a mouse. */
+button.sg-hover {
+  background: var(--action-primary-hover-bg);
+  border-color: var(--action-primary-hover-bg);
+}
+
+button.secondary.sg-hover {
+  background: var(--bg-surface);
+  border-color: var(--action-primary-bg);
+}
+
+button.sg-focus {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

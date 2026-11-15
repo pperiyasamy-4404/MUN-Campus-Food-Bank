@@ -1,0 +1,129 @@
+/* ---------- badges: short words on a pale wash, with a strong 3px edge (14px, bold) ---------- */
+
+.slot-places,
+.stock-left,
+.stock-few,
+.stock-out,
+.flag,
+.pack-state,
+.food-badge {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.05rem 0.5rem;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* Limited, or something to look at: pale gold, a gold edge, black words. */
+.stock-few,
+.flag,
+.pack-state {
+  color: var(--status-on-color-text);
+  background: var(--status-limited-bg);
+  border-left: 3px solid var(--status-limited-edge);
+}
+
+/* Available: pale green, a green edge, black words. (After the gold rule, so "In the bag" wins over .pack-state.) */
+.slot-places,
+.stock-left,
+.pack-state.pack-state-use {
+  color: var(--status-on-color-text);
+  background: var(--status-available-bg);
+  border-left: 3px solid var(--status-available-edge);
+}
+
+/* None left, full, or booking not open: grey, a grey edge. */
+.stock-out,
+.slot-full .slot-places,
+.slot-not-bookable .slot-places,
+.slot-button:disabled .slot-places {
+  color: var(--status-full-text);
+  background: var(--status-full-bg);
+  border: none;
+  border-left: 3px solid var(--status-full-edge);
+}
+
+/* Slots, as a grid of small tiles */
+.slots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.slot {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  padding: 0.35rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.slot-time {
+  font-weight: 600;
+}
+
+.slot-full {
+  color: var(--status-full-text);
+  background: var(--status-full-bg);
+}
+
+/* Food */
+.categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+  gap: 0 0.9rem;
+}
+
+.item {
+  margin-top: 0.8rem;
+}
+
+.item h4 {
+  font-size: 1rem;
+}
+
+.varieties {
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+}
+
+.variety {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.variety:last-child {
+  border-bottom: none;
+}
+
+.variety-name {
+  margin-right: 0.2rem;
+}
+
+/* A dietary tag, like "Vegetarian": a small grey chip (14px). */
+.tag {
+  font-size: 0.875rem;
+  padding: 0 0.45rem;
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.stock {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.variety-out .stock {
+  color: var(--text-secondary);
+}

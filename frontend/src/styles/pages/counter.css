@@ -1,0 +1,89 @@
+/* ---------- the counter ---------- */
+
+/* Tabs under a page (the counter, the coordinator): like the top bar,
+   the one you're on is claret with a 3px claret line under it. */
+.sub-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  margin: 0 0 0.8rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sub-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0 0.4rem;
+  color: var(--text-primary);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+.sub-nav a:hover {
+  background: var(--bg-surface);
+}
+
+.sub-nav a.active {
+  color: var(--text-link);
+  font-weight: 700;
+  border-bottom-color: var(--action-primary-bg);
+}
+
+.find-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.2rem 0.8rem;
+}
+
+.find-form .problem {
+  flex-basis: 100%;
+}
+
+.find-form .field {
+  margin-bottom: 0;
+}
+
+.shelf-count {
+  font-weight: 600;
+  margin: 0.3rem 0;
+}
+
+.extra-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0.6rem;
+}
+
+.extra-choice {
+  padding: 0.4rem 0.8rem;
+}
+
+.extra-choice .muted {
+  font-weight: 400;
+}
+
+button.extra-choice.picked .muted {
+  color: inherit;
+}
+
+/* Refused (a walk-in too soon): claret bar and a claret bold heading, black words. */
+.refused-box {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border-subtle);
+  border-left: 4px solid var(--alert-error-accent);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  background: var(--bg-page);
+}
+
+.refused-box h2 {
+  margin: 0 0 0.3rem;
+  padding: 0;
+  border: none;
+  font-size: 1.1rem;
+  color: var(--alert-error-accent);
+}
