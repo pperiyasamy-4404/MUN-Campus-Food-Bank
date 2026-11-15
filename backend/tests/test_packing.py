@@ -35,16 +35,8 @@ from app.problems import NotFound, Problem
 from app.services import booking as booking_rules
 from app.services import packing, stock
 from app.services.booking import Choice
-from app.services.packing import (
-    AlreadyPacked,
-    BookedFood,
-    Missing,
-    NotPacked,
-    PlanChanged,
-    SubstituteFood,
-    refill,
-    sticky_note,
-)
+from app.services.packing import AlreadyPacked, Missing, NotPacked, PlanChanged
+from app.services.refill import BookedFood, SubstituteFood, refill, sticky_note
 from app.services.pickup_days import make_pickup_day
 from tests.helpers import MONDAY, THURSDAY, add, make_staff, make_student, wait_until_someone_is_waiting_for_a_lock, TEST_SETTINGS
 

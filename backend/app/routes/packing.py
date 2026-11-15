@@ -12,7 +12,8 @@ from sqlalchemy import func, select
 from app.deps import DB, CurrentStaff, Now
 from app.models import Booking, PickupDay, Slot, Staff
 from app.services import packing
-from app.services.packing import Missing, Outcome
+from app.services.packing import Missing
+from app.services.refill import Outcome
 from app.services.pickup_days import to_newfoundland
 
 router = APIRouter(prefix="/api")
