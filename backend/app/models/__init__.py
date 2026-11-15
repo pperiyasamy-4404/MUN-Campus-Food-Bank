@@ -1,6 +1,6 @@
 """Every table. Importing this package registers them all with Base.metadata, which Alembic reads.
 
-The design, and the reason for each rule, is in tables.html at the top of the repository.
+The design, and the reason for each rule, is in docs/explainers/tables.html.
 """
 
 from app.models.bookings import Booking, BookingItem, BookingSubstitute, Hold

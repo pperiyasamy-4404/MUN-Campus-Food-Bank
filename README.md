@@ -120,7 +120,7 @@ After each phase it checks every database rule, and that the database matches wh
 | Peak server memory | 1.1 GB | 0.4 GB |
 | Database rules after every phase | held | held |
 
-With 20 places per time, 238 students booked in the rush. Every student who was told "booked" has a booking, and nobody else does. On a single CPU core everything stayed correct, but logins took up to 87 seconds, so the live server needs at least 2 cores. The full results are in [backend/loadtest/results](backend/loadtest/results), and [load-test.html](load-test.html) explains them.
+With 20 places per time, 238 students booked in the rush. Every student who was told "booked" has a booking, and nobody else does. On a single CPU core everything stayed correct, but logins took up to 87 seconds, so the live server needs at least 2 cores. The full results are in [backend/loadtest/results](backend/loadtest/results), and [load-test.html](docs/explainers/load-test.html)) explains them.
 
 **Running it with 4 server processes found two more bugs**, both races that 1 process had been lucky to miss, and both now fixed with a test each:
 
@@ -293,13 +293,13 @@ The rules were agreed before any code was written, and every choice is written d
 
 - [CONSTRAINTS.md](CONSTRAINTS.md): every rule, numbered (P1 to P13 for privacy, S for slots, U for substitutes...), plus the settings, known issues and what's not built
 - [DECISIONS.md](DECISIONS.md): a dated log of each decision, why it was made, and what else was considered
-- Plain-English explainer pages, one for each build step: [project-so-far.html](project-so-far.html) (start here), [tech-and-stack.html](tech-and-stack.html), [tables.html](tables.html), [accounts.html](accounts.html), [stock.html](stock.html), [booking.html](booking.html), [packing.html](packing.html), [counter.html](counter.html), [jobs.html](jobs.html), [coordinator.html](coordinator.html), [what-could-go-wrong.html](what-could-go-wrong.html), [load-test.html](load-test.html)
+- Plain-English explainer pages, one for each build step, in [docs/explainers](docs/explainers) (with a list of them all): [project-so-far.html](docs/explainers/project-so-far.html)) (start here), [tech-and-stack.html](docs/explainers/tech-and-stack.html)), [tables.html](docs/explainers/tables.html)), [accounts.html](docs/explainers/accounts.html)), [stock.html](docs/explainers/stock.html)), [booking.html](docs/explainers/booking.html)), [packing.html](docs/explainers/packing.html)), [counter.html](docs/explainers/counter.html)), [jobs.html](docs/explainers/jobs.html)), [coordinator.html](docs/explainers/coordinator.html)), [what-could-go-wrong.html](docs/explainers/what-could-go-wrong.html)), [load-test.html](docs/explainers/load-test.html))
 
 **Accessibility:** automatic axe checks (WCAG 2.1 AA) pass on every page. Booking works with the keyboard alone, and every page fits a 320-pixel-wide screen.
 
 ## What's not done yet
 
-**Before real students use it:** (the free hosting steps, one by one, are in [deploy-to-the-cloud.html](deploy-to-the-cloud.html))
+**Before real students use it:** (the free hosting steps, one by one, are in [deploy-to-the-cloud.html](docs/explainers/deploy-to-the-cloud.html)))
 - Hosting on a cloud server with at least 2 CPU cores, with encrypted nightly backups kept 30 days
 - `SECRET_KEY` kept in the cloud's secrets setting, apart from the database
 - The scheduler set up to run the jobs script every 15 minutes, and an uptime monitor on `/api/health`
