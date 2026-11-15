@@ -135,8 +135,11 @@ def volunteer_with_password(db, now: datetime, username: str = "Sam", password: 
 # ---------- two connections at once ----------
 
 
-def wait_until_someone_is_waiting_for_a_lock(engine, seconds: float = 5) -> None:
-    """Give the second connection time to reach the database and start waiting for the first one's lock."""
+def wait_until_someone_is_waiting_for_a_lock(engine, seconds: float = 5, at_least: int = 1) -> None:
+    """Give the second connection time to reach the database and start waiting for the first one's lock.
+
+    at_least: how many connections must be waiting, for a race of three.
+    """
     deadline = datetime.now(UTC) + timedelta(seconds=seconds)
     with engine.connect() as watcher:
         while datetime.now(UTC) < deadline:
@@ -146,7 +149,7 @@ def wait_until_someone_is_waiting_for_a_lock(engine, seconds: float = 5) -> None
                     "WHERE datname = current_database() AND wait_event_type = 'Lock'"
                 )
             ).scalar_one()
-            if waiting:
+            if waiting >= at_least:
                 return
             watcher.rollback()
             sleep(0.05)

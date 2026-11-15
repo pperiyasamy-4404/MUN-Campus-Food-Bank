@@ -626,3 +626,21 @@ def test_food_with_no_number_is_on_the_counter_shelf_and_keeps_no_number(db, mon
 
     assert {"White rice", "Dozen eggs"} <= on_shelf
     assert (food["rice"].stock, food["eggs"].stock) == (None, None)
+
+
+def test_food_out_of_stock_stays_at_0_when_a_walk_in_cancels_a_booking_with_it(db, monday, food, sam):
+    """C2 by another way (review M2, 15 Nov): rice was marked out of stock while
+    packing, so it's 0 and flagged. A walk-in then cancels the student's Thursday
+    booking, which had rice. Putting it back would show rice nobody has: it stays
+    at 0 until someone checks the shelf."""
+    thursday = make_pickup_day(db, THURSDAY)
+    thursday.booking_opens_at = OPEN
+    student = card_holder(db)
+    later = booked(db, thursday, student, food, "rice")
+    packed(db, monday, add(db, Student(id_hash=id_hash("202600999"), created_by_staff_id=sam.id)), food, "rice", missing=("rice",))
+    assert food["rice"].stock == 0 and food["rice"].ran_out_at is not None
+
+    counter.record_walk_in(db, ID_NUMBER, [Choice(food["quick oats"].id)], [], True, sam, COUNTER)
+
+    assert later.status == "cancelled"
+    assert food["rice"].stock == 0

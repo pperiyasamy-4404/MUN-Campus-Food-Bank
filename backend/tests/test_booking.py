@@ -30,6 +30,7 @@ from app.models import (
 )
 from app.problems import NotFound, Problem
 from app.services import booking as rules
+from app.services import locks
 from app.services.booking import AlreadyBooked, Choice, TimeTaken
 from app.services.pickup_days import make_pickup_day
 from tests.helpers import MONDAY, add, make_staff, make_student, wait_until_someone_is_waiting_for_a_lock, TEST_SETTINGS
@@ -700,3 +701,54 @@ def test_one_student_holds_two_different_times_from_two_phones_at_the_same_momen
     assert results == {"second": "done"}
     with Session(engine) as db:
         assert db.scalars(select(Hold.slot_id).where(Hold.student_id == world["ana"])).all() == [second_slot]
+
+
+
+def test_a_book_waiting_as_its_hold_ends_still_books_and_nobody_else_gets_the_time(engine, world):
+    """C1 as a real race, with two clocks (review M2, 15 Nov).
+
+    Ana presses Book a tenth of a second before her 10 minutes end. Her request
+    waits for the slot, which another request holds for a moment. Meanwhile Ben
+    tries to hold the same time, one second after Ana's hold ran out by his clock,
+    and gets to the slot first. The 5 seconds' grace refuses him, then Ana is booked.
+    Before C1, Ben could hold it in that second, and his Book later broke the
+    one-student-per-place rule: a 500.
+    """
+    slot = world["slots"][0]
+    with Session(engine) as db:
+        rules.hold_slot(db, db.get(Student, world["ana"]), slot, OPEN)
+        db.commit()
+    hold_ends = OPEN + timedelta(minutes=10)
+    results = {}
+
+    def run(name, work):
+        with Session(engine) as db:
+            try:
+                work(db)
+                db.commit()
+                results[name] = "done"
+            except Problem as refusal:
+                results[name] = refusal
+
+    ana_books = lambda db: rules.book(db, db.get(Student, world["ana"]), [Choice(world["tin"])], [], hold_ends - timedelta(seconds=0.1))  # noqa: E731
+    ben_holds = lambda db: rules.hold_slot(db, db.get(Student, world["ben"]), slot, hold_ends + timedelta(seconds=1))  # noqa: E731
+
+    with Session(engine) as other_request:
+        locks.slot(other_request, slot)  # a moment's wait on the slot, like any other request on it
+        # Ben waits first, so he reaches the slot first (the database lets waiters in
+        # in order), while Ana's Book is still waiting: only the grace can refuse him.
+        ben = threading.Thread(target=run, args=("ben", ben_holds))
+        ben.start()
+        wait_until_someone_is_waiting_for_a_lock(engine)
+        ana = threading.Thread(target=run, args=("ana", ana_books))
+        ana.start()
+        wait_until_someone_is_waiting_for_a_lock(engine, at_least=2)
+        other_request.commit()
+    ana.join(timeout=10)
+    ben.join(timeout=10)
+
+    assert results["ana"] == "done"
+    assert isinstance(results["ben"], TimeTaken)
+    assert results["ben"].message == "Someone else just took that time. Choose another one."
+    with engine.connect() as check:
+        assert check.execute(select(Slot.booked_count).where(Slot.id == slot)).scalar_one() == 1
