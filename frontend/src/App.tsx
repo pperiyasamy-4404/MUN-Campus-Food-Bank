@@ -6,6 +6,7 @@ import { FixPickup } from './pages/FixPickup.tsx'
 import { HandOver } from './pages/HandOver.tsx'
 import { ManageDays } from './pages/ManageDays.tsx'
 import { Home } from './pages/Home.tsx'
+import { Privacy } from './pages/Privacy.tsx'
 import { StaffLogIn, StudentLogIn } from './pages/LogIn.tsx'
 import { PackBag } from './pages/PackBag.tsx'
 import { Packing } from './pages/Packing.tsx'
@@ -33,6 +34,7 @@ function App() {
             <Route index element={<Home />} />
             <Route path="login" element={<StudentLogIn />} />
             <Route path="setup" element={<StudentSetUp />} />
+            <Route path="privacy" element={<Privacy />} />
             <Route path="staff/login" element={<StaffLogIn />} />
             <Route path="staff/setup" element={<StaffSetUp />} />
             <Route

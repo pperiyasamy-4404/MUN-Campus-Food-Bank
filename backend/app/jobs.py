@@ -23,9 +23,13 @@ so a student booking or a volunteer counting the shelf never waits long. If a
 job fails, the others still run, and the script ends with an error so the
 scheduler shows it.
 
-It prints only numbers, never anything about a student (P10).
+It prints only numbers, never anything about a student (P10), and adds the same
+lines to jobs.log (config.jobs_log): a new file at 1 MB, the last 5 kept, so it
+can never fill the disk (review 21.10, 15 Nov). Each finished run is also saved
+in jobs_runs, so /api/health can say if the jobs stop (review H4a).
 """
 
+import logging
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -35,14 +39,20 @@ from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from app.config import config
 from app.db import engine
 from app.deps import get_now
-from app.models import Settings
+from app.logfiles import ErrorLogFile
+from app.models import JobsRun, Settings
 from app.services import no_shows, retention
 from app.services.pickup_days import make_days_ahead, say_moment
 
 # Only one run at a time: a second one started while the first is still going does nothing.
 LOCK_NAME = "campus food bank jobs"
+
+# About 30 KB a day (a few lines every 15 minutes), so 1 MB is about a month,
+# and the 5 old files kept make about 6 months.
+LOG_FILE_BYTES = 1_000_000
 
 
 @dataclass
@@ -97,6 +107,7 @@ def run_jobs(engine: Engine, now: datetime) -> Report:
             return report
         try:
             _run(engine, now, report)
+            _remember(engine, now, report)
         finally:
             lock.execute(text("SELECT pg_advisory_unlock(hashtextextended(:name, 0))"), {"name": LOCK_NAME})
             lock.commit()
@@ -150,6 +161,28 @@ def _run(engine: Engine, now: datetime, report: Report) -> None:
     report.tidied = job("Tidying up", lambda db: retention.tidy_up(db, now))
 
 
+def _remember(engine: Engine, now: datetime, report: Report) -> None:
+    """Save when this run finished, and how many jobs failed, for /api/health."""
+    with Session(engine) as db:
+        run = db.get(JobsRun, 1) or JobsRun(id=1)
+        run.finished_at, run.problems = now, len(report.problems)
+        db.add(run)
+        db.commit()
+
+
+def write_to_log(lines: list[str]) -> None:
+    """Add a run's lines to jobs.log, starting a new file when it's full."""
+    if not config.jobs_log:
+        return
+    handler = ErrorLogFile(config.jobs_log, maxBytes=LOG_FILE_BYTES, backupCount=5, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    try:
+        for line in lines:
+            handler.emit(logging.makeLogRecord({"msg": line, "levelno": logging.INFO, "levelname": "INFO"}))
+    finally:
+        handler.close()
+
+
 def _say_problem(problem: Exception) -> str:
     """What went wrong, without the database's details: those can show a row's values."""
     if isinstance(problem, DBAPIError) and problem.orig is not None:
@@ -159,11 +192,17 @@ def _say_problem(problem: Exception) -> str:
 
 def main() -> int:
     now = get_now()
-    report = run_jobs(engine, now)
-    print(f"Jobs, {say_moment(now)}:")
-    for line in report.lines():
-        print(f"  {line}")
-    return 1 if report.problems else 0
+    try:
+        report = run_jobs(engine, now)
+        lines = [f"Jobs, {say_moment(now)}:", *(f"  {line}" for line in report.lines())]
+        failed = bool(report.problems)
+    except Exception as problem:  # the database is down, say: still a line in jobs.log
+        lines = [f"Jobs, {say_moment(now)}:", f"  The jobs couldn't run: {_say_problem(problem)}"]
+        failed = True
+    for line in lines:
+        print(line)
+    write_to_log(lines)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

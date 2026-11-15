@@ -63,6 +63,7 @@
 
 <p class="eyebrow">Campus Food Bank · Putting it on the cloud · 13 November 2026</p>
 <h1>Putting the app on the cloud, for free</h1>
+<div class="ask"><p><b>Updated 15 November</b> after the review: Caddy now times out slow connections (step 12), the app keeps connections open longer than Caddy does (step 11), database errors stay short (step 7), the jobs ping an alarm when they run (step 13), backups are kept 30 days and encrypted off the server (step 14), the server installs its own security updates (new step 14b), and the uptime monitor watches <code>/api/health</code> (step 15).</p></div>
 <p class="lead">Right now the app only runs on your laptop, so only you can use it. This page shows how to put it on a computer on the internet (a "server" in "the cloud") so students and volunteers can open it on their phones from anywhere. Every step, in order, with the exact commands, and $0 a month.</p>
 
 <div class="short">
@@ -326,7 +327,12 @@ sudo apt install -y postgresql-18
 
 <span class="c"># Make up a long password and save it in your password manager first.</span>
 sudo -u postgres psql -c "CREATE ROLE foodbank_app LOGIN PASSWORD '<span class="y">DATABASE_PASSWORD</span>'"
-sudo -u postgres createdb -O foodbank_app campus_food_bank</pre>
+sudo -u postgres createdb -O foodbank_app campus_food_bank
+
+<span class="c"># Short error messages in PostgreSQL's own log (review X2):</span>
+sudo -u postgres psql -c "ALTER SYSTEM SET log_error_verbosity = 'terse'"
+sudo systemctl reload postgresql</pre>
+<div class="why"><p><b>Why terse?</b> A database error can end with a DETAIL line that shows a row's values, like a student's ID hash. The app already leaves those out of <code>errors.log</code>. This makes PostgreSQL's own log leave them out too.</p></div>
 <div class="why"><p><b>Why a separate login for the app, again?</b> Same as on your laptop (tables.html): the app's login owns only its own database and has no admin powers. And PostgreSQL only listens inside the server, so nobody on the internet can even try that password.</p></div>
 
 <!-- ============================================================ -->
@@ -390,7 +396,7 @@ After=network.target postgresql.service
 [Service]
 User=ubuntu
 WorkingDirectory=/home/ubuntu/MUN-Campus-Food-Bank/backend
-ExecStart=/home/ubuntu/MUN-Campus-Food-Bank/backend/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips 127.0.0.1
+ExecStart=/home/ubuntu/MUN-Campus-Food-Bank/backend/.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips 127.0.0.1 --timeout-keep-alive 75
 Restart=always
 
 [Install]
@@ -403,11 +409,24 @@ sudo systemctl status foodbank      <span class="c"># should say "active (runnin
 <div class="why">
   <p><b>Why <code>--workers 2</code>?</b> One app process per CPU core. Each keeps up to 15 database connections, so 2 use 30 of PostgreSQL's 100.</p>
   <p><b>Why <code>127.0.0.1</code>?</b> The app only listens inside the server. Only Caddy talks to it.</p>
+  <p><b>Why <code>--proxy-headers</code>?</b> Every request comes from Caddy, so without it the app would think every phone has Caddy's address, and the "50 wrong passwords per computer" limit would count the whole campus as one computer.</p>
+  <p><b>Why <code>--timeout-keep-alive 75</code>?</b> The app closes a connection nobody has used for a while: 5 seconds unless told otherwise. If it closes one at the very moment Caddy sends a student's Book on it, the Book is lost. The load test found exactly that on 15 November (4 lost Books in one run). Caddy lets its connections to the app rest for 30 seconds at most (step 12), so the app waiting 75 means Caddy always lets go first.</p>
 </div>
 
 <h3>Step 12. Caddy and HTTPS <span class="where server">server</span></h3>
 <p>Caddy gets a free HTTPS certificate by itself (from Let's Encrypt) and renews it. It sends <code>/api/...</code> to the app and everything else to the pages. It also adds the same safety headers the app sends, to the pages.</p>
 <pre class="code">sudo tee /etc/caddy/Caddyfile &gt; /dev/null &lt;&lt;'EOF'
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 10s
+			write 30s
+			idle 2m
+		}
+	}
+}
+
 <span class="y">munfoodbank.duckdns.org</span> {
 	encode zstd gzip
 
@@ -422,7 +441,15 @@ sudo systemctl status foodbank      <span class="c"># should say "active (runnin
 	}
 
 	handle /api/* {
-		reverse_proxy 127.0.0.1:8000
+		request_body {
+			max_size 3MB
+		}
+		reverse_proxy 127.0.0.1:8000 {
+			request_buffers 64KB
+			transport http {
+				keepalive 30s
+			}
+		}
 	}
 
 	handle {
@@ -437,6 +464,10 @@ EOF
 
 sudo systemctl reload caddy</pre>
 <div class="why">
+  <p><b>Why the timeouts at the top?</b> (review H3) The app lets 15 requests in at a time per process (its "door"). Without timeouts, someone could open 15 logins and send them 1 letter a second, and hold every place for as long as they like: nobody could book. Now a request must arrive in 10 seconds, or Caddy drops it. <code>request_buffers 64KB</code> makes Caddy collect a small request whole before passing it on, so the app never waits for a slow phone.</p>
+  <p><b>Why <code>max_size 3MB</code>?</b> The biggest thing anyone sends is a food photo, 2 MB at most. Anything bigger is refused before it reaches the app.</p>
+  <p><b>Why <code>keepalive 30s</code>?</b> Caddy keeps its connections to the app open between requests, for speed. 30 seconds, shorter than the app's 75 (step 11), so Caddy always closes first and never sends on a connection the app just closed.</p>
+  <p><b>Photos:</b> the app keeps each photo in memory after the first time, and phones keep them for a year, so Caddy doesn't need to store them too.</p>
   <p><b>Why "no-cache" on the pages but not on <code>/assets</code>?</b> After an update, every phone must get the new <code>index.html</code> at once. The files in <code>/assets</code> have a new name each build (like <code>index-Cl9Pl6aT.js</code>), so they can be kept forever.</p>
   <p><b>Why <code>try_files ... /index.html</code>?</b> <code>/book</code> and <code>/packing</code> aren't files: they're React pages. Like the demo, every address that isn't a file gets <code>index.html</code>, and React shows the right page.</p>
 </div>
@@ -448,8 +479,9 @@ sudo systemctl reload caddy</pre>
 <p>This is "whoever hosts it runs <code>python -m app.jobs</code> every 15 minutes" from CONSTRAINTS.md: no-shows at 8 pm, pickup days a week ahead, deleting old details, tidying up. Linux's built-in timer, <b>cron</b>, does it:</p>
 <pre class="code">crontab -e        <span class="c"># choose nano if it asks, then add this line at the bottom and save:</span>
 
-*/15 * * * * cd /home/ubuntu/MUN-Campus-Food-Bank/backend &amp;&amp; .venv/bin/python -m app.jobs &gt;&gt; jobs.log 2&gt;&amp;1</pre>
-<p><code>*/15 * * * *</code> means "every 15 minutes, every hour, every day". What each run did is added to <code>backend/jobs.log</code>, with numbers only, never a student.</p>
+*/15 * * * * cd /home/ubuntu/MUN-Campus-Food-Bank/backend &amp;&amp; .venv/bin/python -m app.jobs &gt; /dev/null 2&gt;&gt; jobs-crash.log &amp;&amp; curl -fsS -m 10 --retry 3 https://hc-ping.com/<span class="y">YOUR-CHECK-ID</span> &gt; /dev/null</pre>
+<p><code>*/15 * * * *</code> means "every 15 minutes, every hour, every day". The script adds what each run did to <code>backend/jobs.log</code> itself, numbers only, never a student. It starts a new file at 1 MB and keeps the last 5, about 6 months, so it can never fill the disk. Only a crash before it even starts lands in <code>jobs-crash.log</code>.</p>
+<p><span class="where web">website</span> <b>An alarm if the jobs stop</b> (review H4a): make a free account on <b>healthchecks.io</b>, add a check with period 15 minutes and grace 15 minutes, and put its ID in the line above. The <code>curl</code> runs only when the jobs finished without a problem (<code>&amp;&amp;</code>). If it doesn't arrive for 30 minutes, healthchecks.io emails you. Without it, a broken scheduler would mean no no-shows and no deleting old details, and nobody would know.</p>
 
 <h3>Step 14. Backups, every night <span class="where server">server</span></h3>
 <p>The 11 November decision was to use the cloud's own database backups. That was for a cloud <i>database service</i>. Here the database is on our own server, so nobody backs it up unless we do. The simplest safe way: every night at 3:30 am, PostgreSQL writes a copy, named by the weekday, so there are always 7 and the oldest is replaced.</p>
@@ -458,9 +490,35 @@ sudo -u postgres crontab -e        <span class="c"># add this line and save:</sp
 
 30 3 * * * pg_dump -Fc campus_food_bank &gt; /var/backups/foodbank/foodbank-$(date +\%a).dump</pre>
 <p>A copy on the same server doesn't help if the whole server is lost. So once a week, also copy them to your laptop, or turn on Oracle's own <b>boot volume backup</b> (Storage &gt; Boot Volumes &gt; your volume &gt; Backup policy). Oracle gives 5 volume backups free.</p>
-<pre class="code"><span class="c"># your laptop, once a week</span>
-scp -i $env:USERPROFILE\.ssh\foodbank.key ubuntu@<span class="y">PUBLIC_IP</span>:/var/backups/foodbank/*.dump D:\foodbank-backups\</pre>
+<p>Every copy is <b>encrypted</b> as it's made, with <b>age</b>, a small, simple tool. You make one key pair on your laptop. The server only gets the public half, which can lock but never unlock. The private half stays in your password manager, never next to the app's secret key. So the copies are safe to keep anywhere.</p>
+<pre class="code"><span class="c"># your laptop, once: install age (winget install FiloSottile.age), then</span>
+age-keygen -o foodbank-backup.key      <span class="c"># prints "Public key: age1..." Keep the file in your password manager.</span>
+
+<span class="c"># server, once: install age, then use this line instead of the pg_dump line above</span>
+sudo apt install -y age
+sudo -u postgres crontab -e
+
+30 3 * * * pg_dump -Fc campus_food_bank | age -r <span class="y">age1...your public key</span> &gt; /var/backups/foodbank/foodbank-$(date +\%a).dump.age
+
+<span class="c"># your laptop, once a week: copy them, then delete copies older than 30 days</span>
+scp -i $env:USERPROFILE\.ssh\foodbank.key "ubuntu@<span class="y">PUBLIC_IP</span>:/var/backups/foodbank/*.age" D:\foodbank-backups\
+Get-ChildItem D:\foodbank-backups -Filter *.age | Where-Object LastWriteTime -lt (Get-Date).AddDays(-30) | Remove-Item
+
+<span class="c"># to restore one (laptop): unlock it, then pg_restore as usual</span>
+age -d -i foodbank-backup.key -o foodbank.dump foodbank-Mon.dump.age</pre>
+<div class="why">
+  <p><b>Why 30 days?</b> (review H4b) Booking details are deleted after 90 days, but a backup copy keeps them. Copies older than 30 days are deleted, so details are gone at most 120 days after the pickup day. That's what the students' Privacy page (<code>/privacy</code>) says, and what to tell MUN's privacy office: "details deleted after 90 days, backups kept 30 days more".</p>
+  <p><b>Why not Oracle's boot volume backups?</b> They copy the whole disk, including the secret key in <code>backend/.env</code>, so one copy holds both the data and the key that matches it to cards. If you use them anyway, keep at most 4 (weekly, so 30 days), and turn on two-step login for your Oracle account.</p>
+</div>
 <div class="ask"><p><b>A backup only counts once you've restored it once.</b> Try it on your laptop with <code>pg_restore</code> into an empty database, before real students. Keep the secret key apart from these files (part 8).</p></div>
+
+<h3>Step 14b. Security updates, by themselves <span class="where server">server</span></h3>
+<pre class="code">sudo apt install -y unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades     <span class="c"># choose Yes</span></pre>
+<p>Ubuntu then installs security fixes every day by itself. Some need a restart: do it by hand once a month, on a Saturday morning, never on a Monday or Thursday (pickup days): <code>sudo reboot</code>. The app, Caddy and PostgreSQL all start again by themselves.</p>
+<div class="why">
+  <p><b>Changing the keys</b> (review H4b): the database password and the SSH key can be changed once a year. The app's secret key can't: every ID hash is made with it, so a new key would mean every student setting up their account again at the counter. That's on purpose. Keep it safe instead (part 8).</p>
+</div>
 
 <!-- ============================================================ -->
 <h2 id="check"><span class="num">11</span>Step 15: check it works</h2>
@@ -469,7 +527,8 @@ scp -i $env:USERPROFILE\.ssh\foodbank.key ubuntu@<span class="y">PUBLIC_IP</span
   <li>Go to <code>/staff/setup</code> and use the setup code from step 10 to choose your coordinator password.</li>
   <li>On the Counter page, give a made-up student a setup code (a made-up 9-digit number), set them up in a private window, and book.</li>
   <li><span class="where server">server</span> After 15 minutes, <code>tail ~/MUN-Campus-Food-Bank/backend/jobs.log</code> shows a jobs run.</li>
-  <li><span class="where web">website</span> Optional, free: on <b>uptimerobot.com</b>, add a monitor for <code>https://munfoodbank.duckdns.org/api/pickup-days</code>. It emails you if the site is ever down.</li>
+  <li>Open <b>https://munfoodbank.duckdns.org/api/health</b>. After the first jobs run it says <code>"jobs_on_time": true</code>.</li>
+  <li><span class="where web">website</span> Free: on <b>uptimerobot.com</b>, add a monitor for <code>https://munfoodbank.duckdns.org/api/health</code>. It emails you if the site is down, the database doesn't answer, or the jobs are late (it answers 503 then). Why not <code>/api/pickup-days</code>: that one costs a place at the app's door at 5 pm, and says nothing about the jobs.</li>
 </ol>
 
 <!-- ============================================================ -->
@@ -491,7 +550,7 @@ sudo systemctl restart foodbank</pre>
   <tr><td>The address doesn't open at all</td><td>DuckDNS has the right IP? Both firewalls open (steps 3 and 4)? <code>sudo systemctl status caddy</code></td></tr>
   <tr><td>Page opens, but "Could not reach the server"</td><td>The app: <code>sudo systemctl status foodbank</code> and <code>sudo journalctl -u foodbank -n 50</code></td></tr>
   <tr><td>"Something went wrong on our side"</td><td><code>~/MUN-Campus-Food-Bank/backend/errors.log</code>: every server error, with its traceback, never anything a person typed</td></tr>
-  <tr><td>No-shows don't happen</td><td><code>backend/jobs.log</code>, and <code>crontab -l</code> to see the line from step 13</td></tr>
+  <tr><td>No-shows don't happen, or healthchecks.io emails you</td><td><code>/api/health</code> (when the jobs last finished), <code>backend/jobs.log</code>, <code>backend/jobs-crash.log</code>, and <code>crontab -l</code> to see the line from step 13</td></tr>
   <tr><td>The server was stopped by Oracle</td><td>The Oracle console &gt; Instances &gt; Start. Then think about Pay As You Go (part 2)</td></tr>
 </table>
 </div>
@@ -501,10 +560,10 @@ sudo systemctl restart foodbank</pre>
 <h2 id="before"><span class="num">14</span>Before real students use it</h2>
 <p>Everything above can be done now, with made-up data, to show people. Real students need more:</p>
 <ol>
-  <li><b>The Campus Food Bank agrees</b>, and answers the open questions in CONSTRAINTS.md. MUN's privacy office may want to know what's stored: no names, emails or phone numbers, only a keyed hash of the card number, in Toronto.</li>
+  <li><b>The Campus Food Bank agrees</b>, and answers the open questions in CONSTRAINTS.md. MUN's privacy office may want to know what's stored: no names, emails or phone numbers, only a keyed hash of the card number, in Toronto. The students' Privacy page (<code>/privacy</code>) says it all in plain words, and can be sent to them as it is. Add the food bank's contact there first.</li>
   <li><b>A new database and a new secret key</b> for the real thing, with none of the made-up students in it.</li>
   <li><b>Their real food list</b> on the Stock page.</li>
-  <li><b>A load test on this server.</b> The load test is written for Windows today (how it stops processes and measures memory). It needs small changes to run on Linux. Ask me then. It matters, because on Windows 4 processes sometimes left a quarter of the logins unanswered, and this server runs 2.</li>
+  <li><b>A load test on this server.</b> The load test is written for Windows today (how it stops processes and measures memory). It needs small changes to run on Linux. Ask me then. It matters, because on Windows 4 processes sometimes left a quarter of the logins unanswered, and this server runs 2. It should use the real 24 times a day, the photos (it loads them since 15 November), and Caddy in front, with the timeouts from step 12.</li>
   <li><b>A restored backup</b>, tried once (part 10).</li>
   <li><b>Someone besides you</b> who can log in to the server, with the key and the secret key, in case you're away.</li>
 </ol>

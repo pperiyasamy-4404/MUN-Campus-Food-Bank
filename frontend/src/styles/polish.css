@@ -944,3 +944,25 @@ button.backup-add:hover:not(:disabled) {
   gap: 0.4rem 0.8rem;
   margin-top: 0.6rem;
 }
+
+/* ---------- the Privacy page and the footer that links to it (review A2, 15 Nov) ---------- */
+
+.site-footer {
+  padding: 1.5rem 1rem 2rem;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.privacy h2 {
+  margin-top: 1.6rem;
+  font-size: 1.15rem;
+}
+
+.privacy ul {
+  padding-left: 1.2rem;
+}
+
+.privacy li + li {
+  margin-top: 0.4rem;
+}

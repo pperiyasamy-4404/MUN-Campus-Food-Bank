@@ -16,6 +16,7 @@ from app.models import (
     BookingItem,
     Category,
     Item,
+    JobsRun,
     PickupDay,
     Settings,
     Slot,
@@ -206,3 +207,72 @@ def test_without_settings_nothing_is_done(engine):
     report = jobs.run_jobs(engine, RUN_AT)
 
     assert report.lines() == ["The food bank settings aren't in the database yet, so nothing was done."]
+
+
+
+# ---------- remembering the last run, for /api/health (review H4a, 15 Nov) ----------
+
+
+@pytest.fixture(autouse=True)
+def forget_runs(engine):
+    """Every runner test here saves a run (committed), so each one removes it after."""
+    yield
+    with engine.begin() as tidy:
+        tidy.execute(delete(JobsRun))
+
+
+def last_run(engine) -> JobsRun | None:
+    with Session(engine) as check:
+        return check.get(JobsRun, 1)
+
+
+def test_a_finished_run_is_remembered(engine, world, forget_runs):
+    jobs.run_jobs(engine, RUN_AT)
+    assert (last_run(engine).finished_at, last_run(engine).problems) == (RUN_AT, 0)
+
+    later = RUN_AT + timedelta(minutes=15)
+    jobs.run_jobs(engine, later)
+    assert last_run(engine).finished_at == later  # still one row, now the newer run
+
+
+def test_a_run_with_a_failed_job_says_so(engine, world, forget_runs, monkeypatch):
+    def broken(db, booking_id, now):
+        raise RuntimeError("something broke")
+
+    monkeypatch.setattr(jobs.no_shows, "mark_no_show", broken)
+    jobs.run_jobs(engine, RUN_AT)
+
+    assert last_run(engine).problems == 1
+
+
+def test_a_skipped_run_is_not_remembered(engine, world, forget_runs):
+    with engine.connect() as other_run:
+        other_run.execute(text("SELECT pg_advisory_lock(hashtextextended(:name, 0))"), {"name": jobs.LOCK_NAME})
+        try:
+            jobs.run_jobs(engine, RUN_AT)
+        finally:
+            other_run.execute(text("SELECT pg_advisory_unlock(hashtextextended(:name, 0))"), {"name": jobs.LOCK_NAME})
+
+    assert last_run(engine) is None
+
+
+# ---------- jobs.log (review 21.10, 15 Nov) ----------
+
+
+def test_jobs_log_starts_a_new_file_at_its_size_and_keeps_5(tmp_path, monkeypatch):
+    """Before, the scheduler added every run to jobs.log for ever. Now the script writes
+    it itself, like errors.log: a new file at 1 MB, the last 5 kept."""
+    log = tmp_path / "jobs.log"
+    monkeypatch.setattr(jobs.config, "jobs_log", str(log))
+    monkeypatch.setattr(jobs, "LOG_FILE_BYTES", 200)
+
+    for run in range(30):
+        jobs.write_to_log([f"Jobs, run {run}:", "  Nothing was due."])
+
+    assert "run 29" in log.read_text(encoding="utf-8")
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["jobs.log", *(f"jobs.log.{n}" for n in range(1, 6))]
+
+
+def test_no_jobs_log_when_the_setting_is_empty(tmp_path, monkeypatch):
+    monkeypatch.setattr(jobs.config, "jobs_log", "")
+    jobs.write_to_log(["Jobs, now:"])  # nothing to write to, and no error

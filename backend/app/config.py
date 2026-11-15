@@ -32,6 +32,9 @@ class Config(BaseSettings):
     # How long the list of pickup times is kept before the database is read again
     # (review H6, 14 Nov). 0 reads it every time, as the tests do.
     pickup_days_kept_seconds: float = 1.0
+    # What each jobs run did, numbers only (app/jobs.py). A new file at 1 MB, the
+    # last 5 kept (review 21.10, 15 Nov). Empty: no file, the screen only.
+    jobs_log: str = str(BACKEND_DIR / "jobs.log")
     # Password checks at once in each server process (review H5, 14 Nov). Each uses
     # 64 MB and a whole processor core for a moment: about the number of cores.
     password_checks_at_once: int = 2

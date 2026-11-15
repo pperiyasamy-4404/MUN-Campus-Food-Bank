@@ -2,7 +2,6 @@ import logging
 import re
 import traceback
 from contextlib import asynccontextmanager
-from logging.handlers import RotatingFileHandler
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
@@ -11,6 +10,7 @@ from fastapi.responses import JSONResponse, Response
 
 from app.config import config
 from app.door import WaitAtTheDoor
+from app.logfiles import ErrorLogFile
 from app.problems import Problem
 from app.routes import (
     accounts,
@@ -19,10 +19,12 @@ from app.routes import (
     days,
     fixes,
     food,
+    health,
     login,
     packing,
     photos,
     pickup_days,
+    privacy,
     settings,
     stock,
     totals,
@@ -32,23 +34,6 @@ from app.services.photos import memory as photo_memory
 from app.services.accounts import TooManyTries
 
 errors = logging.getLogger("app.errors")
-
-
-class ErrorLogFile(RotatingFileHandler):
-    """A log file that starts a new one at 1 MB, and never drops a line.
-
-    With several server processes, Windows can't rename the file while another
-    process has it open. The standard handler then printed "Logging error" and
-    lost the line (found by the load test, 13 Nov). This one keeps writing to the
-    current file instead, and starts a new one when it can.
-    """
-
-    def doRollover(self) -> None:
-        try:
-            super().doRollover()
-        except PermissionError:
-            if self.stream is None:
-                self.stream = self._open()
 
 
 @asynccontextmanager
@@ -88,6 +73,8 @@ app.include_router(photos.router)
 app.include_router(days.router)
 app.include_router(settings.router)
 app.include_router(totals.router)
+app.include_router(privacy.router)
+app.include_router(health.router)
 
 
 @app.exception_handler(Problem)

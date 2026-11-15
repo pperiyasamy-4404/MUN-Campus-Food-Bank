@@ -146,3 +146,21 @@ class Slot(Base):
         # Lets a booking link to the pair (slot, day), so its day always matches its slot's.
         UniqueConstraint("id", "pickup_day_id"),
     )
+
+
+class JobsRun(Base):
+    """When the jobs script last finished (review H4a, 15 Nov), for /api/health.
+
+    One row. If the jobs stop (the server's scheduler broke, say), no-shows aren't
+    marked and old details aren't deleted, and nothing in the app would say so.
+    The health check reads this row, so an uptime monitor can raise the alarm.
+    """
+
+    __tablename__ = "jobs_runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False, default=1, server_default=text("1"))
+    finished_at: Mapped[datetime]
+    # How many jobs failed in that run. 0 is a good run.
+    problems: Mapped[int]
+
+    __table_args__ = (CheckConstraint("id = 1", name="only_one_row"),)

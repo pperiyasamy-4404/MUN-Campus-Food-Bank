@@ -127,6 +127,10 @@ export function Layout() {
           </div>
         </main>
       </ViewTransition>
+      {/* Every page (review A2, 15 Nov): what we keep about students is one tap away. */}
+      <footer className="site-footer">
+        <Link to="/privacy">What we keep about you</Link>
+      </footer>
       {leaving && (
         <WelcomeSplash
           goodbye

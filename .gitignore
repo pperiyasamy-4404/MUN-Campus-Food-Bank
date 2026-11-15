@@ -6,8 +6,9 @@ __pycache__/
 # Secrets and settings for one computer only
 .env
 
-# What the jobs script did on this computer
-jobs.log
+# What the jobs script did on this computer, its older copies, and a crash before it started
+jobs.log*
+jobs-crash.log
 
 # The load test server's log (big, made fresh each run)
 backend/loadtest/server.log
