@@ -1,12 +1,17 @@
 """The upcoming pickup days and their slots. Read only: nothing here changes the database."""
 
+import threading
+import time
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import date, datetime
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from app.config import config
 from app.deps import DB, Now
 from app.models import PickupDay, Slot
 from app.services.booking import places_held
@@ -44,7 +49,87 @@ def upcoming_pickup_days(db: DB, now: Now) -> list[PickupDayOut]:
     Times go out in Newfoundland time, like 2026-11-09T15:30:00-03:30 (T1).
     A slot is free unless its bookings and holds that haven't run out fill it (S8).
     """
+    read = _as_read(db, now)
+    return [
+        PickupDayOut(
+            pickup_date=day.pickup_date,
+            booking_opens_at=day.booking_opens_at.astimezone(NEWFOUNDLAND),
+            booking_closes_at=day.booking_closes_at.astimezone(NEWFOUNDLAND),
+            # Worked out from this moment, never kept: booking opening at 5:00 pm shows at once.
+            booking_status=booking_status(day, now),
+            seconds_until_booking_opens=max(0, int((day.booking_opens_at - now).total_seconds())),
+            closed_reason=day.closed_reason,
+            slots=read.slots_by_day[day.id],
+        )
+        for day in read.days
+    ]
+
+
+# ---------- what the database said, kept for a second (review H6, 14 Nov) ----------
+#
+# At 5 pm hundreds of phones ask for the times at the same moment, and every page
+# asks again every 20 seconds (review S-2). In the load test this address took 3 to
+# 6 seconds at the slowest, waiting at the door for a database connection, not for
+# slow SQL. Now the database is read at most once a second in each server process,
+# and everyone asking in that second shares the answer. Only what the database said
+# is kept. The status and the countdown are worked out for each request.
+#
+# The catch: "Free" can be up to a second old. Holding a time that was taken in
+# that second already gets "Someone else just took that time" (409), as before.
+
+
+@dataclass(frozen=True)
+class _Day:
+    """What booking_status() and the answer need from a PickupDay, read once."""
+
+    id: int
+    pickup_date: date
+    booking_opens_at: datetime
+    booking_closes_at: datetime
+    closed_at: datetime | None
+    closed_reason: str | None
+
+
+@dataclass(frozen=True)
+class _Read:
+    today: date
+    read_at: float
+    days: list[_Day]
+    slots_by_day: dict[int, list[SlotOut]]
+
+
+_kept: _Read | None = None
+_lock = threading.Lock()
+
+
+def _seconds() -> float:
+    """A clock that only goes forward, for "a second ago". The tests set it."""
+    return time.monotonic()
+
+
+def forget_kept() -> None:
+    global _kept
+    with _lock:
+        _kept = None
+
+
+def _as_read(db: Session, now: datetime) -> _Read:
+    """The days and slots from the database, or as read less than a second ago today.
+
+    Locked, so at 5 pm one request reads and the others wait a moment for its answer,
+    instead of all asking the database at once.
+    """
+    global _kept
     today = now.astimezone(NEWFOUNDLAND).date()
+    with _lock:
+        kept = _kept
+        if kept is not None and kept.today == today and _seconds() - kept.read_at < config.pickup_days_kept_seconds:
+            return kept
+        _kept = _read_now(db, now, today)
+        return _kept
+
+
+def _read_now(db: Session, now: datetime, today: date) -> _Read:
     days = db.scalars(
         select(PickupDay).where(PickupDay.pickup_date >= today).order_by(PickupDay.pickup_date)
     ).all()
@@ -63,16 +148,12 @@ def upcoming_pickup_days(db: DB, now: Now) -> list[PickupDayOut]:
                 free=slot.capacity - slot.booked_count - held.get(slot.id, 0) > 0,
             )
         )
-
-    return [
-        PickupDayOut(
-            pickup_date=day.pickup_date,
-            booking_opens_at=day.booking_opens_at.astimezone(NEWFOUNDLAND),
-            booking_closes_at=day.booking_closes_at.astimezone(NEWFOUNDLAND),
-            booking_status=booking_status(day, now),
-            seconds_until_booking_opens=max(0, int((day.booking_opens_at - now).total_seconds())),
-            closed_reason=day.closed_reason,
-            slots=slots_by_day[day.id],
-        )
-        for day in days
-    ]
+    return _Read(
+        today=today,
+        read_at=_seconds(),
+        days=[
+            _Day(day.id, day.pickup_date, day.booking_opens_at, day.booking_closes_at, day.closed_at, day.closed_reason)
+            for day in days
+        ],
+        slots_by_day=slots_by_day,
+    )

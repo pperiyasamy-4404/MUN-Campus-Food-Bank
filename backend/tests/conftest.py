@@ -9,6 +9,8 @@ from app.config import BACKEND_DIR, config
 from app.deps import get_db
 from app.main import app
 from app.models import PickupHours
+from app.routes import pickup_days as pickup_days_route
+from app.services import photos
 from tests.helpers import TEST_PICKUP_HOURS, add, make_settings
 
 
@@ -32,6 +34,17 @@ def engine(alembic_config):
     command.upgrade(alembic_config, "head")
     yield engine
     engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def nothing_kept_from_before(monkeypatch):
+    """Every test starts with nothing kept in memory. The database is emptied between
+    tests, so item numbers and photo versions come round again (review H1). And the
+    pickup times are read every time (review H6): tests change a slot, then ask again
+    in the same second. The tests of keeping them turn it back on."""
+    photos.memory.forget_all()
+    pickup_days_route.forget_kept()
+    monkeypatch.setattr(config, "pickup_days_kept_seconds", 0)
 
 
 @pytest.fixture

@@ -5,6 +5,8 @@ checked by its first bytes, not by what the browser says it is, so only real
 JPEG, PNG and WebP pictures are kept.
 """
 
+import threading
+from collections import OrderedDict
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -91,6 +93,8 @@ def set_photo(db: Session, item_id: int, data: bytes, now: datetime) -> ItemPhot
     else:
         photo.content_type, photo.data, photo.updated_at = content_type, data, now
     db.flush()
+    # A new photo saved in the same second has the same address: never the old one from memory.
+    memory.forget(item_id)
     return photo
 
 
@@ -100,6 +104,74 @@ def remove_photo(db: Session, item_id: int) -> None:
         raise NotFound("That item has no photo.")
     db.delete(photo)
     db.flush()
+    memory.forget(item_id)
+
+
+def version(photo: ItemPhoto) -> str:
+    """What goes after ?v= in the photo's address: the second it was saved."""
+    return str(int(photo.updated_at.timestamp()))
+
+
+# ---------- photos kept in memory (review H1, 14 Nov) ----------
+
+
+class PhotoMemory:
+    """Photos this server process has sent, kept so the next phones get them without the database.
+
+    Why: at 5 pm every student opens the food cards, about 20 photos each. Each
+    photo request took a database connection and one of the 15 places at the door
+    (app/door.py) while it was sent, the same places Book needs. Now only the first
+    request for a photo does. The door answers the others from here, in their turn,
+    in about a millisecond each instead of a database read.
+
+    Kept by item AND version (the ?v= in the address). A photo changed in another
+    server process has a new address, which isn't here, so it's read from the
+    database: an old photo is never sent under a new address.
+
+    At most most_bytes (32 MB; the sample's 30 photos are about 1.5 MB), the least
+    recently used going first. Used by worker threads and the event loop, so locked.
+    """
+
+    def __init__(self, most_bytes: int = 32 * 1024 * 1024):
+        self.most_bytes = most_bytes
+        self._kept: OrderedDict[int, tuple[str, str, bytes]] = OrderedDict()
+        self._bytes = 0
+        self._lock = threading.Lock()
+
+    def get(self, item_id: int, version: str) -> tuple[str, bytes] | None:
+        with self._lock:
+            kept = self._kept.get(item_id)
+            if kept is None or kept[0] != version:
+                return None
+            self._kept.move_to_end(item_id)
+            return kept[1], kept[2]
+
+    def keep(self, item_id: int, version: str, content_type: str, data: bytes) -> None:
+        if len(data) > self.most_bytes:
+            return
+        with self._lock:
+            self._drop(item_id)
+            self._kept[item_id] = (version, content_type, data)
+            self._bytes += len(data)
+            while self._bytes > self.most_bytes:
+                self._drop(next(iter(self._kept)))
+
+    def forget(self, item_id: int) -> None:
+        with self._lock:
+            self._drop(item_id)
+
+    def forget_all(self) -> None:
+        with self._lock:
+            self._kept.clear()
+            self._bytes = 0
+
+    def _drop(self, item_id: int) -> None:
+        kept = self._kept.pop(item_id, None)
+        if kept is not None:
+            self._bytes -= len(kept[2])
+
+
+memory = PhotoMemory()
 
 
 def photo_urls(db: Session, item_ids: list[int]) -> dict[int, str]:

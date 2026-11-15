@@ -13,15 +13,21 @@ from typing import Literal
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
+from app.config import config
+
 # argon2id with the library's settings: 3 passes over 64 MB, 4 lanes.
 _hasher = PasswordHasher()
 
-# At most 4 password checks at the same moment in each server process. In the
+# At most a few password checks at the same moment in each server process. In the
 # load test, 300 students logging in at once made the server use over 1 GB,
-# 64 MB for each check running, enough to crash a small cloud server. With 4,
-# the checks need at most 256 MB, and logging in is no slower: argon2 is limited
-# by the memory's speed, so 15 checks at once each take about 4 times as long.
-_at_once = threading.BoundedSemaphore(4)
+# 64 MB for each check running, enough to crash a small cloud server. With a limit,
+# logging in is no slower: argon2 is limited by the processor and the memory's
+# speed, so 15 checks at once each take about 4 times as long.
+# 2 since 14 Nov (review H5; it was 4): the planned server has 2 cores, and more
+# checks than cores just share them, each taking longer, while the queue in front
+# is fairer. The library's own strength settings stay: making them weaker would
+# speed up 5 pm logins, but weaken every saved password.
+_at_once = threading.BoundedSemaphore(config.password_checks_at_once)
 
 # A real hash of a password no account has. When nobody has the number that was
 # typed, we still check the password against this, so a wrong number takes as long

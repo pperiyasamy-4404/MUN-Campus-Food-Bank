@@ -30,3 +30,27 @@ def moved_clock() -> datetime:
 
 
 app.dependency_overrides[get_now] = moved_clock
+
+
+# ---------- optional: the server's own time for holds and Books (15 Nov) ----------
+#
+# The load test times each request from the phone's side. All the phones run in
+# one Python process on the same computer, so when that process is busy (receiving
+# 7,000 photos at once, say), an answer can be noticed late. With LOADTEST_TIMINGS
+# set to a file, the server writes how long it took itself, door queue included,
+# so the two can be compared. Off unless asked for.
+
+_TIMINGS = os.environ.get("LOADTEST_TIMINGS")
+if _TIMINGS:
+    import time
+
+    _app = app
+    _timings = open(_TIMINGS, "a", encoding="utf-8", buffering=1)
+
+    async def app(scope, receive, send):  # noqa: F811
+        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"] not in ("/api/holds", "/api/bookings"):
+            await _app(scope, receive, send)
+            return
+        started = time.perf_counter()
+        await _app(scope, receive, send)
+        _timings.write(f"{scope['path']} {(time.perf_counter() - started) * 1000:.0f}\n")

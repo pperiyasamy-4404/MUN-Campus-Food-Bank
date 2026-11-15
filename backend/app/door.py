@@ -18,6 +18,16 @@ students arrive at the same moment:
 at once, so every one of them can always get a connection and finish. The others
 wait in line on the event loop, which costs no thread and no connection, usually
 for a few milliseconds.
+
+A request whose answer is ready without the database (a photo kept in memory,
+review H1, 15 Nov) still waits its turn, but once inside it's sent straight from
+here: no worker thread, no connection, about a millisecond. ready_answer(scope)
+gives the app that sends it, or None.
+
+Why it doesn't skip the line: it did at first, and the load test said no. 7,000
+photos sent at once kept the event loop busy, and Book waited for the processor
+instead: Book's slowest 5% went from 4.7 to 9.4 seconds, measured on the server
+itself. Waiting in line keeps everyone fair, and each photo is still far cheaper.
 """
 
 import asyncio
@@ -25,9 +35,10 @@ import weakref
 
 
 class WaitAtTheDoor:
-    def __init__(self, app, places: int):
+    def __init__(self, app, places: int, ready_answer=None):
         self.app = app
         self.places = places
+        self.ready_answer = ready_answer
         # One queue per event loop. The server has one; the tests start a new one for each test client.
         self._doors: weakref.WeakKeyDictionary = weakref.WeakKeyDictionary()
 
@@ -40,4 +51,5 @@ class WaitAtTheDoor:
         if door is None:
             door = self._doors[loop] = asyncio.Semaphore(self.places)
         async with door:
-            await self.app(scope, receive, send)
+            ready = self.ready_answer(scope) if self.ready_answer else None
+            await (ready or self.app)(scope, receive, send)

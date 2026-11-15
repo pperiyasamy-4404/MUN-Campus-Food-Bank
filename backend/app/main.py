@@ -1,7 +1,9 @@
 import logging
+import re
 import traceback
 from contextlib import asynccontextmanager
 from logging.handlers import RotatingFileHandler
+from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -25,6 +27,8 @@ from app.routes import (
     stock,
     totals,
 )
+from app.routes.photos import KEEP_A_YEAR
+from app.services.photos import memory as photo_memory
 from app.services.accounts import TooManyTries
 
 errors = logging.getLogger("app.errors")
@@ -232,5 +236,29 @@ async def never_keep_a_copy(request: Request, call_next):
     return response
 
 
+PHOTO_ADDRESS = re.compile(r"/api/items/(\d+)/photo")
+
+
+def photo_from_memory(scope) -> Response | None:
+    """A photo this process has sent before, under the same address: ready without the
+    database or a worker thread (review H1, 15 Nov). It still waits its turn at the
+    door, so a burst of photos can't keep Book waiting (app/door.py says why).
+
+    The door is the outermost layer, so the headers the middlewares inside it would
+    add are added here: the same safety headers, and "keep it a year" like the route.
+    """
+    if scope.get("method") != "GET":
+        return None
+    address = PHOTO_ADDRESS.fullmatch(scope["path"])
+    if address is None:
+        return None
+    version = parse_qs(scope["query_string"].decode("latin-1")).get("v", [None])[0]
+    kept = photo_memory.get(int(address[1]), version) if version else None
+    if kept is None:
+        return None
+    content_type, data = kept
+    return Response(data, media_type=content_type, headers=safety_headers_for(scope["path"]) | KEEP_A_YEAR)
+
+
 # Added last, so it's the outermost layer: a request waits here before anything else runs.
-app.add_middleware(WaitAtTheDoor, places=config.db_connections)
+app.add_middleware(WaitAtTheDoor, places=config.db_connections, ready_answer=photo_from_memory)

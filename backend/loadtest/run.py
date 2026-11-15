@@ -59,6 +59,7 @@ from app.db import SessionLocal, engine  # noqa: E402
 from app.jobs import run_jobs  # noqa: E402
 from app.models import PickupDay, Settings, Staff, Student, Variety  # noqa: E402
 from app.sample_data import add_sample_data  # noqa: E402
+from app.services.photos import add_sample_photos  # noqa: E402
 from app.security.keyed_hash import id_hash  # noqa: E402
 from app.security.passwords import hash_password  # noqa: E402
 from app.services.pickup_days import NEWFOUNDLAND, make_pickup_day  # noqa: E402
@@ -127,6 +128,8 @@ def seed(students: int, thursday_students: int, capacity: int) -> World:
     week_ago = datetime.now(UTC) - timedelta(days=7)
     with SessionLocal.begin() as db:
         add_sample_data(db, week_ago)
+        # The sample photos too (review H1): at 5 pm every phone opens the food cards.
+        add_sample_photos(db, week_ago)
         db.get(Settings, 1).slot_capacity = capacity
         alex = Staff(username="Alex", role="coordinator", password_hash=one_hash)
         db.add(alex)
@@ -244,6 +247,11 @@ class Server:
             sys.executable, "-m", "uvicorn", "loadtest.serve:app",
             "--host", "127.0.0.1", "--port", str(PORT), "--workers", str(self.workers),
             "--log-level", "warning", "--no-access-log",
+            # Longer than a student's think time. uvicorn's default, 5 seconds, closes a
+            # phone's connection just as it sends Book after choosing food for 5 seconds:
+            # a dropped connection (found 15 Nov: 2 in 250 requests reused at 5 seconds,
+            # 0 with this). The live server sits behind Caddy with the same rule (batch 5).
+            "--timeout-keep-alive", "75",
         ]  # fmt: skip
         if self.one_core:
             # cmd's start /affinity 1: the server and its workers may use one CPU core only.
@@ -448,6 +456,22 @@ async def log_in_everyone(people: list[Person], stats: Stats) -> float:
     return await all_at_once(work)
 
 
+async def see_the_photos(client: httpx.AsyncClient, food: dict, stats: Stats) -> None:
+    """The food cards load their photos, 6 at a time like a phone's browser (review H1).
+
+    A phone keeps each photo for a year, so only the first visit of the term asks:
+    the 5 pm rush is that first visit for many students.
+    """
+    urls = [item["photo_url"] for category in food["bookable"] + food["extras"] for item in category["items"] if item["photo_url"]]
+    six = asyncio.Semaphore(6)
+
+    async def one(url: str):
+        async with six:
+            await call(stats, client, "GET", url, "see a photo")
+
+    await asyncio.gather(*(one(url) for url in urls))
+
+
 def choose_food(food: dict, rng: random.Random) -> tuple[list[dict], list[int]]:
     """Like a student: a handful of things, one kind of each, and a few substitutes."""
     items = [item for category in food["bookable"] for item in category["items"]]
@@ -528,6 +552,7 @@ async def book_a_day(person: Person, pickup_date: date, stats: Stats, rng: rando
     await call(stats, client, "GET", "/api/my-booking", "see my booking")
     if r is None or r.status_code != 200:
         return
+    await see_the_photos(client, r.json(), stats)
     items, substitutes = choose_food(r.json(), rng)
     await asyncio.sleep(rng.uniform(2, 10))  # choosing food
 

@@ -160,3 +160,73 @@ def test_the_database_keeps_photos_small_and_known(db, oats):
         db.add(ItemPhoto(item_id=oats.id, content_type="image/svg+xml", data=JPEG, updated_at=NOW))
     with refused_by(db, "ck_item_photos_small_enough"):
         db.add(ItemPhoto(item_id=oats.id, content_type="image/jpeg", data=b"", updated_at=NOW))
+
+
+# ---------- photos kept in memory (review H1, 14 Nov) ----------
+
+
+def photo_url(client) -> str:
+    [category] = client.get("/api/food").json()["bookable"]
+    return category["items"][0]["photo_url"]
+
+
+def test_a_photo_seen_once_comes_from_memory_after(client, db, oats, sam):
+    """At 5 pm every student opens the food cards. A photo read once is kept, so the
+    next phones get it without the database or a place at the door."""
+    put_photo(client, oats, REAL_PNG)
+    url = photo_url(client)
+    first = client.get(url)
+    # Gone from the database behind the server's back: only memory can answer now.
+    db.execute(ItemPhoto.__table__.delete())
+    db.flush()
+
+    again = client.get(url)
+
+    assert again.status_code == 200
+    assert again.content == first.content
+    assert again.headers["content-type"] == "image/png"
+    assert again.headers["cache-control"] == "public, max-age=31536000, immutable"
+    # The same safety headers as every other answer.
+    assert again.headers["x-content-type-options"] == "nosniff"
+    assert "content-security-policy" in again.headers
+
+
+def test_memory_only_answers_for_the_version_it_kept(client, db, oats, sam):
+    """Another address (no ?v=, or another photo's ?v=) still asks the database, so a
+    second server process never serves an old photo under a new address."""
+    put_photo(client, oats, REAL_PNG)
+    url = photo_url(client)
+    client.get(url)
+    db.execute(ItemPhoto.__table__.delete())
+    db.flush()
+
+    assert client.get(f"/api/items/{oats.id}/photo").status_code == 404
+    assert client.get(f"/api/items/{oats.id}/photo?v=1").status_code == 404
+
+
+def test_a_changed_or_removed_photo_is_forgotten(client, db, oats, sam):
+    put_photo(client, oats, REAL_PNG)
+    url = photo_url(client)
+    client.get(url)
+
+    put_photo(client, oats, REAL_JPEG)  # the same second, so the same address
+    assert Image.open(BytesIO(client.get(photo_url(client)).content)).format == "JPEG"
+
+    client.delete(f"/api/items/{oats.id}/photo")
+    assert client.get(url).status_code == 404
+
+
+def test_memory_keeps_the_newest_photos_up_to_its_size():
+    memory = photos.PhotoMemory(most_bytes=10)
+    memory.keep(1, "1", "image/png", b"12345")
+    memory.keep(2, "1", "image/png", b"12345")
+    assert memory.get(1, "1") is not None  # used: now the newest
+
+    memory.keep(3, "1", "image/png", b"12345")  # over 10 bytes: the oldest unused goes
+
+    assert memory.get(2, "1") is None
+    assert memory.get(1, "1") == ("image/png", b"12345")
+    assert memory.get(3, "1") == ("image/png", b"12345")
+    # A photo bigger than all of memory is never kept.
+    memory.keep(4, "1", "image/png", b"x" * 11)
+    assert memory.get(4, "1") is None

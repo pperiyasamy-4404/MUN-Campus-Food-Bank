@@ -12,18 +12,20 @@ from app.services import photos
 router = APIRouter(prefix="/api")
 
 
+# The address changes with the photo (see photo_urls), so a browser may keep it for a year.
+KEEP_A_YEAR = {"Cache-Control": "public, max-age=31536000, immutable"}
+
+
 @router.get("/items/{item_id}/photo")
-def item_photo(item_id: int, db: DB) -> Response:
-    """The picture itself. Its address changes when the photo does (see photo_urls),
-    so the browser may keep it for a year."""
+def item_photo(item_id: int, db: DB, v: str | None = None) -> Response:
+    """The picture itself. Once read here under its own address (?v=), it's kept in
+    memory, and the door sends it from there next time (review H1, main.py)."""
     photo = db.get(ItemPhoto, item_id)
     if photo is None:
         raise NotFound("That item has no photo.")
-    return Response(
-        content=photo.data,
-        media_type=photo.content_type,
-        headers={"Cache-Control": "public, max-age=31536000, immutable"},
-    )
+    if v == photos.version(photo):
+        photos.memory.keep(item_id, v, photo.content_type, photo.data)
+    return Response(content=photo.data, media_type=photo.content_type, headers=KEEP_A_YEAR)
 
 
 @router.put("/items/{item_id}/photo", status_code=204)

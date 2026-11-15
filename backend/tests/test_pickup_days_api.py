@@ -4,7 +4,9 @@ from datetime import UTC, date, time
 
 from sqlalchemy import select
 
+from app.config import config
 from app.models import Slot
+from app.routes import pickup_days as pickup_days_route
 from app.services.pickup_days import make_pickup_day, newfoundland_moment
 from tests.helpers import stop_the_clock_at
 
@@ -124,3 +126,54 @@ def test_the_seconds_until_booking_opens_come_from_the_servers_clock(client, db_
     stop_the_clock_at(at(date(2026, 11, 8), time(17, 30)))
     [day] = pickup_days(client)
     assert day["seconds_until_booking_opens"] == 0
+
+
+# ---------- kept for a second at the 5 pm rush (review H6, 14 Nov) ----------
+
+
+def test_the_times_are_read_once_a_second_at_most(client, db_with_sample_week, monkeypatch):
+    """At 5 pm hundreds of phones ask for the times at once. They were waiting at the
+    door for a database connection (3 to 6 seconds in the load test), not for slow SQL.
+    What the database said is now kept for 1 second, and everyone in it shares it."""
+    monkeypatch.setattr(config, "pickup_days_kept_seconds", 1.0)
+    clock = [100.0]
+    monkeypatch.setattr(pickup_days_route, "_seconds", lambda: clock[0])
+    day = make_pickup_day(db_with_sample_week, date(2026, 11, 9))
+    stop_the_clock_at(at(date(2026, 11, 8), time(17, 30)))
+    assert pickup_days(client)[0]["slots"][0]["free"] is True
+
+    # Someone books the first time.
+    first = db_with_sample_week.scalars(select(Slot).where(Slot.pickup_day_id == day.id).order_by(Slot.starts_at)).first()
+    first.booked_count = first.capacity
+    db_with_sample_week.flush()
+
+    clock[0] = 100.9
+    assert pickup_days(client)[0]["slots"][0]["free"] is True  # kept: up to a second old
+    clock[0] = 101.0
+    assert pickup_days(client)[0]["slots"][0]["free"] is False  # asked again
+
+
+def test_the_status_and_countdown_are_never_kept(client, db_with_sample_week, monkeypatch):
+    """Only what the database said is kept. Booking opening at 5:00 pm shows at once,
+    and the countdown is counted from this moment, so it never sticks at 1 second."""
+    monkeypatch.setattr(config, "pickup_days_kept_seconds", 1.0)
+    monkeypatch.setattr(pickup_days_route, "_seconds", lambda: 100.0)
+    make_pickup_day(db_with_sample_week, date(2026, 11, 9))
+    stop_the_clock_at(at(date(2026, 11, 8), time(16, 59, 59)))
+    before = pickup_days(client)[0]
+    stop_the_clock_at(at(date(2026, 11, 8), time(17, 0)))
+    after = pickup_days(client)[0]
+
+    assert (before["booking_status"], before["seconds_until_booking_opens"]) == ("not_open_yet", 1)
+    assert (after["booking_status"], after["seconds_until_booking_opens"]) == ("open", 0)
+
+
+def test_a_new_day_after_midnight_is_read_again(client, db_with_sample_week, monkeypatch):
+    """Kept for one Newfoundland date only: at midnight yesterday's day goes at once."""
+    monkeypatch.setattr(config, "pickup_days_kept_seconds", 1.0)
+    monkeypatch.setattr(pickup_days_route, "_seconds", lambda: 100.0)
+    make_pickup_day(db_with_sample_week, date(2026, 11, 9))
+    stop_the_clock_at(at(date(2026, 11, 9), time(23, 59, 59)))
+    assert len(pickup_days(client)) == 1
+    stop_the_clock_at(at(date(2026, 11, 10), time(0, 0)))
+    assert pickup_days(client) == []

@@ -39,19 +39,30 @@ export function Book() {
   const { forget } = useMe()
 
   const [data, setData] = useState<Data>({ state: 'loading' })
-  const [version, setVersion] = useState(0)
+  // What to ask the server for again (review H2, 14 Nov). /api/my-booking every time.
+  // The food list, the biggest answer, once per visit, and again only when Book said
+  // something changed (409). The times only when the student will choose one: not
+  // after holding one or booking. At 5 pm that's about a third fewer requests.
+  const [wanted, setWanted] = useState({ version: 0, days: true, food: true })
+  const lastDays = useRef<PickupDay[] | null>(null)
+  const lastFood = useRef<Food | null>(null)
   // Something to tell the student after the page changes stage, like "Your 10 minutes ran out."
   const [notice, setNotice] = useState<string | null>(null)
   // True right after pressing Book: the booking page celebrates once (13 Nov).
   const [justBooked, setJustBooked] = useState(false)
   // The time that just ran out, or couldn't be booked any more, and why (review S-1, S-5b).
   const [ranOut, setRanOut] = useState<{ hold: HeldTime; message: string } | null>(null)
-  const reload = useCallback(() => setVersion((old) => old + 1), [])
+  const reload = useCallback(
+    (also: { days?: boolean; food?: boolean } = {}) =>
+      setWanted((old) => ({ version: old.version + 1, days: also.days ?? true, food: also.food ?? false })),
+    [],
+  )
 
   // Only the times, asked again while the student looks at them (review S-2).
   const refreshDays = useCallback(async () => {
     try {
       const days = await getJson<PickupDay[]>('/api/pickup-days')
+      lastDays.current = days
       setData((old) => (old.state === 'ready' ? { ...old, days } : old))
     } catch {
       // Offline for a moment, or logged out: the next refresh or tap will say.
@@ -59,24 +70,33 @@ export function Book() {
   }, [])
 
   useEffect(() => {
-    let stillWanted = true
-    Promise.all([
-      getJson<MyBooking>('/api/my-booking'),
-      getJson<PickupDay[]>('/api/pickup-days'),
-      getJson<Food>('/api/food'),
-    ])
-      .then(([mine, days, food]) => {
-        if (stillWanted) setData({ state: 'ready', mine, days, food })
-      })
-      .catch((error: Error) => {
-        if (!stillWanted) return
-        if (error.message === 'logged out') forget()
-        else setData({ state: 'failed' })
-      })
-    return () => {
-      stillWanted = false
+    // An object, so the async load below sees the clean-up's change.
+    const request = { stillWanted: true }
+    async function load() {
+      const [mine, freshDays, freshFood] = await Promise.all([
+        getJson<MyBooking>('/api/my-booking'),
+        wanted.days || lastDays.current === null ? getJson<PickupDay[]>('/api/pickup-days') : null,
+        wanted.food || lastFood.current === null ? getJson<Food>('/api/food') : null,
+      ])
+      // The times weren't asked for, but there's a time to choose after all (the
+      // hold ran out meanwhile): ask now, so the times shown are never old.
+      const days =
+        freshDays ??
+        (mine.hold === null && mine.booking === null ? await getJson<PickupDay[]>('/api/pickup-days') : lastDays.current!)
+      const food = freshFood ?? lastFood.current!
+      lastDays.current = days
+      lastFood.current = food
+      if (request.stillWanted) setData({ state: 'ready', mine, days, food })
     }
-  }, [version, forget])
+    load().catch((error: Error) => {
+      if (!request.stillWanted) return
+      if (error.message === 'logged out') forget()
+      else setData({ state: 'failed' })
+    })
+    return () => {
+      request.stillWanted = false
+    }
+  }, [wanted, forget])
 
   const timeUp = useCallback(
     (hold: HeldTime, message?: string) => {
@@ -131,7 +151,7 @@ export function Book() {
             setRanOut(null)
             forgetDraft()
             setJustBooked(true)
-            reload()
+            reload({ days: false })
           }}
           onTimeUp={timeUp}
           onStartOver={() => {
@@ -139,7 +159,7 @@ export function Book() {
             setRanOut(null)
             reload()
           }}
-          onFoodChanged={reload}
+          onFoodChanged={() => reload({ days: false, food: true })}
           onLoggedOut={forget}
         />
       ) : (
@@ -152,10 +172,10 @@ export function Book() {
           onHeld={() => {
             setNotice(null)
             setRanOut(null)
-            reload()
+            reload({ days: false })
           }}
-          onTaken={reload}
-          onOpened={reload}
+          onTaken={() => reload()}
+          onOpened={() => reload()}
           onRefresh={refreshDays}
           onLoggedOut={forget}
         />

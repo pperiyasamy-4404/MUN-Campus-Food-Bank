@@ -29,6 +29,12 @@ class Config(BaseSettings):
     # works on at once (app/door.py). The cloud database must allow this many for
     # every server process, plus a few for the jobs script.
     db_connections: int = 15
+    # How long the list of pickup times is kept before the database is read again
+    # (review H6, 14 Nov). 0 reads it every time, as the tests do.
+    pickup_days_kept_seconds: float = 1.0
+    # Password checks at once in each server process (review H5, 14 Nov). Each uses
+    # 64 MB and a whole processor core for a moment: about the number of cores.
+    password_checks_at_once: int = 2
     # FastAPI's page that lists every address (/docs). Handy while we work, but on
     # the live site it would show anyone every address, so it's off unless turned on.
     api_docs: bool = False
