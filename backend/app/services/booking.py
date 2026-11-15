@@ -56,7 +56,9 @@ class AlreadyBooked(Problem):
 
 
 class HoldRanOut(Problem):
-    """The held time ran out, or was let go: the student starts again from choosing a time (S8).
+    """The held time ran out, was let go, or can't be booked any more: the student
+    starts again from choosing a time (S8). "Can't be booked any more" is, for example,
+    booking closed early or the day closed while they chose food (review S-5b, 14 Nov).
 
     410 means "gone", so the page can tell this apart from other refusals
     without reading the words.
@@ -234,11 +236,13 @@ def book(db: Session, student: Student, items: list[Choice], substitutes: list[i
     if hold.held_until <= now:
         raise HoldRanOut(f"Your {settings.hold_minutes} minutes ran out, so the time was let go. Choose a time again.")
 
-    # 2. The rules, again: something may have changed while they chose.
+    # 2. The rules, again: something may have changed while they chose. The held
+    # time can't become a booking now, so it's "gone" (410), like a hold that ran
+    # out: the page goes back to the times and says why (review S-5b).
     day = _day_as_it_is_now(db, slot)
     reason = why_not(db, student, day, settings, now)
     if reason is not None:
-        raise Problem(reason)
+        raise HoldRanOut(reason)
 
     # 3. The food.
     _check_food(db, items, substitutes, settings)

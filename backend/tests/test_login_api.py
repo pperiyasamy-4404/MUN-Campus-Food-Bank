@@ -9,10 +9,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.main import app
-from app.models import LoginSession
+from app.models import LoginSession, Student
 from app.security.sessions import COOKIE
 from app.security.wrong_tries import DEVICE_COOKIE
 from app.services import accounts
@@ -65,12 +65,12 @@ def cookie_lines(response) -> dict[str, str]:
 @pytest.mark.parametrize(
     "answer, message",
     [
-        ({}, 'Choose their last pickup in the old system, or tick "No pickup in the old system".'),
+        ({}, 'This card is new here. Choose their last pickup in the old system, or tick "No pickup in the old system".'),
         ({"never_in_old_system": True, "old_system_pickup_on": "2026-11-01"}, "Choose a date or tick the box, not both."),
     ],
 )
-def test_a_setup_code_needs_an_answer_about_the_old_system(client, db, answer, message):
-    """Required, so it can't be forgotten (decided 12 Nov)."""
+def test_a_new_card_needs_an_answer_about_the_old_system(client, db, answer, message):
+    """Required for a new card, so it can't be forgotten (decided 12 Nov)."""
     volunteer_with_password(db, NOW, "Sam")
     log_in_staff(client, "Sam")
 
@@ -78,6 +78,23 @@ def test_a_setup_code_needs_an_answer_about_the_old_system(client, db, answer, m
 
     assert response.status_code == 422
     assert response.json()["detail"] == [{"loc": ["body", "old_system_pickup_on"], "msg": message, "type": "old_system"}]
+    # Nothing was made: the volunteer answers, then presses the button again.
+    assert db.scalar(select(func.count()).select_from(Student)) == 0
+
+
+def test_a_card_with_an_account_gets_a_code_without_the_old_system_question(client, db):
+    """Review S-4: it was answered when the account was made. Since C3, a second
+    answer could only make the wait longer, so a password reset skips it."""
+    volunteer_with_password(db, NOW, "Sam")
+    log_in_staff(client, "Sam")
+    first = client.post("/api/student-setup-codes", json={"id_number": ID_NUMBER, "old_system_pickup_on": "2026-11-01"})
+    assert first.status_code == 201
+
+    again = client.post("/api/student-setup-codes", json={"id_number": ID_NUMBER})
+
+    assert again.status_code == 201
+    assert again.json()["new_account"] is False
+    assert again.json()["next_pickup_on"] == "2026-12-01"  # the date from the first answer is kept
 
 
 def test_the_counter_hears_when_a_student_from_the_old_system_can_book(client, db):

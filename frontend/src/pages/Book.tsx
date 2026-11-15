@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { send, type BookingDetails, type BookingStatus, type Food, type HeldTime, type MyBooking, type PickupDay, type Slot } from '../api.ts'
 import { Problem } from '../forms.tsx'
@@ -14,6 +14,8 @@ import { Loading } from '../ui/Loading.tsx'
 import { untilText } from '../ui/timing.ts'
 import { useToast } from '../ui/toast.ts'
 import { firstTimeFor, wantedSlot } from '../wantedSlot.ts'
+import { forgetDraft, loadDraft } from './bookingDraft.ts'
+import { saveCalendarFile } from './calendarFile.ts'
 
 // A student's booking page, in three stages (S8):
 //   1. choose a time: it's held for them for 10 minutes
@@ -42,7 +44,19 @@ export function Book() {
   const [notice, setNotice] = useState<string | null>(null)
   // True right after pressing Book: the booking page celebrates once (13 Nov).
   const [justBooked, setJustBooked] = useState(false)
+  // The time that just ran out, or couldn't be booked any more, and why (review S-1, S-5b).
+  const [ranOut, setRanOut] = useState<{ hold: HeldTime; message: string } | null>(null)
   const reload = useCallback(() => setVersion((old) => old + 1), [])
+
+  // Only the times, asked again while the student looks at them (review S-2).
+  const refreshDays = useCallback(async () => {
+    try {
+      const days = await getJson<PickupDay[]>('/api/pickup-days')
+      setData((old) => (old.state === 'ready' ? { ...old, days } : old))
+    } catch {
+      // Offline for a moment, or logged out: the next refresh or tap will say.
+    }
+  }, [])
 
   useEffect(() => {
     let stillWanted = true
@@ -64,10 +78,20 @@ export function Book() {
     }
   }, [version, forget])
 
-  const timeUp = useCallback(() => {
-    setNotice('Your time ran out, so it was let go. Choose a time again.')
-    reload()
-  }, [reload])
+  const timeUp = useCallback(
+    (hold: HeldTime, message?: string) => {
+      setNotice(null)
+      setRanOut({ hold, message: message ?? 'Your time ran out, so it was let go.' })
+      reload()
+    },
+    [reload],
+  )
+
+  // Booked (here or on another phone): the kept food list isn't needed any more.
+  const booked = data.state === 'ready' && data.mine.booking !== null
+  useEffect(() => {
+    if (booked) forgetDraft()
+  }, [booked])
 
   if (data.state === 'loading') return <Loading shape="days" label="Getting the pickup days" />
   if (data.state === 'failed') return <p className="problem">Could not get your booking. Is the server running?</p>
@@ -104,12 +128,15 @@ export function Book() {
           food={food}
           onBooked={() => {
             setNotice(null)
+            setRanOut(null)
+            forgetDraft()
             setJustBooked(true)
             reload()
           }}
           onTimeUp={timeUp}
           onStartOver={() => {
             setNotice(null)
+            setRanOut(null)
             reload()
           }}
           onFoodChanged={reload}
@@ -121,18 +148,26 @@ export function Book() {
           allowedOn={mine.next_pickup_allowed_on}
           cancelledDays={mine.cancelled_days}
           holdMinutes={mine.limits.hold_minutes}
+          ranOut={ranOut}
           onHeld={() => {
             setNotice(null)
+            setRanOut(null)
             reload()
           }}
           onTaken={reload}
           onOpened={reload}
+          onRefresh={refreshDays}
           onLoggedOut={forget}
         />
       )}
     </div>
   )
 }
+
+/** How often the times are asked for again while a day is open (review S-2). */
+const REFRESH_EVERY_MS = 20_000
+/** How long a time someone else just took says "Just taken". */
+const JUST_TAKEN_MS = 4_000
 
 // ---------- 1. choose a time ----------
 
@@ -148,20 +183,60 @@ function ChooseTime({
   allowedOn,
   cancelledDays,
   holdMinutes,
+  ranOut,
   onHeld,
   onTaken,
   onOpened,
+  onRefresh,
   onLoggedOut,
 }: {
   days: PickupDay[]
   allowedOn: string | null
   cancelledDays: MyBooking['cancelled_days']
   holdMinutes: number
+  ranOut: { hold: HeldTime; message: string } | null
   onHeld: () => void
   onTaken: () => void
   onOpened: () => void
+  onRefresh: () => void
   onLoggedOut: () => void
 }) {
+  // The times change as others book. Before, they were asked for once, so at 5:02 a
+  // student saw "Free" on times taken a minute ago, and each tap was refused (review S-2).
+  // Now: every 20 seconds while a day is open and the page is in view, and again
+  // when the student comes back to the tab.
+  const someDayOpen = days.some((day) => day.booking_status === 'open')
+  useEffect(() => {
+    if (!someDayOpen) return
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') onRefresh()
+    }, REFRESH_EVERY_MS)
+    const backAgain = () => {
+      if (document.visibilityState === 'visible') onRefresh()
+    }
+    document.addEventListener('visibilitychange', backAgain)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', backAgain)
+    }
+  }, [someDayOpen, onRefresh])
+
+  // A time that was free and isn't now says "Just taken" for a moment, so it
+  // doesn't change under the student's finger without a word.
+  const [justTaken, setJustTaken] = useState<number[]>([])
+  const wasFree = useRef<Set<number> | null>(null)
+  useEffect(() => {
+    const free = new Set(days.flatMap((day) => day.slots.filter((slot) => slot.free).map((slot) => slot.id)))
+    const before = wasFree.current
+    wasFree.current = free
+    if (before === null) return
+    const taken = [...before].filter((id) => !free.has(id))
+    if (taken.length === 0) return
+    setJustTaken((old) => [...old, ...taken])
+    // No clean-up: a refresh within the 4 seconds mustn't leave them saying it for ever.
+    setTimeout(() => setJustTaken((old) => old.filter((id) => !taken.includes(id))), JUST_TAKEN_MS)
+  }, [days])
+
   // A refusal, shown in the card of the day that was tapped, where the student is looking (13 Nov).
   const [problem, setProblem] = useState<{ date: string; message: string } | null>(null)
   // The slot being held right now: it shows a spinner, and the others wait.
@@ -190,7 +265,9 @@ function ChooseTime({
     const day = days.find((one) => one.slots.some((slot) => slot.id === slotId))
     const slot = day?.slots.find((one) => one.id === slotId)
     if (day && slot) void hold(day, slot)
-    // Only once, when the page first shows the times.
+    // Only once, when the page first shows the times. Not again when new times
+    // arrive every 20 seconds (review S-2): that would hold it a second time.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (
@@ -201,6 +278,19 @@ function ChooseTime({
         Choose a time first. It's kept for you for {holdMinutes} minutes while you choose your food. All times are
         Newfoundland time.
       </p>
+      {ranOut && (
+        <RanOut
+          ranOut={ranOut}
+          day={days.find((day) => day.slots.some((slot) => slot.id === ranOut.hold.slot_id)) ?? null}
+          bookable={(day) =>
+            day.booking_status === 'open' &&
+            !cancelledDays.some((one) => one.pickup_date === day.pickup_date) &&
+            (allowedOn === null || day.pickup_date >= allowedOn)
+          }
+          holding={holding}
+          onKeep={hold}
+        />
+      )}
       {days.length === 0 && (
         <Empty icon="calendar" title="No pickup days coming up">
           New days appear a week ahead. Check back soon.
@@ -218,6 +308,7 @@ function ChooseTime({
             cancelled={cancelledDays.find((one) => one.pickup_date === day.pickup_date) ?? null}
             problem={problem?.date === day.pickup_date ? problem.message : null}
             holding={holding}
+            justTaken={justTaken}
             onChoose={(slot) => hold(day, slot)}
             onOpened={onOpened}
           />
@@ -233,6 +324,7 @@ function DayChoices({
   cancelled,
   problem,
   holding,
+  justTaken,
   onChoose,
   onOpened,
 }: {
@@ -241,6 +333,7 @@ function DayChoices({
   cancelled: MyBooking['cancelled_days'][number] | null
   problem: string | null
   holding: number | null
+  justTaken: number[]
   onChoose: (slot: Slot) => void
   onOpened: () => void
 }) {
@@ -279,18 +372,61 @@ function DayChoices({
           <li key={slot.id}>
             <button
               type="button"
-              className="slot-button"
+              className={justTaken.includes(slot.id) ? 'slot-button slot-just-taken' : 'slot-button'}
               disabled={!slot.free || holding !== null}
               aria-busy={holding === slot.id}
               onClick={() => onChoose(slot)}
             >
               <span className="slot-time">{showClock(slot.starts_at)}</span>
-              <span className="slot-places">{slot.free ? 'Free' : 'Taken'}</span>
+              <span className="slot-places">
+                {slot.free ? 'Free' : justTaken.includes(slot.id) ? 'Just taken' : 'Taken'}
+              </span>
             </button>
           </li>
         ))}
       </ul>
     </>
+  )
+}
+
+/**
+ * "Your time ran out" (review S-1, 14 Nov), at the top of the times, with what's kept:
+ * the food list, and if the day can still be booked, a button to hold the same time
+ * again. One more hold, like tapping it below (C6: a fresh 10 minutes, still one time).
+ * Not offered when booking closed early: the reason says so instead (review S-5b).
+ * Whether someone else took it in the meantime, the server says when it's tapped.
+ */
+function RanOut({
+  ranOut,
+  day,
+  bookable,
+  holding,
+  onKeep,
+}: {
+  ranOut: { hold: HeldTime; message: string }
+  day: PickupDay | null
+  bookable: (day: PickupDay) => boolean
+  holding: number | null
+  onKeep: (day: PickupDay, slot: Slot) => void
+}) {
+  const slot = day?.slots.find((one) => one.id === ranOut.hold.slot_id)
+  const draft = loadDraft()
+  const listKept = Object.keys(draft.chosen).length + draft.substitutes.length > 0
+  return (
+    <div className="notice ran-out" role="status">
+      <p>
+        <strong>{ranOut.message}</strong>
+        {listKept && ' Your food list is kept, so you won\'t need to choose it again.'}
+      </p>
+      {day && slot && bookable(day) && (
+        <p className="actions">
+          <button type="button" disabled={holding !== null} aria-busy={holding === slot.id} onClick={() => onKeep(day, slot)}>
+            Keep {showClock(slot.starts_at)}
+          </button>
+          <span className="muted">or choose another time below.</span>
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -341,6 +477,9 @@ function YourBooking({
   onLoggedOut: () => void
 }) {
   const [problem, setProblem] = useState<string | null>(null)
+  // "Cancel your booking?" (review S-5a): a box like "Ready to book?", not the browser's own.
+  const [askingToCancel, setAskingToCancel] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const toast = useToast()
 
   async function copyCode() {
@@ -353,14 +492,18 @@ function YourBooking({
   }
 
   async function cancel() {
-    const sure = window.confirm(
-      `Cancel your booking for ${showDate(booking.pickup_date)}? You won't be able to book that day again, but you can book a later day.`,
-    )
-    if (!sure) return
+    setCancelling(true)
     const answer = await send('/api/my-booking/cancel')
+    setCancelling(false)
+    setAskingToCancel(false)
     if (answer.ok) return onCancelled()
     if (answer.status === 401) return onLoggedOut()
     setProblem(answer.message)
+  }
+
+  function addToCalendar() {
+    saveCalendarFile(booking, showDayAndClock(booking.cancel_until))
+    toast('Calendar file made. Open it to add the pickup to your calendar.', 'info')
   }
 
   return (
@@ -389,6 +532,10 @@ function YourBooking({
           <strong>{showDayAndClock(booking.starts_at)}</strong>
         </p>
         <p>Say this code at the counter, and bring your MUN card: the volunteer checks it before handing over your bag.</p>
+        {/* A file for the student's own calendar, made on the phone (review S-5c, 14 Nov). */}
+        <button type="button" className="secondary" onClick={addToCalendar}>
+          <Icon name="calendar" className="button-icon" /> Add to calendar
+        </button>
       </section>
 
       <h2>Your food</h2>
@@ -420,13 +567,77 @@ function YourBooking({
           <p>
             You can cancel until {showDayAndClock(booking.cancel_until)}
           </p>
-          <button type="button" className="danger" onClick={cancel}>
+          <button type="button" className="danger" onClick={() => setAskingToCancel(true)}>
             Cancel this booking
           </button>
         </>
       ) : (
         <p>Cancelling has closed, because the bags are being packed. If you can't come, please tell the food bank.</p>
       )}
+      {askingToCancel && (
+        <CancelBooking
+          day={showDate(booking.pickup_date)}
+          cancelling={cancelling}
+          onConfirm={cancel}
+          onBack={() => setAskingToCancel(false)}
+        />
+      )}
     </div>
+  )
+}
+
+/**
+ * "Cancel your booking?" (review S-5a, 14 Nov). Before, the browser's own confirm box,
+ * which looks like a warning and on some phones shows the site's address as its title.
+ * The same kind of box as "Ready to book?": Escape or a tap outside means Keep it.
+ */
+function CancelBooking({
+  day,
+  cancelling,
+  onConfirm,
+  onBack,
+}: {
+  day: string
+  cancelling: boolean
+  onConfirm: () => void
+  onBack: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const title = useId()
+
+  useEffect(() => {
+    const box = dialog.current
+    if (box && !box.open) box.showModal()
+  }, [])
+
+  return (
+    <dialog
+      ref={dialog}
+      className="confirm-dialog"
+      aria-labelledby={title}
+      onCancel={(event) => {
+        if (cancelling) event.preventDefault()
+      }}
+      onClose={onBack}
+      onClick={(event) => {
+        if (event.target === dialog.current && !cancelling) dialog.current?.close()
+      }}
+    >
+      <div className="confirm-body">
+        <h2 id={title}>Cancel your booking?</h2>
+        <p>
+          Your food and your time for <strong>{day}</strong> go back for someone else.
+        </p>
+        <p>You won't be able to book that day again, but you can book a later day.</p>
+        <div className="confirm-actions">
+          <button type="button" className="secondary" disabled={cancelling} onClick={() => dialog.current?.close()}>
+            Keep my booking
+          </button>
+          <button type="button" className="danger" disabled={cancelling} aria-busy={cancelling} onClick={onConfirm}>
+            {cancelling ? 'Cancelling...' : 'Cancel booking'}
+          </button>
+        </div>
+      </div>
+    </dialog>
   )
 }

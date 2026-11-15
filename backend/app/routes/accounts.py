@@ -7,6 +7,7 @@ never saved, so nobody can look it up again later, not even a coordinator.
 from datetime import date, datetime
 
 from fastapi import APIRouter
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
 from pydantic_core import PydanticCustomError
 from sqlalchemy import func, select
@@ -50,10 +51,28 @@ class OldSystemAnswer(BaseModel):
         return on
 
 
-class StudentCard(OldSystemAnswer):
-    """The number on the MUN card the volunteer has just checked."""
+class StudentCard(BaseModel):
+    """The number on the MUN card the volunteer has just checked.
+
+    The old-system answer is asked only for a new card (review S-4, 14 Nov): the
+    page sends none at first, and if the card is new, the answer says so under
+    that box. A card with an account answered when it was made.
+    """
 
     id_number: IdNumber
+    never_in_old_system: bool = False
+    old_system_pickup_on: date | None = None
+
+    @field_validator("old_system_pickup_on")
+    @classmethod
+    def _not_both(cls, on: date | None, info: ValidationInfo) -> date | None:
+        if on is not None and info.data.get("never_in_old_system", False):
+            raise PydanticCustomError("old_system", "Choose a date or tick the box, not both.")
+        return on
+
+    @property
+    def answered_old_system(self) -> bool:
+        return self.never_in_old_system or self.old_system_pickup_on is not None
     # "My flatmate knows my password": end every login of the account now (review X5d).
     log_out_everywhere: bool = False
 
@@ -125,14 +144,21 @@ def give_student_setup_code(card: StudentCard, staff: CurrentStaff, db: DB, now:
 
     The answer never includes the ID number or its hash (P4).
     """
-    issued = accounts.give_student_setup_code(
-        db,
-        card.id_number.get_secret_value(),
-        staff,
-        now,
-        old_system_pickup_on=card.old_system_pickup_on,
-        log_out_everywhere=card.log_out_everywhere,
-    )
+    try:
+        issued = accounts.give_student_setup_code(
+            db,
+            card.id_number.get_secret_value(),
+            staff,
+            now,
+            old_system_pickup_on=card.old_system_pickup_on,
+            log_out_everywhere=card.log_out_everywhere,
+            old_system_answered=card.answered_old_system,
+        )
+    except accounts.OldSystemQuestion as question:
+        # The same form problem as any other, under the old-system box, so the page shows it there.
+        raise RequestValidationError(
+            [{"loc": ("body", "old_system_pickup_on"), "msg": question.message, "type": "old_system"}]
+        ) from None
     next_pickup_on = booking_rules.next_pickup_allowed_on(db, issued.student, food_bank_settings(db))
     db.commit()
     out = setup_code_out(issued)

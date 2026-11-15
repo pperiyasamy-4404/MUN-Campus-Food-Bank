@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { send, type Me } from './api.ts'
 import { MeContext, type MeState } from './me.ts'
+import { forgetDraft } from './pages/bookingDraft.ts'
 
 /** Asks the server who is logged in when the page opens, and shares the answer with every page. */
 export function MeProvider({ children }: { children: ReactNode }) {
@@ -25,9 +26,14 @@ export function MeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const loggedIn = useCallback((answer: Me) => setMe({ state: 'ready', me: answer }), [])
-  const forget = useCallback(() => setMe({ state: 'ready', me: null }), [])
+  // Logged out: a food list kept in this tab goes too, so the next person never sees it (review S-1).
+  const forget = useCallback(() => {
+    forgetDraft()
+    setMe({ state: 'ready', me: null })
+  }, [])
   const logOut = useCallback(async () => {
     await send('/api/logout')
+    forgetDraft()
     setMe({ state: 'ready', me: null })
   }, [])
 

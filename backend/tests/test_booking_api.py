@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.models import Category, Item, Slot, Variety
+from app.models import Category, Item, PickupDay, Slot, Variety
 from app.services.pickup_days import make_pickup_day
 from tests.helpers import MONDAY, add, log_in, make_staff, make_student, stop_the_clock_at
 
@@ -77,6 +77,8 @@ def test_from_choosing_a_time_to_booked(client, db, setup):
     booking = response.json()
     assert booking["status"] == "booked"
     assert booking["starts_at"] == "2026-11-09T15:30:00-03:30"
+    # The end of the time, for the "Add to calendar" file (review S-5c): 10-minute times in the tests.
+    assert booking["ends_at"] == "2026-11-09T15:40:00-03:30"
     assert booking["items"] == [{"variety": "White rice", "item": "Rice", "quantity": 1}]
     assert booking["substitutes"] == [{"rank": 1, "variety": "Spaghetti", "item": "Pasta"}]
     assert (booking["can_cancel"], booking["cancel_until"]) == (True, "2026-11-09T12:00:00-03:30")
@@ -154,3 +156,37 @@ def test_a_hold_that_ran_out_is_gone(client, db, setup):
 
     assert response.status_code == 410
     assert response.json() == {"detail": "Your 10 minutes ran out, so the time was let go. Choose a time again."}
+
+
+def test_booking_closed_early_while_holding_goes_back_to_the_times(client, db, setup):
+    """Review S-5b: the coordinator moved the close earlier while a student chose food.
+
+    Book answers 410 with the reason, so the page goes back to the times and says why,
+    and the booking page no longer shows the hold, which can't become a booking now.
+    """
+    first = setup["slots"][0]
+    client.post("/api/holds", json={"slot_id": first.id})
+    day = db.get(PickupDay, first.pickup_day_id)
+    day.booking_closes_at = OPEN + timedelta(minutes=1)
+    db.flush()
+    stop_the_clock_at(OPEN + timedelta(minutes=2))
+
+    response = client.post("/api/bookings", json={"items": [{"variety_id": setup["rice"].id}]})
+
+    assert response.status_code == 410
+    assert response.json() == {"detail": "Booking for Monday, November 9 is over."}
+    assert mine(client)["hold"] is None
+
+
+def test_a_day_closed_while_holding_goes_back_to_the_times(client, db, setup):
+    first = setup["slots"][0]
+    client.post("/api/holds", json={"slot_id": first.id})
+    day = db.get(PickupDay, first.pickup_day_id)
+    day.closed_at, day.closed_reason = OPEN, "Snow storm"
+    db.flush()
+
+    response = client.post("/api/bookings", json={"items": [{"variety_id": setup["rice"].id}]})
+
+    assert response.status_code == 410
+    assert response.json() == {"detail": "Monday, November 9 is closed: Snow storm"}
+    assert mine(client)["hold"] is None

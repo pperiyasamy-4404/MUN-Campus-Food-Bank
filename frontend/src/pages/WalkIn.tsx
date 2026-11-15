@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { send, type CounterPage, type WalkInCheck, type WalkInDone } from '../api.ts'
+import { send, type CounterPage, type IssuedCode, type WalkInCheck, type WalkInDone } from '../api.ts'
 import {
   Field,
   OldSystemPickup,
@@ -13,6 +13,7 @@ import { ExtrasPicker, ShelfPicker } from './CounterParts.tsx'
 import { asChoices, total, useCounterPage, type Chosen } from './counterTools.ts'
 import { PageHeading } from '../PageHeading.tsx'
 import { Loading } from '../ui/Loading.tsx'
+import { StudentCodeBox } from './SetupCode.tsx'
 
 // A walk-in (W1, W3, W4): a student served without a booking, in their own line.
 // 1. Check their MUN card: the pickup gap, with no exception. A pickup in the
@@ -32,6 +33,8 @@ export function WalkIn() {
   const [problem, setProblem] = useState<string | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
+  // A setup code given straight after a first walk-in (review S-3, 14 Nov).
+  const [issued, setIssued] = useState<IssuedCode | null>(null)
 
   async function check(event: FormEvent) {
     event.preventDefault()
@@ -68,9 +71,21 @@ export function WalkIn() {
     setOldSystem(NO_OLD_SYSTEM_ANSWER)
     setChecked(null)
     setDone(null)
+    setIssued(null)
     setProblem(null)
     setFields({})
     setVersion((old) => old + 1)
+  }
+
+  /** The number checked twice for the walk-in is still here, so it isn't typed again (review S-3). */
+  async function giveSetupCode() {
+    setProblem(null)
+    setSending(true)
+    const answer = await send<IssuedCode>('/api/student-setup-codes', { id_number: values.id_number })
+    setSending(false)
+    if (answer.ok) return setIssued(answer.data)
+    if (answer.status === 401) return forget()
+    setProblem(answer.message)
   }
 
   if (load.state === 'loading') return <Loading shape="page" />
@@ -83,13 +98,17 @@ export function WalkIn() {
       <p className="lead">A student without a booking. They take what's on the shelf that nobody booked.</p>
       {!page.walk_ins_open && <p className="notice">{page.walk_ins_why_not}</p>}
 
-      {done ? (
+      {done && issued ? (
+        <div className="narrow-wide">
+          <StudentCodeBox issued={issued} onDone={nextStudent} />
+        </div>
+      ) : done ? (
         <div className="code-box narrow-wide" role="status">
           <h2>Walk-in recorded</h2>
           <p>
             {done.things} {done.things === 1 ? 'thing' : 'things'}
             {done.extras > 0 && ` and ${done.extras} ${done.extras === 1 ? 'extra' : 'extras'}`}.
-            {done.new_account && ' An account was made for their card. Give them a setup code if they want to book online.'}
+            {done.new_account && ' An account was made for their card. To book online, they need a setup code.'}
           </p>
           {done.cancelled && (
             <p>
@@ -97,11 +116,19 @@ export function WalkIn() {
             </p>
           )}
           <p>Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
-          <button type="button" onClick={nextStudent}>
-            Next student
-          </button>
+          <Problem message={problem} />
+          <p className="actions">
+            {done.new_account && (
+              <button type="button" onClick={giveSetupCode} disabled={sending} aria-busy={sending}>
+                {sending ? 'Giving a code...' : 'Give them a setup code now'}
+              </button>
+            )}
+            <button type="button" className={done.new_account ? 'secondary' : undefined} onClick={nextStudent}>
+              Next student
+            </button>
+          </p>
         </div>
-      ) : checked === null ? (
+      ) :checked === null ? (
         <form className="narrow" onSubmit={check} noValidate autoComplete="off">
           <Problem message={problem} />
           <Field

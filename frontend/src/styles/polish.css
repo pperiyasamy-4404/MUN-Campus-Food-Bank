@@ -922,3 +922,25 @@ button.backup-add:hover:not(:disabled) {
     display: none;
   }
 }
+
+/* ---------- the times, refreshed (review S-2, S-1, 14 Nov) ---------- */
+
+/* Someone else took it a moment ago: gold for 4 seconds, then grey "Taken". */
+.slot-button.slot-just-taken .slot-places {
+  color: var(--status-on-color-text);
+  background: var(--status-limited-bg);
+  border-left-color: var(--status-limited-edge);
+}
+
+/* "Your time ran out" with Keep 3:30 p.m. */
+.ran-out p {
+  margin: 0;
+}
+
+.ran-out .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  margin-top: 0.6rem;
+}

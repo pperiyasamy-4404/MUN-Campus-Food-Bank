@@ -888,3 +888,23 @@ Each one has a test, seen failing before the change. 611 server tests, 35 page t
 **X5c. Passwords are tidied (Unicode NFKC) before hashing and checking.** "café" can arrive as one character or as e plus an accent, depending on the phone, and failed to match. Hashes made before today still work: if the tidied password doesn't match, the password as typed is tried, and on a match it's saved again in the tidied form. Only a password that tidying changes is checked twice, with no account too, so the time taken still says nothing about which numbers have accounts.
 
 **X5d. "Log them out everywhere now" on the Setup code page.** For "my flatmate knows my password": until the student uses the new code, the flatmate stayed logged in and could cancel the booking. Ticked, every login of the account ends at once, logged as `logged_out_everywhere`. Not ticked, nothing changes until the code is used, as before.
+
+## 2026-11-14 (night): the review, batch 3, students
+
+Server changes have a test, seen failing before the change; the page logic has page tests; all of it was walked through in a real browser on the demo (20 checks, axe clean). 614 server tests, 48 page tests.
+
+**S-1. The food list is kept when the 10 minutes run out.** It lived only in the food page, so a student who chose 13 foods and 5 backups came back to nothing. Now it's kept in the tab's sessionStorage (`pages/bookingDraft.ts`): variety numbers only, gone when the tab closes, on Log out, and once booked. It comes back on the next hold, after Change time, or after a reload. Anything that ran out or left the list is dropped and named ("Oats is gone"), and the limits are checked again. When time runs out, the times page says the list is kept and offers "Keep 3:30 p.m.": one more hold of the same time (C6). Why sessionStorage, not the server: nothing new to store or delete, and it isn't shared with another person who later uses the same browser after logging out. Why not localStorage: it would outlive the tab on a shared computer.
+
+**S-2. The times refresh by themselves.** Every 20 seconds while a day's booking is open and the page is in view, and when the student comes back to the tab. Only `/api/pickup-days` is asked, not the food. A time that someone just took says "Just taken" in gold for 4 seconds, then "Taken". Why 20 seconds: fresh enough at 5 pm, and about 15 requests a second for 300 students, cheap once batch 4 adds a short cache (H6).
+
+**S-3. "Give them a setup code now" after a first walk-in.** The number checked twice for the walk-in is still on the page, so it's sent again instead of typed again on another tab. The code box is shared with the Setup code page (`StudentCodeBox`).
+
+**S-4. The old-system question only for a new card.** A card with an account answered it when the account was made, and since C3 a second answer could only make the wait longer. The page sends no answer at first. For a new card the server makes nothing and answers the usual form problem under that box ("This card is new here..."), and the page shows the question then. The volunteer already learned "new account" at this point before, so this tells them nothing new. F1 updated. Walk-ins still ask every time: one screen, and the answer is needed before the check.
+
+**S-5a. "Cancel your booking?" is our own box,** like "Ready to book?", not the browser's confirm, which looks like a warning and shows the site's address on some phones. Buttons: Keep my booking, Cancel booking.
+
+**S-5b. Booking closed or the day closed while choosing food: 410, back to the times with the reason.** Book used to answer 400 and the countdown kept running. Any refusal from the rules at Book now means the held time can't become a booking, so it's `HoldRanOut` (410), and `/api/my-booking` no longer shows a hold the student can't book. No "Keep" button then, because the day isn't open. S8 updated.
+
+**S-5c. "Add to calendar" (reverses "No calendar reminder", 30 Oct).** The booking page makes an .ics file on the phone (`pages/calendarFile.ts`): the time, the code, an alarm an hour before set by the student's own calendar. Nothing is sent or stored by us, so the system still sends no reminders (CONSTRAINTS.md "Not in the prototype" reworded). The title says "Pickup, code P2H", never "food bank": calendars are shared and show on lock screens. The booking answer has a new `ends_at` for it.
+
+Also: the old lint warning in Book.tsx (the home-page time held once) is gone. That effect runs once on purpose, and now says so.

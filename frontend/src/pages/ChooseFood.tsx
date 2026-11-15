@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { send, type BookingDetails, type Food, type HeldTime, type Limits, type Variety } from '../api.ts'
 import { FoodCard, FoodRow, StockNote } from '../FoodCards.tsx'
 import { FoodGrid } from '../FoodList.tsx'
@@ -12,6 +12,7 @@ import { Empty } from '../ui/Empty.tsx'
 import { Icon } from '../ui/Icon.tsx'
 import { holdLevel, holdShare } from '../ui/timing.ts'
 import { onlyIfSaying, onlyReplaces } from './backupTools.ts'
+import { fitDraft, goneSaying, loadDraft, saveDraft } from './bookingDraft.ts'
 
 // Stage 2 of booking: the time is held, a countdown runs, and the student
 // chooses food and substitutes, then presses Book (S8, I3, U2).
@@ -39,16 +40,23 @@ export function ChooseFood({
   limits: Limits
   food: Food
   onBooked: () => void
-  onTimeUp: () => void
+  // The time can't be booked any more: it ran out, or the server said why (410).
+  onTimeUp: (hold: HeldTime, message?: string) => void
   onStartOver: () => void
   onFoodChanged: () => void
   onLoggedOut: () => void
 }) {
-  const secondsLeft = useCountdown(hold.seconds_left, onTimeUp)
+  const ranOut = useCallback(() => onTimeUp(hold), [onTimeUp, hold])
+  const secondsLeft = useCountdown(hold.seconds_left, ranOut)
+  // The list from before, if there was one: their 10 minutes ran out, they changed
+  // time, or reloaded (review S-1, 14 Nov). Anything gone since is dropped, and said.
+  const [kept] = useState(() => fitDraft(loadDraft(), food, limits))
   // How many of each variety, by variety id.
-  const [chosen, setChosen] = useState<Record<number, number>>({})
+  const [chosen, setChosen] = useState<Record<number, number>>(kept.draft.chosen)
   // Variety ids, best first.
-  const [substitutes, setSubstitutes] = useState<number[]>([])
+  const [substitutes, setSubstitutes] = useState<number[]>(kept.draft.substitutes)
+  useEffect(() => saveDraft({ chosen, substitutes }), [chosen, substitutes])
+  const keptSomething = Object.keys(kept.draft.chosen).length + kept.draft.substitutes.length > 0
   const [problem, setProblem] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   // "Ready to book?" (13 Nov night): Book opens a check first, so a stray tap never books.
@@ -109,8 +117,9 @@ export function ChooseFood({
     if (answer.ok) return onBooked()
     setConfirming(false)
     if (answer.status === 401) return onLoggedOut()
-    // 410: the held time is gone, so back to choosing a time.
-    if (answer.status === 410) return onTimeUp()
+    // 410: the held time is gone (ran out, or booking closed early), so back to
+    // choosing a time, with the server's reason (review S-5b).
+    if (answer.status === 410) return onTimeUp(hold, answer.message)
     setProblem(answer.message)
     // 409: something changed while they chose, like food running out. Show the page as it is
     // now: their list stays, and if they turn out to be booked already, the booking shows.
@@ -174,6 +183,12 @@ export function ChooseFood({
     <div>
       <BookingSteps current={2} />
       <PageHeading>Choose your food</PageHeading>
+      {(keptSomething || kept.dropped.length > 0) && (
+        <p className="notice">
+          {keptSomething ? 'Your food list from before is back.' : 'Your food list from before is gone.'}{' '}
+          {kept.dropped.length > 0 && `${goneSaying(kept.dropped)} Choose something else instead.`}
+        </p>
+      )}
       {/* One slim bar since 13 Nov night (it was three lines and a link): the time, the
           minutes left, the count, and a thin line that runs down. It stays at the top.
           Not a live region: it changes every second, and a screen reader would read

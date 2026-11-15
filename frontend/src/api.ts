@@ -233,6 +233,7 @@ export type BookingDetails = {
   status: string
   pickup_date: string
   starts_at: string
+  ends_at: string // the end of the time, for "Add to calendar"
   booked_at: string
   cancel_until: string
   can_cancel: boolean

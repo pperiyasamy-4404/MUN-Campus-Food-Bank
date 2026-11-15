@@ -4,7 +4,7 @@ Every address here is the logged-in student's own: none takes a booking id, so
 nobody can look at or cancel someone else's booking by changing a number.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
@@ -56,6 +56,8 @@ class BookingOut(BaseModel):
     status: str
     pickup_date: date
     starts_at: datetime
+    # The end of the time, for the "Add to calendar" file (review S-5c, 14 Nov).
+    ends_at: datetime
     booked_at: datetime
     # Cancelling is allowed until booking closes (S6).
     cancel_until: datetime
@@ -125,6 +127,7 @@ def booking_out(booking: Booking, db: DB, now: datetime) -> BookingOut:
         status=booking.status,
         pickup_date=day.pickup_date,
         starts_at=slot.starts_at.astimezone(NEWFOUNDLAND),
+        ends_at=(slot.starts_at + timedelta(minutes=food_bank_settings(db).slot_minutes)).astimezone(NEWFOUNDLAND),
         booked_at=booking.booked_at.astimezone(NEWFOUNDLAND),
         cancel_until=day.booking_closes_at.astimezone(NEWFOUNDLAND),
         can_cancel=booking.status in booking_rules.UPCOMING and now < day.booking_closes_at,
@@ -148,11 +151,23 @@ def my_booking(student: CurrentStudent, db: DB, now: Now) -> MyBooking:
             hold_minutes=settings.hold_minutes,
         ),
         booking=booking_out(upcoming, db, now) if upcoming else None,
-        hold=hold_out(hold, db, now) if hold is not None and hold.held_until > now else None,
+        hold=hold_out(hold, db, now) if still_bookable(db, student, hold, now) else None,
         next_pickup_allowed_on=booking_rules.next_pickup_allowed_on(db, student, settings),
         closed_day=closed_day(db, student, now),
         cancelled_days=cancelled_days(db, student, now),
     )
+
+
+def still_bookable(db: DB, student: Student, hold: Hold | None, now: datetime) -> bool:
+    """A hold that hasn't run out, on a day the student can still book.
+
+    If booking closed early or the day closed while they chose food, the hold can't
+    become a booking, so the page shows the times again instead (review S-5b).
+    """
+    if hold is None or hold.held_until <= now:
+        return False
+    day = db.get(PickupDay, db.get(Slot, hold.slot_id).pickup_day_id)
+    return booking_rules.why_not(db, student, day, food_bank_settings(db), now) is None
 
 
 def cancelled_days(db: DB, student: Student, now: datetime) -> list[CancelledDay]:

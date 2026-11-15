@@ -44,6 +44,12 @@ class AccountProblem(Problem):
     """Something about an account the person can fix, like a password that's their ID number."""
 
 
+class OldSystemQuestion(AccountProblem):
+    """A new card: its old-system pickup must be answered before its account is made (review S-4)."""
+
+    status_code = 422
+
+
 class NotACoordinatorAnyMore(Problem):
     """Another coordinator made this one a volunteer, or switched them off, a moment ago."""
 
@@ -94,6 +100,7 @@ def give_student_setup_code(
     now: datetime,
     old_system_pickup_on: date | None = None,
     log_out_everywhere: bool = False,
+    old_system_answered: bool = True,
 ) -> IssuedCode:
     """The volunteer has checked the student's MUN card and typed its number.
 
@@ -106,11 +113,20 @@ def give_student_setup_code(
     too. Example: food on 12 November the old way, a code on 21 November, and
     booking waits until 12 December. Left out, an earlier one is kept.
 
+    old_system_answered=False: the volunteer wasn't asked (review S-4, 14 Nov). A
+    card with an account answered when it was made, so that's fine. A new card
+    gets nothing yet: OldSystemQuestion asks for the answer first.
+
     log_out_everywhere: "my flatmate knows my password" (review X5d, 14 Nov). Every
     login of the account ends now, not only when the new code is used tonight.
     """
     check_old_system_pickup(old_system_pickup_on, now)
-    student, new_account = find_or_make_student(db, id_hash(id_number), volunteer, now)
+    hashed = id_hash(id_number)
+    if not old_system_answered and db.scalar(select(Student.id).where(Student.id_hash == hashed)) is None:
+        raise OldSystemQuestion(
+            'This card is new here. Choose their last pickup in the old system, or tick "No pickup in the old system".'
+        )
+    student, new_account = find_or_make_student(db, hashed, volunteer, now)
     record_old_system_pickup(db, student, old_system_pickup_on, volunteer, now)
     if log_out_everywhere and not new_account:
         end_every_session(db, student)
