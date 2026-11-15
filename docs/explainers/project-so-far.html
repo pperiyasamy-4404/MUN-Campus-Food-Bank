@@ -75,7 +75,7 @@
 <p class="eyebrow">Campus Food Bank · The whole project so far · 13 November 2026, after the load test and the README</p>
 <h1>The project so far</h1>
 <p class="lead">Read this page first. It explains the whole project in one place: what we're building, who uses it, how the pieces fit together, what's done, and what's next. The other pages go deeper into one step each. This one links to them.</p>
-<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0">Updated 13 November: the food bank's real hours are Monday and Thursday, 3:30 to 7:30 pm, with no-shows at 8 pm. The times on this page say so. <b>Updated 15 November:</b> booking opens 2 days before, at 5 pm (Saturday for Monday, Tuesday for Thursday), and the times on this page say that too.</p>
+<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0">Updated 13 November: the food bank's real hours are Monday and Thursday, 3:30 to 7:30 pm, with no-shows at 8 pm. The times on this page say so. <b>Updated 15 November:</b> booking opens 2 days before, at 5 pm (Saturday for Monday, Tuesday for Thursday), and the times on this page say that too. <b>Updated 15 November, evening:</b> students book extras online too, one of each, on top of the 13, and the extras parts of this page say so.</p>
 
 <div class="stats">
   <div class="stat"><b>9 of 9</b><span>building steps done</span></div>
@@ -364,7 +364,7 @@
   <tr><td><span class="rule">F</span></td><td>How often</td><td><b>F1</b> At least 30 days between pickups.</td></tr>
   <tr><td><span class="rule">S</span></td><td>Days and slots</td><td><b>S2</b> A slot never has more students than its capacity, even when many book at once.</td></tr>
   <tr><td><span class="rule">I</span></td><td>Items and stock</td><td><b>I4</b> Stock never goes below zero, even when two students take the last one together.</td></tr>
-  <tr><td><span class="rule">E</span></td><td>Extras</td><td><b>E1</b> Eggs, bread and chips aren't booked online. Students ask at pickup.</td></tr>
+  <tr><td><span class="rule">E</span></td><td>Extras</td><td><b>E1</b> Eggs, bread and chips are booked with the food (since 15 Nov), one of each, on top of the 13. Never a backup.</td></tr>
   <tr><td><span class="rule">U</span></td><td>Substitutes</td><td><b>U4</b> When packing, missing food is replaced from the substitute list, in order.</td></tr>
   <tr><td><span class="rule">K</span></td><td>Packing</td><td><b>K1</b> Volunteers pack from 12 pm, when booking closes, until 8 pm, the no-show time.</td></tr>
   <tr><td><span class="rule">W</span></td><td>Walk-ins</td><td><b>W1</b> Walk-ins are recorded too, so the 30 days stay fair.</td></tr>
@@ -791,7 +791,7 @@ npm run dev</pre>
   <dt>Hold</dt><dd>A time kept for one student for 10 minutes while they choose food.</dd>
   <dt>Variety</dt><dd>One kind of an item, like quick oats. Stock is counted per variety.</dd>
   <dt>Substitute</dt><dd>Food the student would take instead, if something they booked is missing.</dd>
-  <dt>Extra</dt><dd>Food like bread or eggs, given at the counter, not booked online.</dd>
+  <dt>Extra</dt><dd>Food like bread or eggs: booked on top of the 13, one of each. If it runs out, the bag goes without it.</dd>
   <dt>Walk-in</dt><dd>A student who comes without a booking.</dd>
   <dt>No-show</dt><dd>A booking nobody came for by the no-show time, 8 pm.</dd>
   <dt>Test</dt><dd>A small program that checks one thing and fails loudly if it's wrong.</dd>

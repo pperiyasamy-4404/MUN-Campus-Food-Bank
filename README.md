@@ -8,7 +8,7 @@ A booking system for a university campus food bank. Students book a pickup time 
 
 It was built for the Campus Food Bank at Memorial University of Newfoundland (MUN) in St. John's. **It is a working prototype with made-up data.** It's an independent project, not an official MUN or Campus Food Bank system, and real students don't use it yet.
 
-**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (645 tests) · Vitest (48 page tests) · Playwright (5 browser tests) · GitHub Actions
+**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (650 tests) · Vitest (51 page tests) · Playwright (5 browser tests) · GitHub Actions
 
 <p>
   <img src="docs/screenshots/2-choose-food.png" alt="A student choosing food: cards with photos, dietary tags and stock badges, a 10-minute hold countdown, and a Book button" width="68%">
@@ -234,7 +234,7 @@ cd backend
 .venv\Scripts\python -m pytest
 ```
 
-645 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
+650 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
 
 - **every rule** in CONSTRAINTS.md, through the service functions and through the HTTP API
 - **database rules:** a bad row is refused by the database itself, and the test checks the name of the constraint that refused it

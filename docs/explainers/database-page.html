@@ -160,7 +160,7 @@
   "extras": [{
     "name": "Bakery", "items": [{
       "name": "Bread", "varieties": [
-        {"name": "White bread", <b style="color:#fcd34d">"stock": null</b>,
+        {"name": "White bread", <b style="color:#fcd34d">"stock": 10</b>,
          "tags": ["Vegetarian"]}]}]}]
 }</pre>
 </div>
@@ -235,7 +235,7 @@ Now = Annotated[datetime, Depends(get_now)]</pre>
 <!-- 6 -->
 <h2 id="status"><span class="num">6</span>Booking status, on the dot</h2>
 <p>Each day gets one of four statuses, worked out from the clock. The function is <code>booking_status</code> in <code>app/services/pickup_days.py</code>, so step 5 (booking) can use the very same rule.</p>
-<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0"><b>Updated 15 November:</b> booking opens 2 days before, at 5 pm, so for Monday it opens on Saturday. The table says so (it said Sunday before).</p>
+<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0"><b>Updated 15 November:</b> booking opens 2 days before, at 5 pm, so for Monday it opens on Saturday. The table says so (it said Sunday before). <b>Updated 15 November, evening:</b> students book extras online too, one of each, on top of the 13, and the extras parts of this page say so.</p>
 <table>
   <tr><th>Moment (for Monday 9 November)</th><th>Status</th><th>On the page</th></tr>
   <tr><td>Saturday 4:59 pm</td><td><code>not_open_yet</code></td><td>Booking not open yet</td></tr>
@@ -257,7 +257,7 @@ Now = Annotated[datetime, Depends(get_now)]</pre>
 <h3>Three rules the list follows</h3>
 <ul>
   <li><b>Hidden varieties are left out.</b> When the food bank stops getting something, it's hidden (<code>active = false</code>), not deleted, because old bookings still point to it. An item whose varieties are all hidden disappears, and so does an empty category.</li>
-  <li><b>Extras have no count.</b> Rule <span class="rule">E2</span> says extras show only as "may be available". The server sends <code>"stock": null</code> for them, so the browser never even gets the number.</li>
+  <li><b>Extras have a count too</b> (since 15 November). Students book them now, one of each, so the server sends their number like food's (rule <span class="rule">E2</span>). Before, it sent <code>"stock": null</code>, because they only showed as "may be available".</li>
   <li><b>Out of stock still shows.</b> Bookable food with 0 left is listed as "Out of stock", so students can see it exists and may come back.</li>
 </ul>
 
@@ -288,7 +288,7 @@ Now = Annotated[datetime, Depends(get_now)]</pre>
 <table>
   <tr><th>File</th><th>Checks</th></tr>
   <tr><td><code>test_pickup_days_api.py</code></td><td>Times come out in Newfoundland time, in winter (<code>-03:30</code>) and summer (<code>-02:30</code>). Past days are left out, today is kept. Today means today in Newfoundland, even at 11 pm. A booked slot has fewer places. A closed day says why. No days gives an empty list.</td></tr>
-  <tr><td><code>test_food_api.py</code></td><td>A to Z order. Hidden varieties and empty categories left out. Stock shown even at 0. Extras apart, with no count. An empty shelf.</td></tr>
+  <tr><td><code>test_food_api.py</code></td><td>A to Z order. Hidden varieties and empty categories left out. Stock shown even at 0. Extras apart, with their count. An empty shelf.</td></tr>
   <tr><td><code>test_pickup_days.py</code></td><td>Booking status at 4:59, 5:00, 11:59, 12:00 and in the evening, and a closed day.</td></tr>
 </table>
 <p>Two small helpers make these possible: the <code>client</code> fixture in <code>conftest.py</code> (the server uses the test's session) and <code>stop_the_clock_at(moment)</code> in <code>helpers.py</code>.</p>

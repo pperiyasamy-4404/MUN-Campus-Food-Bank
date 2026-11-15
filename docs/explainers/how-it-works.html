@@ -120,7 +120,7 @@
   <p class="eyebrow">Campus Food Bank Booking System</p>
   <h1>How it works, step by step</h1>
   <p class="lead">This page explains everything we have decided so far, from the beginning. It follows a student from getting an account to picking up their food, and then shows what volunteers and the coordinator do.</p>
-<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0">Updated 13 November: the food bank's real hours are Monday and Thursday, 3:30 to 7:30 pm, with no-shows at 8 pm. The times on this page say so. <b>Updated 15 November:</b> booking opens 2 days before, at 5 pm (Saturday for Monday, Tuesday for Thursday), and the times on this page say that too.</p>
+<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0">Updated 13 November: the food bank's real hours are Monday and Thursday, 3:30 to 7:30 pm, with no-shows at 8 pm. The times on this page say so. <b>Updated 15 November:</b> booking opens 2 days before, at 5 pm (Saturday for Monday, Tuesday for Thursday), and the times on this page say that too. <b>Updated 15 November, evening:</b> students book extras online too, one of each, on top of the 13, and the extras parts of this page say so.</p>
   <p class="lead">Codes like <span class="rule">F1</span> or <span class="rule">P3</span> are the rule numbers in CONSTRAINTS.md. Anything we haven't decided yet is marked <span class="open">Not decided yet</span>. Problems we accept for now are marked <span class="known">Known issue</span>.</p>
   <p class="lead">Updated 30 Oct 2026 with your answers.</p>
 </header>
@@ -427,7 +427,7 @@
 </ul>
 
 <h3>Extras</h3>
-<p>Extras are things like eggs, bread and chips. They change too often to book online and don't count toward the item limit. <span class="rule">E1</span> The app shows today's extras as "may be available". <span class="rule">E2</span> The student asks for them at pickup and gets at most one of each extra item. <span class="rule">E3</span> The volunteer records what was given, and the pickup screen allows only one of each. <span class="rule">E4</span></p>
+<p>Extras are things like eggs, bread and chips. They don't count toward the item limit, and since 15 November students book them online with their food, on top of the 13. <span class="rule">E1</span> The app shows today's extras with how many are left, like food. <span class="rule">E2</span> A student books at most one of each extra item: one bread, even if there are two kinds. <span class="rule">E3</span> An extra is never a backup, and nothing replaces one that ran out: the bag goes without it, and the sticky note says "Dozen eggs → none left". Booked extras count in the weekly totals like food. <span class="rule">E4</span></p>
 <p>Volunteers or the coordinator update the items and stock counts before each booking window opens, for example to add new donations. Bookings already made keep the items they booked. <span class="rule">I8</span> Since walk-ins are recorded too (<a href="#s13">section 13</a>), the count stays right between updates.</p>
 
 <!-- 7 -->
@@ -661,7 +661,7 @@
     <div class="down">↓</div>
     <div class="step sys"><b class="n">4</b>System makes the keyed hash and checks it matches the booking. <span class="rule">P5</span></div>
     <div class="down">↓</div>
-    <div class="step v"><b class="n">5</b>Volunteer hands over the bag (with its sticky note), plus any extras the student asks for (one of each), and records the extras. <span class="rule">E3</span> <span class="rule">E4</span></div>
+    <div class="step v"><b class="n">5</b>Volunteer hands over the bag (with its sticky note). The extras the student booked are already inside, one of each. <span class="rule">E3</span> <span class="rule">E4</span></div>
     <div class="down">↓</div>
     <div class="step ok">Volunteer marks it <b>Picked up</b>. Only a volunteer's click counts. <span class="rule">B3</span></div>
   </div>
