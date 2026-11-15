@@ -156,12 +156,6 @@ function SetUp({ who }: { who: 'student' | 'staff' }) {
             ? 'Code not working? Ask at the counter for a new one.'
             : 'Code not working? Ask a coordinator for a new one.'}
         </p>
-        {student && (
-          // Before they make an account (review A2, 15 Nov).
-          <p className="auth-small">
-            <Link to="/privacy">What we keep about you</Link>: no name, email or phone number.
-          </p>
-        )}
       </section>
     </div>
   )

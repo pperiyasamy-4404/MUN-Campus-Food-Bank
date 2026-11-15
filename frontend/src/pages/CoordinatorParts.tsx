@@ -9,7 +9,7 @@ export function CoordinatorNav() {
       </NavLink>
       <NavLink to="/coordinator/totals">Weekly totals</NavLink>
       <NavLink to="/coordinator/settings">Settings</NavLink>
-      <NavLink to="/coordinator/volunteers">Staff</NavLink>
+      {/* Staff moved to the Accounts tab on 15 Nov, next to students' setup codes. */}
     </nav>
   )
 }

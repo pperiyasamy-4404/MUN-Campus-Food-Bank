@@ -8,7 +8,7 @@ A booking system for a university campus food bank. Students book a pickup time 
 
 It was built for the Campus Food Bank at Memorial University of Newfoundland (MUN) in St. John's. **It is a working prototype with made-up data.** It's an independent project, not an official MUN or Campus Food Bank system, and real students don't use it yet.
 
-**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (646 tests) · Vitest (48 page tests) · Playwright (4 browser tests) · GitHub Actions
+**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (645 tests) · Vitest (48 page tests) · Playwright (5 browser tests) · GitHub Actions
 
 <p>
   <img src="docs/screenshots/2-choose-food.png" alt="A student choosing food: cards with photos, dietary tags and stock badges, a 10-minute hold countdown, and a Book button" width="68%">
@@ -38,7 +38,6 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 - Choose up to 13 things from food cards with photos and dietary tags (vegetarian, halal, gluten-free, contains nuts), plus up to 5 substitutes in order, in case something runs out.
 - Get a three-character booking code, like `K3P`, to say at the counter, and add the time to their own calendar. They can cancel until booking closes.
 - If their 10 minutes run out, their food list is kept, and they can keep the same time if it's still free.
-- Read in plain words what's kept about them, and for how long, on the "What we keep about you" page.
 
 **Volunteers**
 - **Packing queue:** bags for today, earliest first. It shows "Sam is packing" so two people don't pack the same bag.
@@ -51,7 +50,7 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 - Close a day, or a range of dates, for a holiday or a snowstorm, with a reason students see. Every booking that day is cancelled, and packed food goes back to stock.
 - Move one day's booking times, for example if the website was down.
 - Change settings such as the pickup gap, item limit, pickup hours and slot size.
-- Manage staff accounts. There can be several coordinators.
+- Manage staff accounts on the **Accounts** tab, next to students' setup codes: add a volunteer, give a new setup code, make someone a coordinator, switch an account off. There can be several coordinators.
 - See weekly totals only: bags picked up, walk-ins, no-shows and food given out.
 
 **A jobs script** (`python -m app.jobs`, every 15 minutes) makes pickup days a week ahead. It marks bags not collected by 8 pm as no-shows and puts their food back. It also saves weekly totals and then deletes old booking details, and deletes accounts with no pickup for a year.
@@ -235,7 +234,7 @@ cd backend
 .venv\Scripts\python -m pytest
 ```
 
-646 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
+645 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
 
 - **every rule** in CONSTRAINTS.md, through the service functions and through the HTTP API
 - **database rules:** a bad row is refused by the database itself, and the test checks the name of the constraint that refused it
@@ -254,7 +253,7 @@ cd frontend
 npm test
 ```
 
-And 4 browser tests (Playwright) use the real pages on a fresh demo, by themselves: a student books, a volunteer packs a bag and hands it over, a first walk-in gets a setup code, and the coordinator closes a day:
+And 5 browser tests (Playwright) use the real pages on a fresh demo, by themselves: a student books, a volunteer packs a bag and hands it over, a first walk-in gets a setup code, the coordinator closes a day, and the coordinator adds a volunteer on the Accounts tab:
 
 ```powershell
 cd frontend
@@ -311,7 +310,6 @@ The rules were agreed before any code was written, and every choice is written d
 - Hosting on a cloud server with at least 2 CPU cores, with encrypted nightly backups kept 30 days
 - `SECRET_KEY` kept in the cloud's secrets setting, apart from the database
 - The scheduler set up to run the jobs script every 15 minutes, and an uptime monitor on `/api/health`
-- A "Questions" part with the food bank's contact on the "What we keep about you" page (taken out until we have it)
 - Agreement from the Campus Food Bank on the open questions in [CONSTRAINTS.md](CONSTRAINTS.md#to-ask-the-campus-food-bank)
 
 **Not planned for this version:** reminders by email or text, families, picking up for someone else, other campuses, and other languages.

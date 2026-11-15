@@ -502,6 +502,12 @@ function YourBooking({
   const [cancelling, setCancelling] = useState(false)
   const toast = useToast()
 
+  // Just booked: the page starts at the top, with the code in view (15 Nov, Prakash).
+  // Before, it stayed scrolled down where the Book button was, below the code.
+  useEffect(() => {
+    if (celebrate) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' })
+  }, [celebrate])
+
   async function copyCode() {
     try {
       await navigator.clipboard.writeText(booking.code)

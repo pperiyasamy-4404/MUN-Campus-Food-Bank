@@ -6,7 +6,7 @@ import { useMe } from '../me.ts'
 import { showClock, showDate } from '../time.ts'
 import { CounterNav, ShelfPicker } from './CounterParts.tsx'
 import { asChoices, total, useCounterPage, type Chosen } from './counterTools.ts'
-import { PageHeading } from '../PageHeading.tsx'
+import { DeskCard, DeskDone } from '../ui/DeskCard.tsx'
 import { Loading } from '../ui/Loading.tsx'
 
 // Handing over a booked bag (P5, B3, U6, E3). The student says their code, the
@@ -15,6 +15,7 @@ import { Loading } from '../ui/Loading.tsx'
 // Extras like bread and eggs aren't asked about here since 13 Nov night (the
 // user's choice): students take them at the counter, so the page leaves them out.
 // No code (a dead phone, say)? The bag can be found by the card instead (decided 12 Nov).
+// A card in the middle since 15 Nov, like Setup code, with the three steps lighting up.
 
 export function HandOver() {
   const { forget } = useMe()
@@ -69,23 +70,46 @@ export function HandOver() {
   if (load.state === 'failed') return <p className="problem">Could not get the counter. Is the server running?</p>
   const { page } = load
 
+  // Which step is lit up: find the bag, check the card, handed over.
+  const step = done ? 3 : bag ? 2 : 1
+  const wide = !done && bag !== null && bag.short > 0
+
   return (
     <div>
       <CounterNav />
-      <PageHeading>Hand over a bag</PageHeading>
-      {!page.is_open && <p className="notice">{page.why_not}</p>}
+      <DeskCard
+        icon="card"
+        title="Hand over a bag"
+        lead="The student says their code. Check their MUN card, then hand the bag over."
+        steps={['Find the bag', 'Check their MUN card', 'Hand it over']}
+        step={step}
+        wide={wide}
+      >
+        {!page.is_open && <p className="notice">{page.why_not}</p>}
 
-      {done ? (
-        <div className="code-box narrow-wide" role="status">
-          <h2>Bag {done.code} handed over</h2>
-          <p>Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
-          <button type="button" onClick={nextStudent}>
-            Next student
-          </button>
-        </div>
-      ) : (
-        <>
-          <form className="find-form" onSubmit={find} noValidate autoComplete="off">
+        {done ? (
+          <DeskDone title={`Bag ${done.code} handed over`}>
+            <p>Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
+            <div className="desk-actions">
+              <button type="button" onClick={nextStudent}>
+                Next student
+              </button>
+            </div>
+          </DeskDone>
+        ) : bag ? (
+          <TheBag
+            key={bag.id}
+            bag={bag}
+            food={page.food}
+            maxPerItem={page.limits.max_per_item}
+            cardTyped={foundByCard}
+            onDone={setDone}
+            onChanged={setBag}
+            onFindAnother={nextStudent}
+            onLoggedOut={forget}
+          />
+        ) : (
+          <form onSubmit={find} noValidate autoComplete="off">
             <Problem message={problem} />
             {byCard ? (
               <Field
@@ -108,29 +132,15 @@ export function HandOver() {
                 maxLength={10}
               />
             )}
-            <span className="actions">
-              <button type="submit" disabled={finding || (byCard ? card : code).trim() === ''}>
-                {finding ? 'Finding...' : 'Find the bag'}
-              </button>
-              <button type="button" className="link-button" onClick={switchWay}>
-                {byCard ? 'Use the booking code instead' : 'No code? Use their MUN card'}
-              </button>
-            </span>
+            <button type="submit" className="auth-submit" disabled={finding || (byCard ? card : code).trim() === ''} aria-busy={finding}>
+              {finding ? 'Finding...' : 'Find the bag'}
+            </button>
+            <button type="button" className="link-button desk-switch-way" onClick={switchWay}>
+              {byCard ? 'Use the booking code instead' : 'No code? Use their MUN card'}
+            </button>
           </form>
-          {bag && (
-            <TheBag
-              key={bag.id}
-              bag={bag}
-              food={page.food}
-              maxPerItem={page.limits.max_per_item}
-              cardTyped={foundByCard}
-              onDone={setDone}
-              onChanged={setBag}
-              onLoggedOut={forget}
-            />
-          )}
-        </>
-      )}
+        )}
+      </DeskCard>
     </div>
   )
 }
@@ -142,6 +152,7 @@ function TheBag({
   cardTyped,
   onDone,
   onChanged,
+  onFindAnother,
   onLoggedOut,
 }: {
   bag: BagAtCounter
@@ -151,6 +162,8 @@ function TheBag({
   cardTyped: string
   onDone: (done: HandedOver) => void
   onChanged: (bag: BagAtCounter) => void
+  // Not this bag: back to finding one.
+  onFindAnother: () => void
   onLoggedOut: () => void
 }) {
   const [choices, setChoices] = useState<Chosen>({})
@@ -186,9 +199,10 @@ function TheBag({
   }
 
   return (
-    <section className="card">
-      <header className="card-header">
-        <h2 className="in-card">
+    <>
+      <section className="desk-panel" aria-labelledby="the-bag">
+      <header className="desk-panel-head">
+        <h2 id="the-bag">
           Bag <span className="bag-code">{bag.code}</span>
         </h2>
         <span className="muted">
@@ -242,6 +256,7 @@ function TheBag({
           </div>
         </>
       )}
+      </section>
 
       {bag.why_not === null && (
         <form onSubmit={handOver} noValidate autoComplete="off">
@@ -262,7 +277,6 @@ function TheBag({
             </>
           )}
 
-          <h3>Check their MUN card</h3>
           <Problem message={problem} />
           <Field
             label="ID number on their MUN card"
@@ -272,13 +286,16 @@ function TheBag({
             onChange={setCard}
             error={fields.id_number}
           />
-          <button type="submit" disabled={sending || card.trim() === ''} aria-busy={sending}>
+          <button type="submit" className="auth-submit" disabled={sending || card.trim() === ''} aria-busy={sending}>
             {sending
               ? 'Saving...'
               : `Hand over bag ${bag.code}${total(choices) > 0 ? ' with the extra food' : ''}`}
           </button>
         </form>
       )}
-    </section>
+      <button type="button" className="link-button desk-switch-way" onClick={onFindAnother}>
+        Not this bag? Find another one
+      </button>
+    </>
   )
 }

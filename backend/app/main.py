@@ -24,7 +24,6 @@ from app.routes import (
     packing,
     photos,
     pickup_days,
-    privacy,
     settings,
     stock,
     totals,
@@ -73,7 +72,6 @@ app.include_router(photos.router)
 app.include_router(days.router)
 app.include_router(settings.router)
 app.include_router(totals.router)
-app.include_router(privacy.router)
 app.include_router(health.router)
 
 

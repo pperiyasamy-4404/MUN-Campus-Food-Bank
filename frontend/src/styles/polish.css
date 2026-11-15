@@ -945,24 +945,176 @@ button.backup-add:hover:not(:disabled) {
   margin-top: 0.6rem;
 }
 
-/* ---------- the Privacy page and the footer that links to it (review A2, 15 Nov) ---------- */
+/* ---------- the slim Packed bar (15 Nov) ---------- */
 
-.site-footer {
-  padding: 1.5rem 1rem 2rem;
-  text-align: center;
-  font-size: 0.875rem;
+/* The progress words move into the row, and the line is thin, so the bar takes one
+   line and the food lines stay in view. The words stay for screen readers. */
+.pack-bar .progress {
+  margin: 0 0 0.45rem;
+}
+
+.pack-bar .progress-track {
+  height: 5px;
+}
+
+.pack-bar .progress-words {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pack-bar-words {
+  font-size: 0.95rem;
+}
+
+.pack-bar-left {
   color: var(--text-secondary);
 }
 
-.privacy h2 {
-  margin-top: 1.6rem;
+/* ---------- staff tasks as a card: Hand over, Walk-in, Accounts (15 Nov) ---------- */
+
+.desk-card {
+  width: min(38rem, 100%);
+}
+
+/* Room for food cards or the staff list, while they're on screen. */
+.desk-card-wide {
+  width: min(60rem, 100%);
+}
+
+/* The steps light up as you go: done ones get a tick, later ones fade. */
+.desk-steps {
+  margin-bottom: 1.1rem;
+}
+
+.desk-steps li {
+  border: 2px solid transparent;
+  transition: border-color var(--duration-normal) ease, color var(--duration-normal) ease;
+}
+
+.desk-steps li.is-current {
+  border-color: var(--accent-line);
+  background: var(--bg-page);
+}
+
+/* Later steps: grey words and a grey number, still easy to read (no fading:
+   faded text failed the contrast check). */
+.desk-steps li.is-later {
+  color: var(--text-secondary);
+}
+
+.desk-steps li.is-later::before {
+  background: var(--text-secondary);
+}
+
+.desk-steps li.is-done::before {
+  content: '✓';
+  color: var(--text-primary);
+  background: var(--status-available-bg);
+  border: 2px solid var(--status-available-edge);
+}
+
+/* A part of the card, like the bag found: a pale panel. */
+.desk-panel {
+  margin: 0.8rem 0;
+  padding: 0.9rem 1rem;
+  border-radius: calc(var(--radius) * 2);
+  background: var(--bg-surface);
+}
+
+.desk-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.desk-panel-head h2 {
+  margin: 0;
   font-size: 1.15rem;
 }
 
-.privacy ul {
-  padding-left: 1.2rem;
+.desk-panel h3 {
+  margin: 0.9rem 0 0.3rem;
+  font-size: 1rem;
 }
 
-.privacy li + li {
-  margin-top: 0.4rem;
+.desk-panel .pack-list {
+  margin: 0;
+}
+
+/* One way to find, or the other: a quiet link under the main button. */
+.desk-switch-way {
+  display: block;
+  margin: 0.7rem auto 0;
+}
+
+/* Finished: the tick, the words, the next step. */
+.desk-done {
+  text-align: center;
+  padding: 0.4rem 0 0.2rem;
+}
+
+.desk-done .booked-tick {
+  margin: 0 auto 0.4rem;
+  display: block;
+}
+
+.desk-done h2 {
+  margin: 0 0 0.4rem;
+}
+
+.desk-done p {
+  margin: 0.3rem 0;
+}
+
+.desk-done .desk-actions {
+  margin-top: 1rem;
+}
+
+.desk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.desk-actions button {
+  min-width: 11rem;
+}
+
+/* Students | Staff on the Accounts card. */
+.desk-switch {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0 0 1rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--bg-surface);
+}
+
+.desk-switch button {
+  flex: 1;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  border: none;
+  box-shadow: none;
+}
+
+.desk-switch button[aria-pressed='true'] {
+  background: var(--action-primary-bg);
+  color: var(--text-on-claret);
+}
+
+/* No heading underline inside the cards' panels and the finished message:
+   it sat at the left edge under centred words. */
+.desk-done h2::after,
+.desk-panel h2::after {
+  display: none;
 }

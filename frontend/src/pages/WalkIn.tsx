@@ -11,7 +11,7 @@ import { showDate, todayInNewfoundland } from '../time.ts'
 import { useValues } from '../useValues.ts'
 import { ExtrasPicker, ShelfPicker } from './CounterParts.tsx'
 import { asChoices, total, useCounterPage, type Chosen } from './counterTools.ts'
-import { PageHeading } from '../PageHeading.tsx'
+import { DeskCard, DeskDone } from '../ui/DeskCard.tsx'
 import { Loading } from '../ui/Loading.tsx'
 import { StudentCodeBox } from './SetupCode.tsx'
 
@@ -21,6 +21,7 @@ import { StudentCodeBox } from './SetupCode.tsx'
 // 2. Choose what they take from the shelf, and any extras.
 // 3. Record it. Their next pickup is 30 days from today, online or in person.
 // Its own tab since 14 Nov (the user's wish), not a small link under the counter.
+// A card in the middle since 15 Nov, like Setup code, with the three steps lighting up.
 
 export function WalkIn() {
   const { forget } = useMe()
@@ -92,19 +93,25 @@ export function WalkIn() {
   if (load.state === 'failed') return <p className="problem">Could not get the counter. Is the server running?</p>
   const { page } = load
 
+  // Which step is lit up: check the card, choose the food, recorded.
+  const step = done ? 3 : checked?.can_serve ? 2 : 1
+  const choosing = !done && checked !== null && checked.can_serve
+
   return (
-    <div>
-      <PageHeading>Walk-in</PageHeading>
-      <p className="lead">A student without a booking. They take what's on the shelf that nobody booked.</p>
+    <DeskCard
+      icon="person"
+      title="Walk-in"
+      lead="A student without a booking. They take what's on the shelf that nobody booked."
+      steps={['Check their MUN card', 'Choose what they take', 'Record it']}
+      step={step}
+      wide={choosing}
+    >
       {!page.walk_ins_open && <p className="notice">{page.walk_ins_why_not}</p>}
 
       {done && issued ? (
-        <div className="narrow-wide">
-          <StudentCodeBox issued={issued} onDone={nextStudent} />
-        </div>
+        <StudentCodeBox issued={issued} onDone={nextStudent} />
       ) : done ? (
-        <div className="code-box narrow-wide" role="status">
-          <h2>Walk-in recorded</h2>
+        <DeskDone title="Walk-in recorded">
           <p>
             {done.things} {done.things === 1 ? 'thing' : 'things'}
             {done.extras > 0 && ` and ${done.extras} ${done.extras === 1 ? 'extra' : 'extras'}`}.
@@ -117,7 +124,7 @@ export function WalkIn() {
           )}
           <p>Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
           <Problem message={problem} />
-          <p className="actions">
+          <div className="desk-actions">
             {done.new_account && (
               <button type="button" onClick={giveSetupCode} disabled={sending} aria-busy={sending}>
                 {sending ? 'Giving a code...' : 'Give them a setup code now'}
@@ -126,10 +133,10 @@ export function WalkIn() {
             <button type="button" className={done.new_account ? 'secondary' : undefined} onClick={nextStudent}>
               Next student
             </button>
-          </p>
-        </div>
-      ) :checked === null ? (
-        <form className="narrow" onSubmit={check} noValidate autoComplete="off">
+          </div>
+        </DeskDone>
+      ) : checked === null ? (
+        <form onSubmit={check} noValidate autoComplete="off">
           <Problem message={problem} />
           <Field
             label="ID number on their MUN card"
@@ -146,17 +153,19 @@ export function WalkIn() {
             error={fields.old_system_pickup_on}
             today={todayInNewfoundland()}
           />
-          <button type="submit" disabled={sending || !page.walk_ins_open} aria-busy={sending}>
+          <button type="submit" className="auth-submit" disabled={sending || !page.walk_ins_open} aria-busy={sending}>
             {sending ? 'Checking...' : 'Check the card'}
           </button>
         </form>
       ) : !checked.can_serve ? (
-        <div className="refused-box narrow-wide" role="alert">
+        <div className="refused-box" role="alert">
           <h2>Can't be served today</h2>
           <p>{checked.why_not}</p>
-          <button type="button" onClick={nextStudent}>
-            Next student
-          </button>
+          <div className="desk-actions">
+            <button type="button" onClick={nextStudent}>
+              Next student
+            </button>
+          </div>
         </div>
       ) : (
         <TakeFood
@@ -169,7 +178,7 @@ export function WalkIn() {
           onLoggedOut={forget}
         />
       )}
-    </div>
+    </DeskCard>
   )
 }
 

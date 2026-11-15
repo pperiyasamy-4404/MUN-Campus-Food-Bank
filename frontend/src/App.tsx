@@ -5,17 +5,15 @@ import { Book } from './pages/Book.tsx'
 import { FixPickup } from './pages/FixPickup.tsx'
 import { HandOver } from './pages/HandOver.tsx'
 import { ManageDays } from './pages/ManageDays.tsx'
+import { Accounts } from './pages/Accounts.tsx'
 import { Home } from './pages/Home.tsx'
-import { Privacy } from './pages/Privacy.tsx'
 import { StaffLogIn, StudentLogIn } from './pages/LogIn.tsx'
 import { PackBag } from './pages/PackBag.tsx'
 import { Packing } from './pages/Packing.tsx'
-import { SetupCode } from './pages/SetupCode.tsx'
 import { Settings } from './pages/Settings.tsx'
 import { StaffSetUp, StudentSetUp } from './pages/SetUp.tsx'
 import { Stock } from './pages/Stock.tsx'
 import { Totals } from './pages/Totals.tsx'
-import { Volunteers } from './pages/Volunteers.tsx'
 import { WalkIn } from './pages/WalkIn.tsx'
 import { PageHeading } from './PageHeading.tsx'
 import { StyleGuide } from './pages/StyleGuide.tsx'
@@ -34,7 +32,6 @@ function App() {
             <Route index element={<Home />} />
             <Route path="login" element={<StudentLogIn />} />
             <Route path="setup" element={<StudentSetUp />} />
-            <Route path="privacy" element={<Privacy />} />
             <Route path="staff/login" element={<StaffLogIn />} />
             <Route path="staff/setup" element={<StaffSetUp />} />
             <Route
@@ -71,16 +68,17 @@ function App() {
                 </StaffOnly>
               }
             />
-            {/* Its own tab since 13 Nov night. The old address still works. */}
+            {/* Accounts (15 Nov): students' setup codes, and staff for coordinators. The old addresses still work. */}
             <Route
-              path="setup-code"
+              path="accounts"
               element={
                 <StaffOnly>
-                  <SetupCode />
+                  <Accounts />
                 </StaffOnly>
               }
             />
-            <Route path="counter/setup-code" element={<Navigate to="/setup-code" replace />} />
+            <Route path="setup-code" element={<Navigate to="/accounts" replace />} />
+            <Route path="counter/setup-code" element={<Navigate to="/accounts" replace />} />
             <Route
               path="stock"
               element={
@@ -129,15 +127,8 @@ function App() {
                 </StaffOnly>
               }
             />
-            <Route
-              path="coordinator/volunteers"
-              element={
-                <StaffOnly coordinator>
-                  <Volunteers />
-                </StaffOnly>
-              }
-            />
-            <Route path="volunteers" element={<Navigate to="/coordinator/volunteers" replace />} />
+            <Route path="coordinator/volunteers" element={<Navigate to="/accounts?who=staff" replace />} />
+            <Route path="volunteers" element={<Navigate to="/accounts?who=staff" replace />} />
             {/* Development only: every colour, button, badge and alert on one page (MUN theme, 12 Nov). */}
             {import.meta.env.DEV && <Route path="style-guide" element={<StyleGuide />} />}
             <Route path="*" element={<NotFound />} />

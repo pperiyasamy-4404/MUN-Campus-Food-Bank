@@ -351,7 +351,9 @@ function Packer({
         <StickyNote plan={current} />
       </section>
 
-      <div className="book-bar">
+      {/* Slim since 15 Nov (Prakash: the old three-line bar hid the food lines): a thin
+          line that fills up, then one row with the counts and Packed, like the Book bar. */}
+      <div className="book-bar pack-bar">
         <Problem message={problem} />
         {current && toTick !== null && (
           <Progress
@@ -360,22 +362,21 @@ function Packer({
             words={`${linesToTick(bag, current, picked) - toTick} of ${linesToTick(bag, current, picked)} lines ticked`}
           />
         )}
-        {current && (
-          <p className="muted">
-            {current.in_bag} of {current.booked} things in the bag.
-            {toTick !== null && toTick > 0 && (
-              <>
-                {' '}
-                <strong>
-                  {toTick === 1 ? '1 line' : `${toTick} lines`} still to tick, then press Packed.
-                </strong>
-              </>
-            )}
-          </p>
-        )}
-        <button type="button" onClick={packed} disabled={current === null || toTick !== 0 || sending} aria-busy={sending}>
-          {sending ? 'Saving...' : 'Packed'}
-        </button>
+        <div className="book-row">
+          {current && (
+            <span className="pack-bar-words">
+              <strong>
+                {current.in_bag} of {current.booked} in the bag
+              </strong>
+              {toTick !== null && toTick > 0 && (
+                <span className="pack-bar-left"> · {toTick === 1 ? '1 line' : `${toTick} lines`} to tick</span>
+              )}
+            </span>
+          )}
+          <button type="button" onClick={packed} disabled={current === null || toTick !== 0 || sending} aria-busy={sending}>
+            {sending ? 'Saving...' : 'Packed'}
+          </button>
+        </div>
       </div>
     </>
   )

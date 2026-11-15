@@ -4,11 +4,9 @@ import { Field, Problem, SetupCodeBox } from '../forms.tsx'
 import { useValues } from '../useValues.ts'
 import { useMe } from '../me.ts'
 import { showDay, showDayAndClock } from '../time.ts'
-import { CoordinatorNav } from './CoordinatorParts.tsx'
-import { PageHeading } from '../PageHeading.tsx'
 import { Loading } from '../ui/Loading.tsx'
 
-// The Staff page (R3): every volunteer and coordinator. A coordinator adds a
+// Staff accounts (R3), on the Accounts card since 15 Nov (pages/Accounts.tsx): every volunteer and coordinator. A coordinator adds a
 // volunteer, gives a new setup code, makes someone a coordinator or a volunteer
 // (several coordinators since 11 Nov), or switches an account off when someone
 // leaves. Their own row has no buttons: another coordinator changes it.
@@ -18,7 +16,7 @@ type Why = 'added' | 'new code' | 'switched back on'
 
 type List = { state: 'loading' } | { state: 'failed' } | { state: 'ready'; volunteers: Volunteer[] }
 
-export function Volunteers() {
+export function StaffAccounts() {
   const { forget } = useMe()
   const [list, setList] = useState<List>({ state: 'loading' })
   const [problem, setProblem] = useState<string | null>(null)
@@ -102,12 +100,9 @@ export function Volunteers() {
 
   return (
     <div>
-      <CoordinatorNav />
-      <PageHeading>Staff</PageHeading>
-      <p className="lead">
-        Each volunteer and coordinator has their own login, so the log can say who did what. They choose their own
-        password with a setup code. You never see it. To add a coordinator, add them as a volunteer, then make them a
-        coordinator.
+      <p className="muted small-print">
+        They choose their own password with a setup code; you never see it. To add a coordinator, add them as a
+        volunteer, then make them a coordinator.
       </p>
 
       {issued && (
@@ -241,7 +236,7 @@ function AddVolunteer({
   }
 
   return (
-    <form className="card add-form" onSubmit={add} noValidate autoComplete="off">
+    <form className="desk-panel add-form" onSubmit={add} noValidate autoComplete="off">
       <h2>Add a volunteer</h2>
       <Problem message={problem} />
       <Field
