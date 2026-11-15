@@ -316,6 +316,24 @@ def rename_category(row_id: int, details: NewName, staff: CurrentStaff, db: DB) 
     return Response(status_code=204)
 
 
+class NewCategory(BaseModel):
+    category_id: int
+
+
+@router.put("/items/{item_id}/category", status_code=204)
+def move_item(item_id: int, details: NewCategory, staff: CurrentStaff, db: DB) -> Response:
+    stock.move_item(db, item_id, details.category_id)
+    db.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/categories/{row_id}", status_code=204)
+def remove_category(row_id: int, staff: CurrentStaff, db: DB) -> Response:
+    stock.remove_category(db, row_id)
+    db.commit()
+    return Response(status_code=204)
+
+
 @router.patch("/items/{row_id}", status_code=204)
 def rename_item(row_id: int, details: NewName, staff: CurrentStaff, db: DB) -> Response:
     stock.rename(db, Item, row_id, details.name)

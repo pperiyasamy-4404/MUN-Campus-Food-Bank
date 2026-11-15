@@ -68,7 +68,29 @@
   margin-bottom: 1rem;
 }
 
-.check-box .card-header h3 {
+/* The box's name sits in the claret title strip, like a card's h3. */
+.check-box .card-header h4 {
+  margin: 0;
+  color: var(--strip-text);
+  font-size: 1.05rem;
+}
+
+/* A category heading (Breakfast, Canned, Cooking...), with its food under it. */
+.check-category,
+.card-category {
+  margin-bottom: 1.6rem;
+}
+
+h3.check-category-title {
+  margin: 1.4rem 0 0.7rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 2px solid var(--border-subtle);
+  color: var(--section-title);
+  font-size: 1.3rem;
+}
+
+.category-choice select {
+  width: min(20rem, 100%);
   margin: 0;
 }
 

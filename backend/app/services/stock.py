@@ -216,6 +216,37 @@ def rename(db: Session, kind: type[Category] | type[Item] | type[Variety], row_i
     _save_name(db, row, f"That name is already used: {name}.", new_name=name)
 
 
+def move_item(db: Session, item_id: int, category_id: int) -> None:
+    """Put a food in another category, like Canned corn from Vegetables into Canned
+    (15 Nov, Prakash). Bookings point to the item, so nothing else changes."""
+    item = db.get(Item, item_id)
+    if item is None:
+        raise NotFound("There's nothing with that number.")
+    if db.get(Category, category_id) is None:
+        raise NotFound("That category isn't there any more. Please reload the page.")
+    item.category_id = category_id
+    db.flush()
+
+
+def remove_category(db: Session, category_id: int) -> None:
+    """Remove a category with no food in it, like Vegetables once its food moved to Canned.
+
+    The database refuses to remove one that still has food (its items point to it),
+    so this holds even if someone adds food to it at the same moment.
+    """
+    category = db.get(Category, category_id)
+    if category is None:
+        raise NotFound("There's nothing with that number.")
+    try:
+        with db.begin_nested():
+            db.delete(category)
+            db.flush()
+    except IntegrityError as error:
+        if refused_by(error).startswith("fk_items_category_id"):
+            raise Problem(f"{category.name} still has food in it. Move the food to another category first.") from None
+        raise
+
+
 # ---------- shared steps ----------
 
 

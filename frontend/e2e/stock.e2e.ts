@@ -6,8 +6,8 @@ import { logInStaff } from './helpers.ts'
 const PHOTO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'backend', 'app', 'sample_photos', 'chips.jpg')
 
 // The Stock page (rebuilt 15 Nov, two tabs): a volunteer checks the shelf, then adds
-// food in a category that doesn't exist yet, with a new tag and a set number, and edits it
-// from its photo card.
+// food in a category that doesn't exist yet, with a new tag and a set number, edits it
+// from its photo card, moves it to Canned, and removes the empty category.
 test('a volunteer checks the shelf, and adds and edits food on the Food list', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 }) // a laptop, where Stock is mostly used
   await logInStaff(page, 'Sam')
@@ -47,9 +47,9 @@ test('a volunteer checks the shelf, and adds and edits food on the Food list', a
   await form.getByLabel('Number on the shelf').fill('4')
   await form.getByRole('button', { name: 'Add food' }).click()
 
-  // A card for it, with its category; the card opens a window to edit it.
-  const card = page.getByRole('button', { name: /Formula/ })
-  await expect(card).toContainText('Baby food')
+  // A card for it, under its new category; the card opens a window to edit it.
+  const babyFood = page.locator('.card-category', { has: page.getByRole('heading', { name: 'Baby food' }) })
+  const card = babyFood.getByRole('button', { name: /Formula/ })
   await expect(card).toContainText('1 variety')
   await card.click()
   const edit = page.getByRole('dialog', { name: 'Formula' })
@@ -66,9 +66,15 @@ test('a volunteer checks the shelf, and adds and edits food on the Food list', a
   await expect(edit.getByText('Hidden from students')).toBeVisible()
   await edit.getByRole('button', { name: 'Show again Infant formula powder' }).click()
   await expect(edit.getByText('Hidden from students')).toHaveCount(0)
+
+  // Move it to Canned: Baby food is left empty, and can be removed.
+  await edit.getByLabel('Category').selectOption({ label: 'Canned' })
+  await expect(page.locator('.card-category', { has: page.getByRole('heading', { name: 'Canned' }) })).toContainText('Formula')
   await edit.getByRole('button', { name: 'Done' }).click()
   await expect(edit).toHaveCount(0)
-  await expect(card.locator('img')).toBeVisible()
+  const empty = page.locator('.empty-categories li', { hasText: 'Baby food' })
+  await empty.getByRole('button', { name: 'Remove Baby food' }).click()
+  await expect(empty).toHaveCount(0)
 
   // It's on the shelf check too, with its number.
   await page.getByRole('button', { name: /^Check the shelf/ }).click()

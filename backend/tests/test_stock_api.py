@@ -230,6 +230,63 @@ def test_the_coordinator_fixes_a_name(client, db, alex):
     assert client.patch("/api/varieties/999999", json={"name": "Quick oats"}).status_code == 404
 
 
+# ---------- moving food between categories, removing empty ones (15 Nov) ----------
+
+
+def test_a_volunteer_moves_food_into_another_category(client, db, sam):
+    """Prakash's Canned: canned corn moves from Vegetables into Canned, and keeps its varieties."""
+    corn = make_variety(db)
+    item = db.get(Item, corn.item_id)
+    vegetables = db.get(Category, item.category_id)
+    canned = add(db, Category(name="Canned"))
+
+    assert client.put(f"/api/items/{item.id}/category", json={"category_id": canned.id}).status_code == 204
+
+    db.expire_all()
+    assert db.get(Item, item.id).category_id == canned.id
+    assert db.get(Variety, corn.id).item_id == item.id
+    page = {category["name"]: category["items"] for category in the_page(client)["categories"]}
+    assert [food["name"] for food in page["Canned"]] == [item.name]
+    assert page[vegetables.name] == []
+
+
+def test_moving_food_needs_a_real_food_and_category(client, db, sam, protein):
+    item_id = make_variety(db).item_id
+
+    assert client.put("/api/items/999999/category", json={"category_id": protein.id}).status_code == 404
+    gone = client.put(f"/api/items/{item_id}/category", json={"category_id": 999999})
+    assert gone.status_code == 404
+    assert gone.json() == {"detail": "That category isn't there any more. Please reload the page."}
+
+
+def test_moving_food_and_removing_a_category_need_a_login(client, db, protein):
+    stop_the_clock_at(NOW)
+    item_id = make_variety(db).item_id
+    assert client.put(f"/api/items/{item_id}/category", json={"category_id": protein.id}).status_code == 401
+    assert client.delete(f"/api/categories/{protein.id}").status_code == 401
+
+
+def test_an_empty_category_can_be_removed(client, db, sam, protein):
+    assert client.delete(f"/api/categories/{protein.id}").status_code == 204
+
+    assert db.scalar(select(Category).where(Category.name == "Protein")) is None
+    assert client.delete(f"/api/categories/{protein.id}").status_code == 404
+
+
+def test_a_category_with_food_in_it_stays(client, db, sam):
+    """The database refuses: the food still points to it. Nothing is lost."""
+    item = db.get(Item, make_variety(db).item_id)
+    category = db.get(Category, item.category_id)
+
+    refused = client.delete(f"/api/categories/{category.id}")
+
+    assert refused.status_code == 400
+    assert refused.json() == {
+        "detail": f"{category.name} still has food in it. Move the food to another category first."
+    }
+    assert db.get(Category, category.id) is not None
+
+
 # ---------- no number: in stock, or few left (decided 12 Nov) ----------
 
 

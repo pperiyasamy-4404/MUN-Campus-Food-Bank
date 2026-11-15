@@ -473,6 +473,72 @@ export function VarietyEditor({ tools, variety }: { tools: StockTools; variety: 
   )
 }
 
+/** Which category a food is in. Choosing another moves it there at once (15 Nov, for Canned). */
+export function CategoryChoice({
+  tools,
+  item,
+  categories,
+  current,
+}: {
+  tools: StockTools
+  item: StockItem
+  categories: StockCategory[]
+  current: number | undefined
+}) {
+  const [problem, setProblem] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const box = useId()
+  const toast = useToast()
+
+  async function move(categoryId: number) {
+    setSaving(true)
+    const answer = await change(tools, `/api/items/${item.id}/category`, { category_id: categoryId }, 'PUT')
+    setSaving(false)
+    if (!answer.ok) return setProblem(answer.message)
+    setProblem(null)
+    toast(`${item.name} moved to ${categories.find((category) => category.id === categoryId)?.name}`)
+    tools.reload()
+  }
+
+  return (
+    <div className={problem ? 'field field-wrong category-choice' : 'field category-choice'}>
+      <label htmlFor={box} className="item-editor-label">
+        Category
+      </label>
+      <select id={box} value={current ?? ''} disabled={saving} onChange={(event) => void move(Number(event.target.value))}>
+        {categories.map((category) => (
+          <option key={category.id} value={category.id}>
+            {category.name}
+          </option>
+        ))}
+      </select>
+      {problem && <p className="field-error">{problem}</p>}
+    </div>
+  )
+}
+
+/** Remove a category with no food in it. The server refuses one that still has food. */
+export function RemoveCategory({ tools, category }: { tools: StockTools; category: StockCategory }) {
+  const [problem, setProblem] = useState<string | null>(null)
+  const toast = useToast()
+
+  async function remove() {
+    const answer = await change(tools, `/api/categories/${category.id}`, {}, 'DELETE')
+    if (!answer.ok) return setProblem(answer.message)
+    toast(`${category.name} removed`, 'info')
+    tools.reload()
+  }
+
+  return (
+    <>
+      <button type="button" className="link-button small" onClick={remove}>
+        Remove<span className="visually-hidden"> {category.name}</span>
+      </button>
+      {problem && <span className="field-error">{problem}</span>}
+    </>
+  )
+}
+
 /** Fix the name of a category, from its heading. */
 export function Rename({ tools, path, current }: { tools: StockTools; path: string; current: string }) {
   const [open, setOpen] = useState(false)

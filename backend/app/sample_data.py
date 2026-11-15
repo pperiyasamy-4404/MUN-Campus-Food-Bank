@@ -74,22 +74,20 @@ SAMPLE_FOOD = {
             ("Rice noodles", "few", ["Vegetarian", "Gluten-free"]),
         ],
     },
-    "Protein": {
-        "Canned chicken": [("Chunk chicken", 6, ["Halal", "Canned"])],
-        "Canned tuna": [("Tuna in water", None, ["Canned"])],
-        "Chickpeas": [("Chickpeas (canned)", 1, ["Vegetarian", "Halal", "Gluten-free", "Canned"])],
+    # All the canned food in one category (15 Nov, Prakash: "all canned items go together").
+    # One item each for the vegetables, so a student can take a can of each (one of each item, I3).
+    "Canned": {
+        "Baked beans": [("Beans in tomato sauce", None, ["Vegetarian", "Canned"])],  # a sauce can hide wheat
         "Canned beans": [
             ("Black beans", None, ["Vegetarian", "Halal", "Gluten-free", "Canned"]),
             ("Kidney beans", None, ["Vegetarian", "Halal", "Gluten-free", "Canned"]),
         ],
-        # A sauce can hide wheat, so no "Gluten-free" here.
-        "Baked beans": [("Beans in tomato sauce", None, ["Vegetarian", "Canned"])],
-    },
-    # One item each, so a student can take a can of each (one of each item, I3).
-    "Vegetables": {
+        "Canned chicken": [("Chunk chicken", 6, ["Halal", "Canned"])],
         "Canned corn": [("Whole kernel corn", None, ["Vegetarian", "Halal", "Gluten-free", "Canned"])],
         "Canned peas": [("Green peas", None, ["Vegetarian", "Halal", "Gluten-free", "Canned"])],
         "Canned tomatoes": [("Diced tomatoes", None, ["Vegetarian", "Halal", "Gluten-free", "Canned"])],
+        "Canned tuna": [("Tuna in water", None, ["Canned"])],
+        "Chickpeas": [("Chickpeas (canned)", 1, ["Vegetarian", "Halal", "Gluten-free", "Canned"])],
     },
     "Cooking": {
         "Cooking oil": [("Sunflower oil", None, ["Vegetarian"]), ("Vegetable oil", None, ["Vegetarian"])],

@@ -1,11 +1,11 @@
 import { useId, useState, type FormEvent } from 'react'
 import type { StockCategory, StockPage, StockVariety } from '../api.ts'
 import { showDate, showDayAndClock } from '../time.ts'
-import { change, foodsAtoZ, needsCounting, pickFood, type StockTools } from './stockTools.ts'
+import { change, needsCounting, pickFood, type StockTools } from './stockTools.ts'
 
 // The Stock page's "Check the shelf" tab (15 Nov): the check before booking opens (I8).
-// One box per food (Cereal, Jam, ...), A to Z, each with only its own varieties: what it
-// is, its stock now, when it was last checked, and four buttons. Nothing else: names, photos and tags are on the Food list tab.
+// Category headings (Breakfast, Canned...), and under each one box per food (Cereal,
+// Jam...), each with only its own varieties: what it is, its stock now, when it was last checked, and four buttons. Nothing else: names, photos and tags are on the Food list tab.
 
 export function CheckShelf({ page, tools, search }: { page: StockPage; tools: StockTools; search: string }) {
   const [onlyToCheck, setOnlyToCheck] = useState(false)
@@ -70,31 +70,36 @@ function CheckSection({
   empty: boolean
 }) {
   if (categories.length === 0 && !empty) return null
-  // One box per food, A to Z: all the cereals, then all the cooking oils, and so on (15 Nov, Prakash).
-  const foods = foodsAtoZ(categories)
+  // Each category (Breakfast, Canned, Cooking...), and in it one box per food, with
+  // only that food's varieties: all the cereals together, all the canned food together (15 Nov, Prakash).
   return (
     <section className="check-section">
       <h2>{title}</h2>
-      {foods.length === 0 && <p className="muted">Nothing here.</p>}
-      {foods.map((item) => (
-        <article className="card check-box" key={item.id} aria-label={item.name}>
-          <header className="card-header">
-            <h3>{item.name}</h3>
-            <span className="check-box-count">
-              {item.varieties.length} {item.varieties.length === 1 ? 'variety' : 'varieties'}
-            </span>
-          </header>
-          <ul className="check-list">
-            {item.varieties.map((variety) => (
-              <CheckRow
-                key={variety.id}
-                variety={variety}
-                tools={tools}
-                toCheck={needsCounting(variety, page.last_pickup_ended_at)}
-              />
-            ))}
-          </ul>
-        </article>
+      {categories.length === 0 && <p className="muted">Nothing here.</p>}
+      {categories.map((category) => (
+        <div className="check-category" key={category.id}>
+          <h3 className="check-category-title">{category.name}</h3>
+          {category.items.map((item) => (
+            <article className="card check-box" key={item.id} aria-label={item.name}>
+              <header className="card-header">
+                <h4>{item.name}</h4>
+                <span className="check-box-count">
+                  {item.varieties.length} {item.varieties.length === 1 ? 'variety' : 'varieties'}
+                </span>
+              </header>
+              <ul className="check-list">
+                {item.varieties.map((variety) => (
+                  <CheckRow
+                    key={variety.id}
+                    variety={variety}
+                    tools={tools}
+                    toCheck={needsCounting(variety, page.last_pickup_ended_at)}
+                  />
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
       ))}
     </section>
   )

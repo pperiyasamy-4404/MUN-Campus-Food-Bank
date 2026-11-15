@@ -8,7 +8,7 @@ A booking system for a university campus food bank. Students book a pickup time 
 
 It was built for the Campus Food Bank at Memorial University of Newfoundland (MUN) in St. John's. **It is a working prototype with made-up data.** It's an independent project, not an official MUN or Campus Food Bank system, and real students don't use it yet.
 
-**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (650 tests) · Vitest (56 page tests) · Playwright (6 browser tests) · GitHub Actions
+**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (655 tests) · Vitest (55 page tests) · Playwright (6 browser tests) · GitHub Actions
 
 <p>
   <img src="docs/screenshots/2-choose-food.png" alt="A student choosing food: cards with photos, dietary tags and stock badges, a 10-minute hold countdown, and a Book button" width="68%">
@@ -43,7 +43,7 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 - **Packing queue:** bags for today, earliest first. It shows "Sam is packing" so two people don't pack the same bag.
 - **Pack a bag:** tick each item as Picked or Out of stock. Substitutes are filled in automatically in the student's order. Any swap goes on a sticky note, like "Sunflower oil → rice". Marking a food out of stock flags every other bag that booked it.
 - **Counter:** find the bag by its code, or by MUN card number if the student has no code. Type the number from the card to check it matches, and hand it over. Booked extras are in the bag; any others asked for there are handed out but not recorded (see E4). Walk-ins have a page of their own, and a first-time walk-in can get a setup code straight away.
-- **Stock:** two tabs. **Check the shelf** has a box for each food (all the cereals, then all the cooking oils, A to Z), each variety with In stock, Few left, Out of stock and Count, for the check before booking opens; food worth sharing out exactly, like 6 jars from one donation, gets a number. **Food list** is a grid of photo cards, one per food: click one to change its photo, names, tags or hide it, or use + Add food (a new category or tag is made right in the form). Any volunteer can do both.
+- **Stock:** two tabs. **Check the shelf** has each category as a heading (Breakfast, Canned, Cooking...) and under it a box for each food (all the cereals together, all the canned food together), each variety with In stock, Few left, Out of stock and Count, for the check before booking opens; food worth sharing out exactly, like 6 jars from one donation, gets a number. **Food list** is photo cards, one per food, under their category: click one to change its photo, name, category, tags or hide it, or use + Add food (a new category or tag is made right in the form). Any volunteer can do both.
 - **Fix a pickup:** after the day is over, change a no-show to picked up or back. Every fix is logged with who made it.
 
 **Coordinators**
@@ -234,7 +234,7 @@ cd backend
 .venv\Scripts\python -m pytest
 ```
 
-650 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
+655 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
 
 - **every rule** in CONSTRAINTS.md, through the service functions and through the HTTP API
 - **database rules:** a bad row is refused by the database itself, and the test checks the name of the constraint that refused it
@@ -246,7 +246,7 @@ cd backend
 - **the lock order:** every lock in every request and race test is checked against the one order, so a lock out of order fails the test it happens in
 - **random days:** Hypothesis makes up 150 pickup days of booking, cancelling, packing, handing over, no-shows, fixes and closing, and checks after every step that every tin is either on the shelf or in a live booking
 
-The pages have 56 tests of their own (Vitest), for the rules they check before asking the server: what still needs a tap before Packed, one of each item at the counter, the old-system question, what needs checking on the Stock page and what its search finds, the food list kept when time runs out, the calendar file, and Newfoundland times shown right wherever the browser is:
+The pages have 55 tests of their own (Vitest), for the rules they check before asking the server: what still needs a tap before Packed, one of each item at the counter, the old-system question, what needs checking on the Stock page and what its search finds, the food list kept when time runs out, the calendar file, and Newfoundland times shown right wherever the browser is:
 
 ```powershell
 cd frontend
