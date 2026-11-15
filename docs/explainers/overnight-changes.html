@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overnight Changes</title>
+<style>
+  :root {
+    --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --bg: #f8fafc; --card: #ffffff;
+    --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --green: #065f46; --green-bg: #d1fae5;
+    --amber: #92400e; --amber-bg: #fef3c7;
+    --red: #b91c1c; --red-bg: #fee2e2;
+    --purple: #6b21a8; --purple-bg: #f3e8ff;
+    --slate-bg: #f1f5f9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 880px; margin: 0 auto; padding: 36px 16px 90px; }
+  .eyebrow { margin: 0; color: var(--blue); font-weight: 700; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 6px 0 12px; }
+  h2 { font-size: 1.4rem; line-height: 1.3; margin: 56px 0 12px; padding-top: 18px; border-top: 2px solid var(--line); }
+  h2 .num { color: var(--blue); margin-right: 8px; }
+  h3 { font-size: 1.05rem; margin: 22px 0 4px; }
+  .lead { color: var(--muted); font-size: 1.05rem; }
+  a { color: var(--blue); }
+  code { background: var(--slate-bg); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; padding: 0; list-style: none; }
+  .toc a { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); text-decoration: none; font-weight: 600; font-size: .92rem; }
+  .example { background: var(--slate-bg); border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+  .why { border-left: 4px solid var(--blue); background: #eff6ff; padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 14px 0; }
+  .whynot { border-left: 4px solid var(--purple); background: var(--purple-bg); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 14px 0; }
+  .oops { border-left: 4px solid var(--red); background: var(--red-bg); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 14px 0; }
+  .say { border-left: 4px solid var(--green); background: var(--green-bg); padding: 10px 14px; border-radius: 0 10px 10px 0; margin: 14px 0; }
+  .example p, .why p, .whynot p, .oops p, .say p { margin: 4px 0; }
+  .where { color: var(--muted); font-size: .92rem; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: .92rem; border: 1px solid var(--line); margin: 12px 0; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: var(--slate-bg); }
+  .table-wrap { overflow-x: auto; }
+  .pic { width: 100%; height: auto; display: block; margin: 16px 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  dt { font-weight: 700; margin-top: 10px; }
+  dd { margin: 2px 0 0 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">Campus Food Bank · Overnight changes · 14–15 November 2026</p>
+<h1>What was built while you slept</h1>
+<p class="lead">From the evening of 14 November to the morning of 15 November, batches 3 to 7 of the review were built, then everything was checked once more. This page explains each change in simple words: what it is, a small example, why, and why not another way. Read it one part at a time.</p>
+
+<ul class="toc">
+  <li><a href="#night">The night in one table</a></li>
+  <li><a href="#students">1. Student pages</a></li>
+  <li><a href="#locks">2. The lock order</a></li>
+  <li><a href="#door">3. Photos and the door</a></li>
+  <li><a href="#times">4. Times kept 1 second</a></li>
+  <li><a href="#lost">5. The lost Book</a></li>
+  <li><a href="#health">6. The health check</a></li>
+  <li><a href="#privacy">7. The Privacy page</a></li>
+  <li><a href="#tests">8. Four new kinds of tests</a></li>
+  <li><a href="#tidy">9. Tidying up</a></li>
+  <li><a href="#check">10. The morning check</a></li>
+  <li><a href="#code">Where it is in the code</a></li>
+  <li><a href="#words">Words</a></li>
+</ul>
+
+<h2 id="night">The night in one table</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="The night's batches">
+<table>
+  <tr><th>Batch</th><th>What it was about</th><th>Commits</th></tr>
+  <tr><td>3. Students</td><td>Keep the food list when time runs out, refreshing times, Add to calendar, nicer Cancel box</td><td><code>ac846cf</code></td></tr>
+  <tr><td>4. Speed at 5 pm</td><td>Photos from memory, times kept 1 second, fewer requests, 2 password checks at once</td><td><code>cf7cddb</code></td></tr>
+  <tr><td>5. Hosting</td><td>Privacy page, health check, jobs.log that can't fill the disk, deploy guide</td><td><code>fbe18da</code></td></tr>
+  <tr><td>6. Code and tests</td><td>The lock order, race tests, random stock test, browser tests, library checks, smaller files</td><td><code>b65e0f4</code> … <code>9f2d75f</code></td></tr>
+  <tr><td>7. GitHub</td><td>README fixed, explainers moved, a picture and a GIF</td><td><code>3cb142a</code> … <code>df888ab</code></td></tr>
+  <tr><td>Morning</td><td>The CSS split, a full check of everything</td><td><code>a524f92</code>, <code>7c860f1</code></td></tr>
+</table>
+</div>
+<p>Tests went from 611 to <b>646 server tests</b>, from 35 to <b>48 page tests</b>, plus <b>4 browser tests</b> that are new.</p>
+
+<!-- ============================================================ -->
+<h2 id="students"><span class="num">1</span>Student pages (batch 3)</h2>
+<p>Seven small things a student notices:</p>
+<ul>
+  <li><b>The food list is kept when the 10 minutes run out.</b> Before, a student who chose 13 foods came back to an empty list. Now the list is kept in the browser tab, and a <b>"Keep 3:30 p.m."</b> button holds the same time again if it's still free.</li>
+  <li><b>The times refresh by themselves</b>, every 20 seconds, and a time someone just took says <b>"Just taken"</b> for 4 seconds.</li>
+  <li><b>"Add to calendar"</b> makes a calendar file on the phone. The title says "Pickup, code K4F", never "food bank", because calendars are often seen by others.</li>
+  <li><b>Our own "Cancel your booking?" box</b> instead of the browser's warning box.</li>
+  <li><b>Booking closed early?</b> Book goes back to the times and says why (the server answers <code>410</code>, "gone").</li>
+  <li><b>Volunteers:</b> "Give them a setup code now" right after a first walk-in, and the old-system question only for a new card.</li>
+</ul>
+<div class="whynot"><p><b>Why the food list is kept in the tab (sessionStorage), not on the server:</b> nothing new to store or delete, and it's gone when the tab closes or the student logs out. Not in localStorage: that would stay on a shared computer.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="locks"><span class="num">2</span>The lock order (M1): one file, and a check</h2>
+<p><b>What a lock is.</b> When two people change the same row at the same moment, the database makes the second one <b>wait its turn</b>. That's a row lock (<code>SELECT … FOR UPDATE</code>). Example: two students pressing Book for the last tin.</p>
+<p><b>The danger: a deadlock.</b> If two requests lock two rows in <b>opposite orders</b>, each can wait for the other forever:</p>
+
+<svg class="pic" viewBox="0 0 820 300" role="img" aria-label="A deadlock: Ana locks oats then waits for peanut butter, Ben locks peanut butter then waits for oats, so both wait forever. With one order, lowest id first, both lock oats first: Ben waits for Ana, then goes.">
+  <text x="200" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#b91c1c">Opposite orders: stuck</text>
+  <rect x="30" y="50" width="160" height="44" rx="8" fill="#fee2e2" stroke="#b91c1c"/><text x="110" y="77" text-anchor="middle" font-size="14">Ana locks oats</text>
+  <rect x="210" y="50" width="160" height="44" rx="8" fill="#fee2e2" stroke="#b91c1c"/><text x="290" y="77" text-anchor="middle" font-size="14">Ben locks butter</text>
+  <rect x="30" y="130" width="160" height="56" rx="8" fill="#fff" stroke="#b91c1c" stroke-dasharray="5 4"/><text x="110" y="153" text-anchor="middle" font-size="13">Ana wants butter…</text><text x="110" y="173" text-anchor="middle" font-size="13">waits for Ben</text>
+  <rect x="210" y="130" width="160" height="56" rx="8" fill="#fff" stroke="#b91c1c" stroke-dasharray="5 4"/><text x="290" y="153" text-anchor="middle" font-size="13">Ben wants oats…</text><text x="290" y="173" text-anchor="middle" font-size="13">waits for Ana</text>
+  <path d="M110 94 V128 M290 94 V128" stroke="#b91c1c" stroke-width="2"/>
+  <text x="200" y="230" text-anchor="middle" font-size="14" fill="#b91c1c">Both wait for ever. PostgreSQL stops one:</text>
+  <text x="200" y="250" text-anchor="middle" font-size="14" fill="#b91c1c">"deadlock detected", a 500 on someone's phone.</text>
+
+  <line x1="410" y1="20" x2="410" y2="280" stroke="#e2e8f0" stroke-width="2"/>
+
+  <text x="615" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#065f46">One order, lowest id first: fine</text>
+  <rect x="440" y="50" width="160" height="44" rx="8" fill="#d1fae5" stroke="#065f46"/><text x="520" y="77" text-anchor="middle" font-size="14">Ana locks oats</text>
+  <rect x="620" y="50" width="170" height="44" rx="8" fill="#fff" stroke="#065f46" stroke-dasharray="5 4"/><text x="705" y="70" text-anchor="middle" font-size="13">Ben wants oats too:</text><text x="705" y="86" text-anchor="middle" font-size="13">waits (holds nothing)</text>
+  <rect x="440" y="130" width="160" height="44" rx="8" fill="#d1fae5" stroke="#065f46"/><text x="520" y="157" text-anchor="middle" font-size="14">Ana locks butter</text>
+  <rect x="440" y="200" width="160" height="44" rx="8" fill="#d1fae5" stroke="#065f46"/><text x="520" y="227" text-anchor="middle" font-size="14">Ana is done</text>
+  <rect x="620" y="200" width="170" height="44" rx="8" fill="#d1fae5" stroke="#065f46"/><text x="705" y="227" text-anchor="middle" font-size="14">Now Ben goes</text>
+  <path d="M520 94 V128 M520 174 V198 M600 222 H618" stroke="#065f46" stroke-width="2"/>
+</svg>
+
+<p>This really happened: the load test on 13 November found Ana and Ben locking oats and peanut butter in opposite orders, and fixed it. The rule since then: <b>always the same order</b>:</p>
+<div class="example"><p><b>student → day → slots → the hold or a booking → food</b> (several slots, or several foods: lowest id first)</p></div>
+<p><b>What changed last night.</b> Before, the order was only a comment, and 30-odd locks were written out by hand in nine files, each a bit differently. Now every lock goes through <b>one file</b>, <code>backend/app/services/locks.py</code>, with one function per step: <code>locks.student()</code>, <code>locks.day()</code>, <code>locks.slot()</code>, <code>locks.booking()</code>, <code>locks.food()</code>…</p>
+<p><b>The check.</b> Each function writes down "I'm at level 3 (slots)". In the tests, taking a <b>lower</b> level after a higher one stops the test with <code>LockOrderBroken</code>. A small example from the tests:</p>
+<pre tabindex="0" aria-label="Example: a lock out of order">locks.booking(db, 1)      # level 4
+locks.slot(db, 1)         # level 3 after 4: LockOrderBroken!</pre>
+<p>Locking a row this request <b>already holds</b> is always fine: the database already gave it to us, so nothing new can wait.</p>
+<div class="oops"><p><b>It found one place out of order.</b> Fixing a no-show to "picked up" locked the bag, then the slot of a later booking it might cancel: a slot after a booking. No deadlock was really possible there (every flow that could meet it locks the student first), but now there are no exceptions: that slot is locked before the bag.</p></div>
+<div class="whynot"><p><b>Why the check is off in the live app:</b> the order is the same either way; checking costs time on every request for nothing. <b>Why it's off in some tests:</b> plain service tests act as several people in one transaction ("Ana books, then Ben books"), which the real app never does. It's on for every API request and every race test, which are real transactions.</p></div>
+<div class="say"><p><b>In one sentence:</b> "Every row lock goes through one module in a fixed order, and the test suite fails any code that locks out of that order, so deadlocks are caught by tests, not by users."</p></div>
+
+<!-- ============================================================ -->
+<h2 id="door"><span class="num">3</span>Photos and the door (H1), and a mistake I made</h2>
+<p><b>Reminder: the door.</b> Our app has 15 database connections, so the "door" (<code>app/door.py</code>) lets only 15 requests in at a time. The rest wait in line, using no thread and no connection. That fixed the 5 pm freeze on 12 November.</p>
+<p><b>The problem.</b> At 5 pm every student opens the food cards: about 20 photos each. Every photo took a place inside the door <b>and</b> a database read, the same places Book needs.</p>
+<p><b>The fix.</b> The first time a photo is asked for, the server reads it from the database and <b>keeps a copy in memory</b>. After that, the door sends the copy itself, in about a millisecond, with no database and no thread.</p>
+<div class="example"><p><b>Example:</b> 300 students × 20 photos = 6,000 photo requests. Before: 6,000 database reads. Now: about 20 (one per photo per process).</p></div>
+<div class="oops">
+  <p><b>My first version was wrong, and the load test showed it.</b> At first, photos from memory <b>skipped the line</b> at the door completely. Photos got very fast (0.2 s), but 7,000 photos sent at once kept the server's main loop busy, and <b>Book became twice as slow</b> (its slowest 5% went from 4.7 s to 9.4 s). I measured it on the server itself, to be sure it wasn't the test.</p>
+  <p>Now photos from memory <b>wait their turn</b> like everyone else, but each one is so quick that the line moves fast. Book went back to normal.</p>
+</div>
+<svg class="pic" viewBox="0 0 820 170" role="img" aria-label="Requests wait in line at the door. Inside, 15 places. A photo kept in memory still waits its turn, but takes about a millisecond, with no database.">
+  <text x="20" y="30" font-size="15" font-weight="700" fill="#0f172a">The line</text>
+  <rect x="20" y="45" width="60" height="34" rx="6" fill="#dbeafe" stroke="#1d4ed8"/><text x="50" y="67" text-anchor="middle" font-size="12">Book</text>
+  <rect x="90" y="45" width="60" height="34" rx="6" fill="#f3e8ff" stroke="#6b21a8"/><text x="120" y="67" text-anchor="middle" font-size="12">photo</text>
+  <rect x="160" y="45" width="60" height="34" rx="6" fill="#f3e8ff" stroke="#6b21a8"/><text x="190" y="67" text-anchor="middle" font-size="12">photo</text>
+  <rect x="230" y="45" width="60" height="34" rx="6" fill="#dbeafe" stroke="#1d4ed8"/><text x="260" y="67" text-anchor="middle" font-size="12">times</text>
+  <path d="M300 62 H350" stroke="#4b5563" stroke-width="2"/><path d="M342 56 L352 62 L342 68" fill="none" stroke="#4b5563" stroke-width="2"/>
+  <rect x="356" y="20" width="160" height="90" rx="10" fill="#fef3c7" stroke="#92400e" stroke-width="2"/>
+  <text x="436" y="52" text-anchor="middle" font-size="15" font-weight="700" fill="#92400e">The door</text>
+  <text x="436" y="74" text-anchor="middle" font-size="13">15 places</text>
+  <path d="M516 45 H570" stroke="#4b5563" stroke-width="2"/><path d="M562 39 L572 45 L562 51" fill="none" stroke="#4b5563" stroke-width="2"/>
+  <path d="M516 85 H570" stroke="#4b5563" stroke-width="2"/><path d="M562 79 L572 85 L562 91" fill="none" stroke="#4b5563" stroke-width="2"/>
+  <rect x="576" y="26" width="226" height="38" rx="6" fill="#dbeafe" stroke="#1d4ed8"/><text x="689" y="50" text-anchor="middle" font-size="12">Book, times: route + database</text>
+  <rect x="576" y="70" width="226" height="38" rx="6" fill="#f3e8ff" stroke="#6b21a8"/><text x="689" y="94" text-anchor="middle" font-size="12">photo kept in memory: ~1 ms</text>
+  <text x="20" y="150" font-size="13" fill="#475569">Everyone waits in the same line, so a burst of photos can't push Book to the back.</text>
+</svg>
+<div class="whynot"><p><b>Why kept by item and version:</b> a photo's address ends in <code>?v=</code> and the time it was saved. A changed photo gets a new address, so a second server process never sends an old photo for a new address. <b>Why not let Caddy store the photos:</b> that needs the real server, and the copy in memory already does the job.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="times"><span class="num">4</span>The list of times, kept for 1 second (H6)</h2>
+<p>At 5 pm hundreds of phones ask "which times are free?" at the same moment, and since batch 3 every page asks again every 20 seconds. Now the server asks the database <b>at most once a second</b>, and everyone asking in that second shares the answer.</p>
+<div class="example"><p><b>Example:</b> 200 phones ask between 5:00:00 and 5:00:01. Before: 200 database reads. Now: 1.</p></div>
+<p><b>The careful part:</b> only what the database said (the days, the slots, who holds what) is kept. The <b>status</b> ("Booking open") and the <b>countdown</b> are worked out fresh for every request. So booking opening at exactly 5:00 pm shows at once, and a countdown never sticks.</p>
+<div class="whynot"><p><b>The catch, and why it's fine:</b> "Free" can be up to a second old. If someone took that time in that second, tapping it gets "Someone else just took that time", exactly as before.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="lost"><span class="num">5</span>The lost Book: a 5-second race</h2>
+<p>The load test found something new: <b>4 Book requests simply vanished</b> (the phone got no answer).</p>
+<svg class="pic" viewBox="0 0 820 190" role="img" aria-label="A timeline. The phone asks for the food at 0 seconds. The student chooses for 5 seconds. At exactly 5 seconds the server closes the quiet connection, and at the same moment the phone sends Book on it: the Book is lost. With the server waiting 75 seconds, the connection is still open and Book arrives.">
+  <line x1="60" y1="70" x2="780" y2="70" stroke="#94a3b8" stroke-width="2"/>
+  <text x="60" y="100" text-anchor="middle" font-size="13">0 s</text><circle cx="60" cy="70" r="6" fill="#1d4ed8"/>
+  <text x="60" y="45" text-anchor="middle" font-size="13">phone: "the food?"</text>
+  <text x="300" y="60" text-anchor="middle" font-size="13" fill="#475569">student chooses food… the connection is quiet</text>
+  <circle cx="560" cy="70" r="6" fill="#b91c1c"/><text x="560" y="100" text-anchor="middle" font-size="13">5.0 s</text>
+  <text x="560" y="30" text-anchor="middle" font-size="13" fill="#b91c1c">server: "quiet for 5 s, I close it"</text>
+  <text x="560" y="48" text-anchor="middle" font-size="13" fill="#b91c1c">phone, same moment: "Book!" → lost</text>
+  <text x="60" y="150" font-size="14" font-weight="700" fill="#065f46">The fix:</text>
+  <text x="140" y="150" font-size="14" fill="#0f172a">the server waits 75 s before closing a quiet connection, and Caddy only 30 s,</text>
+  <text x="140" y="172" font-size="14" fill="#0f172a">so the one in front (Caddy) always lets go first, and never sends on a closed one.</text>
+</svg>
+<p>The server program (uvicorn) closes a connection that's been quiet for <b>5 seconds</b>. A student who chose food for about 5 seconds could press Book at the exact moment it closed. I proved it with a tiny test: 250 requests sent 5 seconds apart lost 2. With 75 seconds: 0 lost.</p>
+<p class="where">Where: the load test starts the server with <code>--timeout-keep-alive 75</code>, and the deploy guide does the same for the real server.</p>
+
+<!-- ============================================================ -->
+<h2 id="health"><span class="num">6</span>The health check, and the jobs record</h2>
+<p><b>The worry.</b> The jobs script runs every 15 minutes: no-shows at 8 pm, new pickup days, deleting old details. If it ever stops, nothing in the app would show it, and nobody would know.</p>
+<p><b>The fix.</b> Each run now writes "I finished at 6:10 a.m., with 0 problems" into a small table (<code>jobs_runs</code>, one row). A new address, <code>/api/health</code>, answers:</p>
+<div class="example">
+  <p><b>200 (all well):</b> the database answers, and the jobs finished in the last 30 minutes with no problem.</p>
+  <p><b>503 (something's wrong):</b> the jobs are late, had a problem, or never ran.</p>
+</div>
+<p>On the real server, a free uptime monitor asks <code>/api/health</code> every few minutes and emails you when it isn't 200. And each good jobs run also "pings" healthchecks.io, a second alarm.</p>
+<p><b>jobs.log</b> also changed: the jobs script now writes it itself, and starts a new file at 1 MB, keeping the last 5 (about 6 months), so it can never fill the disk.</p>
+<div class="whynot"><p><b>Why a table and not reading jobs.log:</b> the app and the jobs could run as different users, or on different machines later. The database is the one place both can always reach.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="privacy"><span class="num">7</span>The Privacy page: "What we keep about you"</h2>
+<p>A page for students, linked at the bottom of every page and on the Set up page. In plain words: no name, email or phone; the ID number only scrambled (a keyed hash); booking details deleted after 90 days; the account deleted after a year with no pickup; what volunteers and the coordinator can see; the cookies; backups kept 30 days.</p>
+<p>The two numbers (90 days and 365 days) <b>come from the server</b> (<code>/api/privacy</code>), so if the coordinator changes 90 to 120, the page says 120 by itself.</p>
+<p class="where">The "Questions" part was taken out this morning, until we have the food bank's contact.</p>
+
+<!-- ============================================================ -->
+<h2 id="tests"><span class="num">8</span>Four new kinds of tests</h2>
+
+<h3>a. Race tests that would catch old bugs coming back</h3>
+<p>A <b>race test</b> uses two real database connections at the same time, like two phones. New: the C1 bug (a hold ending while Book waits) as a real race with <b>two clocks</b>: Ana's Book from a tenth of a second <i>before</i> her time ends, and Ben's hold from one second <i>after</i>.</p>
+<div class="oops"><p><b>A test that passes isn't always a good test.</b> My first version passed even with the fix removed: Ana always got there first, so Ben was refused for a different reason. I changed the order so Ben gets there first. Then the test failed without the fix and passed with it. This is called <b>"seen failing"</b> (or a mutation check): put the bug back, and the test must go red.</p></div>
+
+<h3>b. A random test: "the stock always adds up"</h3>
+<p>Using a library called <b>Hypothesis</b>, the computer makes up <b>150 random pickup days</b>: students book, some cancel, bags are packed, some unpacked, some handed over, the no-show job runs, volunteers fix pickups, and sometimes the day is closed. After <b>every step</b> it checks:</p>
+<div class="example"><p>For each food: <b>food still on the shelf + food in live bookings = what we started with.</b></p><p>Example: 1,000 tins. 3 are in bookings, so the shelf must say 997. If a cancel forgets to put a tin back, the shelf says 996, and the test fails, showing the smallest story that does it: "student 0 books, then cancels".</p></div>
+<p>I broke two rules on purpose (cancel and "fix to no-show" not putting food back), and both times the test caught it.</p>
+
+<h3>c. Browser tests</h3>
+<p><b>Playwright</b> drives a real browser by itself, on the demo: a student books; a volunteer packs a bag and hands it over; a first walk-in gets a setup code; the coordinator closes a day. Run them with <code>npm run e2e</code> in <code>frontend/</code>. They catch things other tests can't see, like a button that's there but does nothing.</p>
+
+<h3>d. A security check of our libraries</h3>
+<p>On every push, GitHub runs <code>pip-audit</code> (server libraries) and <code>npm audit</code> (page libraries). If any library we use has a <b>known security hole</b>, the run turns red. Both found nothing.</p>
+
+<!-- ============================================================ -->
+<h2 id="tidy"><span class="num">9</span>Tidying up</h2>
+<ul>
+  <li><b>Smaller files:</b> <code>ChooseFood.tsx</code> 687 → 430 lines and <code>PackBag.tsx</code> 720 → 382, by moving parts into their own files. Nothing changed in what they do.</li>
+  <li><b>The CSS split:</b> <code>index.css</code> (1,853 lines) is now 15 files, one per page or part, imported in the old order. I built the CSS before and after: <b>byte-for-byte identical</b>, so no page can look different.</li>
+  <li><b>The explainer pages</b> moved into <code>docs/explainers/</code>, so GitHub shows the code first.</li>
+  <li><b>The README</b> got a picture of how a request travels, a GIF of one booking, and fresh screenshots.</li>
+</ul>
+<div class="whynot"><p><b>Why the CSS imports keep the old order:</b> in CSS, when two rules are equal, the <b>later one wins</b>. Importing each file from its page would change the order, and a page could quietly look different. Same order means same result.</p></div>
+
+<!-- ============================================================ -->
+<h2 id="check"><span class="num">10</span>The morning check, and two lessons</h2>
+<p>This morning everything was tested again: all tests, every page as every kind of user at phone and laptop size (54 page views, 0 problems), the jobs, and the load test. No bugs in the app. Two lessons:</p>
+<div class="example">
+  <p><b>Lesson 1: compare runs from the same hour.</b> Browsing looked 10 times slower than on 13 November. But the old code, run straight after, was even slower: the laptop was simply busier. Never compare with old results; run both, back to back.</p>
+  <p><b>Lesson 2: a test tool has limits too.</b> With 2 server processes on Windows, the 5 pm rush failed: Windows lets each extra process watch only 512 connections (<code>select()</code>), and 300 test phones loading 6 photos at once opened about 1,800. Not an app bug: the real server is Linux, which has no such limit. The load test got <code>--photo-connections 1</code> for that case, and then everything passed.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="code">Where it is in the code</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Where each change is in the code">
+<table>
+  <tr><th>What</th><th>File</th><th>Its tests</th></tr>
+  <tr><td>The lock order</td><td><code>backend/app/services/locks.py</code></td><td><code>backend/tests/test_locks.py</code></td></tr>
+  <tr><td>Photos in memory, the door</td><td><code>backend/app/services/photos.py</code>, <code>backend/app/door.py</code>, <code>main.py</code></td><td><code>test_photos.py</code>, <code>test_door.py</code></td></tr>
+  <tr><td>Times kept 1 second</td><td><code>backend/app/routes/pickup_days.py</code></td><td><code>test_pickup_days_api.py</code></td></tr>
+  <tr><td>Health check, jobs record</td><td><code>backend/app/routes/health.py</code>, <code>backend/app/jobs.py</code></td><td><code>test_health.py</code>, <code>test_jobs.py</code></td></tr>
+  <tr><td>Privacy page</td><td><code>frontend/src/pages/Privacy.tsx</code>, <code>backend/app/routes/privacy.py</code></td><td><code>test_privacy_page.py</code></td></tr>
+  <tr><td>Random stock test</td><td>—</td><td><code>backend/tests/test_stock_property.py</code></td></tr>
+  <tr><td>Browser tests</td><td>—</td><td><code>frontend/e2e/*.e2e.ts</code></td></tr>
+  <tr><td>Food list kept, calendar file</td><td><code>frontend/src/pages/bookingDraft.ts</code>, <code>calendarFile.ts</code></td><td><code>*.test.ts</code> next to them</td></tr>
+</table>
+</div>
+<p>Every decision, with its reason, is also in <code>DECISIONS.md</code>, under 14 and 15 November.</p>
+
+<!-- ============================================================ -->
+<h2 id="words">Words used on this page</h2>
+<dl>
+  <dt>Row lock</dt><dd>The database making a second change to the same row wait until the first is finished.</dd>
+  <dt>Deadlock</dt><dd>Two requests each waiting for a row the other holds, for ever.</dd>
+  <dt>Transaction</dt><dd>A group of changes saved all together, or not at all. One request is one transaction.</dd>
+  <dt>Race test</dt><dd>A test where two connections do something at the same moment, like two phones.</dd>
+  <dt>Seen failing</dt><dd>Putting a bug back on purpose to prove the test notices it.</dd>
+  <dt>Hypothesis</dt><dd>A library that makes up many random cases and checks a rule holds in all of them.</dd>
+  <dt>Playwright</dt><dd>A tool that drives a real browser by itself, for tests.</dd>
+  <dt>Keep-alive</dt><dd>Keeping a connection open between requests, so the next one is faster.</dd>
+  <dt>Load test</dt><dd>Hundreds of pretend users at once, to see if the system holds up.</dd>
+  <dt>200 / 410 / 503</dt><dd>Answers a server gives: 200 "all fine", 410 "gone", 503 "not well right now".</dd>
+</dl>
+</main>
+</body>
+</html>
