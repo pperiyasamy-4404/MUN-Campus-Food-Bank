@@ -269,7 +269,8 @@ The load test empties the test database too:
 .venv\Scripts\python -m loadtest.run                  # 300 + 60 students, 1 place per time
 .venv\Scripts\python -m loadtest.run --capacity 20    # 20 places per time
 .venv\Scripts\python -m loadtest.run --one-core       # like a small 1-CPU cloud server
-.venv\Scripts\python -m loadtest.run --capacity 20 --workers 4   # 4 server processes
+.venv\Scripts\python -m loadtest.run --capacity 20 --workers 2 --photo-connections 1   # 2 server processes
+# On Windows, each extra process can only watch 512 connections, so phones load photos one at a time there
 ```
 
 ## Project layout

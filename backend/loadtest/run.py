@@ -456,6 +456,14 @@ async def log_in_everyone(people: list[Person], stats: Stats) -> float:
     return await all_at_once(work)
 
 
+# Photos at once per phone: 6, like a browser. --photo-connections 1 for several server
+# processes on Windows: there, uvicorn's processes watch their connections with select(),
+# which Windows limits to 512 each, and 300 phones x 6 is about 1,800. One process
+# went over and stopped (found 15 Nov). Linux has no such limit, and on the live
+# server Caddy keeps a few connections to the app, not one per phone.
+PHOTO_CONNECTIONS = 6
+
+
 async def see_the_photos(client: httpx.AsyncClient, food: dict, stats: Stats) -> None:
     """The food cards load their photos, 6 at a time like a phone's browser (review H1).
 
@@ -463,10 +471,10 @@ async def see_the_photos(client: httpx.AsyncClient, food: dict, stats: Stats) ->
     the 5 pm rush is that first visit for many students.
     """
     urls = [item["photo_url"] for category in food["bookable"] + food["extras"] for item in category["items"] if item["photo_url"]]
-    six = asyncio.Semaphore(6)
+    at_once = asyncio.Semaphore(PHOTO_CONNECTIONS)
 
     async def one(url: str):
-        async with six:
+        async with at_once:
             await call(stats, client, "GET", url, "see a photo")
 
     await asyncio.gather(*(one(url) for url in urls))
@@ -943,5 +951,12 @@ if __name__ == "__main__":
     parser.add_argument("--workers", type=int, default=1, help="server processes")
     parser.add_argument("--one-core", action="store_true", help="let the server use one CPU core, like a small cloud server")
     parser.add_argument("--browse-seconds", type=int, default=30, help="how long the normal hour lasts (0 to skip)")
+    parser.add_argument("--photo-connections", type=int, default=6,
+                        help="photos each phone loads at once (1 for --workers on Windows: see PHOTO_CONNECTIONS)")  # fmt: skip
     sys.stdout.reconfigure(line_buffering=True)
-    sys.exit(asyncio.run(main(parser.parse_args())))
+    arguments = parser.parse_args()
+    PHOTO_CONNECTIONS = arguments.photo_connections
+    if arguments.workers > 1 and sys.platform == "win32" and PHOTO_CONNECTIONS > 1:
+        print("Note: several processes on Windows can handle 512 connections each. With 6 photos at once per")
+        print("phone, the rush opens about 1,800, and a process may stop. Use --photo-connections 1.")
+    sys.exit(asyncio.run(main(arguments)))

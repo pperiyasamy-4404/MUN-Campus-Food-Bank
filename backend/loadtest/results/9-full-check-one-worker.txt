@@ -1,0 +1,98 @@
+Setting up: 300 students for Monday 2026-11-23, 60 for Thursday 2026-11-26, 1 place(s) per 10-minute slot (12 slots a day).
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 5275c044df61, create the tables for steps 3 to 5
+INFO  [alembic.runtime.migration] Running upgrade 5275c044df61 -> 8be36cf65217, check password and setup code hashes, log staff account changes
+INFO  [alembic.runtime.migration] Running upgrade 8be36cf65217 -> 017e822f0ed9, remember when each variety was counted, and by whom
+INFO  [alembic.runtime.migration] Running upgrade 017e822f0ed9 -> c250b0a6f9de, remember what each bag was packed with
+INFO  [alembic.runtime.migration] Running upgrade c250b0a6f9de -> 8ed315f3aef8, add walk-ins and food handed over at the counter
+INFO  [alembic.runtime.migration] Running upgrade 8ed315f3aef8 -> 22ef6889a3d0, add a photo for each item
+INFO  [alembic.runtime.migration] Running upgrade 22ef6889a3d0 -> fcb637478c41, keep each pickup day's own pickup hours
+INFO  [alembic.runtime.migration] Running upgrade fcb637478c41 -> 661761c56987, keep weekly totals after booking details are deleted
+INFO  [alembic.runtime.migration] Running upgrade 661761c56987 -> d19b90ad39dc, say which pickup day an audit log line is about
+INFO  [alembic.runtime.migration] Running upgrade d19b90ad39dc -> a7c3e91f0b24, make the stock number optional, and add "few left"
+INFO  [alembic.runtime.migration] Running upgrade a7c3e91f0b24 -> b81d4c2e9a70, say who is packing a bag
+INFO  [alembic.runtime.migration] Running upgrade b81d4c2e9a70 -> c4f19a27d3e5, found it clears the out-of-stock flag for every bag
+INFO  [alembic.runtime.migration] Running upgrade c4f19a27d3e5 -> d7a2e5c813f6, last pickup in the food bank's old system
+INFO  [alembic.runtime.migration] Running upgrade d7a2e5c813f6 -> e3b9c1f47a20, cancel a booking made too soon by a fixed pickup
+INFO  [alembic.runtime.migration] Running upgrade e3b9c1f47a20 -> f1a8c3d92b47, remember when the jobs last ran
+Server: 1 worker(s), the app's own database pool.
+
+1. Log-in rush, Sun 22 Nov 04:59 PM: every student logs in at the same moment
+    request                       sent    ok  refused 5xx/fail   median      p95      max
+    staff log in                     1     1        0        0     173ms    173ms    173ms
+    student log in                 370   370        0        0   17200ms  31849ms  33465ms
+    Took 33.6 s. Server memory: biggest process peaked at 199 MB (203 MB all processes).
+
+2. Booking rush: booking opens at Sun 22 Nov 05:00 PM. Everyone is refreshing, then books at once.
+   (30 press everything twice, 10 use two phones, 20 cancel; the coordinator closes Thursday partway.)
+    Coordinator closed Thursday at 17:00:21: 200
+    request                       sent    ok  refused 5xx/fail   median      p95      max
+    see pickup days               1723  1723        0        0    2374ms   4440ms   5114ms
+    hold a time                   1576    24     1552        0    2872ms   4719ms   5238ms
+    see the food                    30    30        0        0    3598ms   5072ms   5141ms
+    hold a time (2nd phone)         12    10        2        0    3135ms   3425ms   4612ms
+    see my booking                  30    30        0        0    2479ms   5032ms   5209ms
+    coordinator closes a day         1     1        0        0    3287ms   3287ms   3287ms
+    see a photo                    600   600        0        0    2341ms   4548ms   4637ms
+    press Book                      45    19       26        0     101ms   3655ms   4463ms
+    press Book (2nd tap)            23     5       18        0     111ms   3981ms   4440ms
+    cancel                           2     1        1        0      49ms     49ms     50ms
+    Took 39.9 s. Server memory: biggest process peaked at 199 MB (203 MB all processes).
+    Monday outcomes: 276 no times left, 23 booked, 1 booked, then cancelled
+    Thursday outcomes: 54 hold refused: Thursday, November 26 is closed: Snow storm, 6 Book refused: Thursday, November 26 is closed: Snow storm
+  Checking the database after the booking rush...
+  All rules hold.
+  Every one of the 23 students told 'booked' has a booking, and nobody else does.
+
+3. Packing, Mon 23 Nov 12:05 PM: six volunteers pack every bag at once (5 bags by two at the same moment)
+    request                       sent    ok  refused 5xx/fail   median      p95      max
+    staff log in                     6     6        0        0     725ms    935ms   1077ms
+    packing queue                   33    33        0        0      78ms    273ms    389ms
+    open a bag                      36    36        0        0     124ms    549ms    606ms
+    see a bag                       28    28        0        0     254ms    412ms    417ms
+    work out the bag                28    28        0        0     161ms    301ms    317ms
+    press Packed                    28    23        5        0      87ms    162ms    191ms
+    Took 5.6 s. Server memory: biggest process peaked at 168 MB (172 MB all processes).
+  Checking the database after packing...
+  All rules hold.
+
+4. Counter, Mon 23 Nov 03:31 PM: everyone arrives at once, three volunteers at the counter
+   (5 codes typed at two counters at once, 5 tried with the wrong card first, 30 walk-ins, 5 of them at two counters)
+    request                       sent    ok  refused 5xx/fail   median      p95      max
+    see the food                     1     1        0        0      50ms     50ms     50ms
+    find a bag                      29    29        0        0     751ms   1081ms   2079ms
+    record a walk-in                35    24       11        0    1731ms   2363ms   2400ms
+    hand over a bag                 29    19       10        0    1706ms   1972ms   2005ms
+    Took 3.0 s. Server memory: biggest process peaked at 151 MB (155 MB all processes).
+  19 bags handed over, each exactly once, matching what the volunteers were told.
+  24 walk-ins recorded (24 told yes).
+  Checking the database after the counter...
+  All rules hold.
+
+5. Jobs, Mon 23 Nov 08:05 PM: the jobs script runs twice at the same moment, while volunteers use the pages
+    request                       sent    ok  refused 5xx/fail   median      p95      max
+    browse /api/counter              6     6        0        0     606ms    687ms    714ms
+    browse /api/packing              6     6        0        0     579ms    712ms    719ms
+    browse /api/stock                6     6        0        0     720ms    722ms    722ms
+    Took 0.7 s. Server memory: biggest process peaked at 151 MB (155 MB all processes).
+    Jobs run: 0 no-shows, skipped: Another jobs run is still going, so this one did nothing., problems: none
+    Jobs run: 4 no-shows, skipped: no, problems: none
+  4 uncollected bags became no-shows exactly once, and their food went back once.
+  Checking the database after the jobs...
+  All rules hold.
+
+6. A normal hour: 300 students and 6 volunteers browse for 30 s
+    request                       sent    ok  refused 5xx/fail   median      p95      max
+    browse /api/food               689   689        0        0     829ms   3208ms   4818ms
+    browse /api/pickup-days        624   624        0        0     815ms   2725ms   4662ms
+    browse /api/me                 664   664        0        0     864ms   3060ms   4835ms
+    browse /api/my-booking         641   641        0        0     913ms   3236ms   4858ms
+    browse /api/counter             20    20        0        0     919ms   5022ms   5023ms
+    browse /api/packing             14    14        0        0     834ms   1306ms   5024ms
+    browse /api/stock               15    15        0        0     902ms   1057ms   5024ms
+    Took 34.6 s. Server memory: biggest process peaked at 151 MB (155 MB all processes).
+    77 requests a second on average.
+
+======================================================================
+No problems: no 500s, no dropped connections, every rule held.
