@@ -37,6 +37,7 @@ on 13 Nov (pasta sauce, coffee, instant noodles, canned chicken, canned tomatoes
 | pasta-sauce.jpg | Fresh Tomato Sauce | Dennis Klein | CC0 | https://commons.wikimedia.org/wiki/File:Fresh_Tomato_Sauce_(Unsplash).jpg |
 | coffee.jpg | Coffee cup and coffee bean | mcfoodie | CC0 | https://commons.wikimedia.org/wiki/File:Coffee_cup_and_coffee_bean.jpg |
 | jam.jpg | Comparison of Strawberry Jam and Jelly | Alabama Extension | CC0 | https://commons.wikimedia.org/wiki/File:Comparison_of_Strawberry_Jam_and_Jelly.jpg |
+| chips.jpg | Potato-Chips | Evan-Amos | Public domain | https://commons.wikimedia.org/wiki/File:Potato-Chips.jpg |
 
 Licences: CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ ,
 CC BY 2.0 https://creativecommons.org/licenses/by/2.0/ ,
