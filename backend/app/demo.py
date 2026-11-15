@@ -18,7 +18,7 @@ What it does:
 
 The story it sets up (one password for everyone, printed at the start):
 - Last Monday is over: student 202300004 picked up, 202300006 didn't come.
-- Today, Thursday: 202300001's bag is packed and ready to hand over, 202300002's
+- Today, Thursday: 202300001's bag (with a white bread) is packed and ready to hand over, 202300002's
   was packed one item short, and 202300003's still has to be packed (with a
   booked extra, a dozen eggs).
 - Next Monday: Alex opened booking early, so 202300005 can book right now.
@@ -122,7 +122,7 @@ def fill(now: datetime) -> dict[str, str]:
 
         # Today: one bag ready, one packed short, one still to pack.
         today = make_pickup_day(db, thursday)
-        ready = book(student("202300001"), today, ["Quick oats", "Spaghetti", "Chunk chicken", "Corn flakes"], ("White rice",))
+        ready = book(student("202300001"), today, ["Quick oats", "Spaghetti", "Chunk chicken", "Corn flakes", "White bread"], ("White rice",))
         short = book(student("202300002"), today, ["Steel-cut oats", "Sunflower oil", "Tuna in water"])
         to_pack = book(student("202300003"), today, ["Gluten-free pasta", "Vegetable oil", "Dozen eggs"], ("White rice",))
         packing.pack(db, ready.id, [], [], [], sam, today.booking_closes_at + timedelta(minutes=30))

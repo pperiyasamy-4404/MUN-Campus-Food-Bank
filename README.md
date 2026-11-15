@@ -12,7 +12,7 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 
 <p>
   <img src="docs/screenshots/2-choose-food.png" alt="A student choosing food: cards with photos, dietary tags and stock badges, a 10-minute hold countdown, and a Book button" width="68%">
-  <img src="docs/booking.gif" alt="One booking on a phone, start to finish: the pickup days, log in, pick a time, add three foods and a backup, Ready to book?, and the booking code" width="27%">
+  <img src="docs/booking.gif" alt="One booking on a phone, start to finish: the pickup days, log in, pick a time, add three foods, an extra and a backup, Ready to book?, and the booking code" width="27%">
 </p>
 
 ## Contents
@@ -67,7 +67,7 @@ A request goes from the phone through Caddy to one of two app processes. The doo
 
 | | |
 |---|---|
-| ![Book a pickup: pickup days with free 10-minute times](docs/screenshots/1-pick-a-time.png) **Student:** pick a time | ![Your booking: the three-character code, the time, the food and substitutes](docs/screenshots/3-your-booking.png) **Student:** the booking and its code |
+| ![Book a pickup: pickup days with free 10-minute times](docs/screenshots/1-pick-a-time.png) **Student:** pick a time | ![Your booking: the three-character code, the time, the food, an extra and substitutes](docs/screenshots/3-your-booking.png) **Student:** the booking and its code |
 | ![Packing queue: bags to pack and bags packed, with who packed them](docs/screenshots/4-packing-queue.png) **Volunteer:** packing queue | ![Pack a bag: Picked and Out of stock buttons for each item, substitutes, sticky note](docs/screenshots/5-pack-a-bag.png) **Volunteer:** pack a bag |
 | ![Hand over a bag: the bag found by its code](docs/screenshots/6-counter.png) **Volunteer:** the counter | ![Food and stock: In stock, Few left and Out of stock buttons](docs/screenshots/9-stock.png) **Volunteer:** stock |
 | ![Pickup days: booking status for each day, Close this day, Move booking times](docs/screenshots/7-coordinator-days.png) **Coordinator:** pickup days | ![Weekly totals, with small numbers shown as "fewer than 5"](docs/screenshots/8-weekly-totals.png) **Coordinator:** weekly totals |
