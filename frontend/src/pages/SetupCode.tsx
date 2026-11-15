@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { send, type IssuedCode } from '../api.ts'
 import {
   Field,
@@ -10,6 +10,7 @@ import { NO_OLD_SYSTEM_ANSWER, oldSystemAnswer, oldSystemProblem, type OldSystem
 import { useValues } from '../useValues.ts'
 import { useMe } from '../me.ts'
 import { showDate, todayInNewfoundland } from '../time.ts'
+import { Reveal } from '../ui/Reveal.tsx'
 
 // At the counter: the volunteer checks a student's MUN card and gives them a
 // setup code (R1). A new card gets an account. A card that has one gets a new
@@ -154,24 +155,5 @@ export function StudentCodeBox({ issued, onDone }: { issued: IssuedCode; onDone:
         </ol>
       </div>
     </SetupCodeBox>
-  )
-}
-
-/**
- * Something new in a form that opens smoothly, instead of jumping in (15 Nov, Prakash:
- * the old-system question "showed up out of nowhere"). It grows to its height and fades
- * in, then scrolls into view if it's below the screen. With less motion asked for, it
- * just appears.
- */
-function Reveal({ children }: { children: ReactNode }) {
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const timer = setTimeout(() => box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 320)
-    return () => clearTimeout(timer)
-  }, [])
-  return (
-    <div className="reveal" ref={box}>
-      <div className="reveal-inner">{children}</div>
-    </div>
   )
 }

@@ -3,6 +3,7 @@ import type { StockCategory, StockItem, StockVariety, TagChoice } from '../api.t
 import { FoodPhoto } from '../FoodCards.tsx'
 import { Field, Problem } from '../forms.tsx'
 import { useValues } from '../useValues.ts'
+import { Reveal } from '../ui/Reveal.tsx'
 import { change, shrinkPhoto, uploadPhoto, type StockTools } from './stockTools.ts'
 import { useToast } from '../ui/toast.ts'
 
@@ -39,29 +40,26 @@ function TagChecks({
   )
 }
 
-/** A new kind of food, with its first variety: "Add food to book" or "Add an extra". */
-export function AddFood({
-  tools,
-  categories,
-  isExtra,
-}: {
-  tools: StockTools
-  categories: StockCategory[]
-  isExtra: boolean
-}) {
+/**
+ * A new kind of food, with its first variety. One "+ Add food" at the top of Stock since
+ * 15 Nov (Prakash): choose food to book or an extra, and its category, in the form.
+ */
+export function AddFood({ tools, categories }: { tools: StockTools; categories: StockCategory[] }) {
   const [open, setOpen] = useState(false)
+  const [isExtra, setIsExtra] = useState(false)
   const { values, set, clear } = useValues({ category_id: '', name: '', variety: '', on_shelf: '' })
   const [tagIds, setTagIds] = useState<number[]>([])
   const [problem, setProblem] = useState<string | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
   const categoryBox = useId()
-  const what = isExtra ? 'an extra' : 'food to book'
 
   if (!open) {
     return (
-      <button type="button" className="secondary add-button" onClick={() => setOpen(true)}>
-        + Add {what}
-      </button>
+      <p className="add-food-top">
+        <button type="button" className="secondary add-button" onClick={() => setOpen(true)}>
+          + Add food
+        </button>
+      </p>
     )
   }
 
@@ -91,9 +89,23 @@ export function AddFood({
   }
 
   return (
+    <Reveal>
     <form className="card add-form" onSubmit={add} noValidate autoComplete="off">
-      <h3>Add {what}</h3>
+      <h3>Add food</h3>
       <Problem message={problem} />
+      <div className="desk-switch" role="group" aria-label="What kind of food">
+        <button type="button" aria-pressed={!isExtra} onClick={() => setIsExtra(false)}>
+          Food to book
+        </button>
+        <button type="button" aria-pressed={isExtra} onClick={() => setIsExtra(true)}>
+          Extra
+        </button>
+      </div>
+      <p className="muted small-print">
+        {isExtra
+          ? 'Not booked online: students ask for it at the counter, one of each, like bread or eggs.'
+          : 'Students choose it when they book.'}
+      </p>
       <div className={fields.category_id ? 'field field-wrong' : 'field'}>
         <label htmlFor={categoryBox}>Category</label>
         <select
@@ -145,6 +157,7 @@ export function AddFood({
         </button>
       </p>
     </form>
+    </Reveal>
   )
 }
 

@@ -79,6 +79,10 @@ export function Stock() {
         </label>
       </div>
 
+      {/* One place to add food, at the top (15 Nov, Prakash): choose food to book or an
+          extra, and its category, instead of scrolling to the end of a section. */}
+      <AddFood tools={tools} categories={page.categories} />
+
       <Section title="Food to book" isExtra={false} page={page} tools={tools} onlyToCount={onlyToCount} />
       <Section title="Extras" isExtra page={page} tools={tools} onlyToCount={onlyToCount} />
       <CategoriesAndTags tools={tools} />
@@ -134,7 +138,6 @@ function Section({
           ))}
         </article>
       ))}
-      <AddFood tools={tools} categories={page.categories} isExtra={isExtra} />
     </section>
   )
 }

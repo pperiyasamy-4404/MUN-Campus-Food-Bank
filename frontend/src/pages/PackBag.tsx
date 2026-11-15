@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { send, type Answer, type Bag, type BagFood, type PackingPlan, type WhoIsPacking } from '../api.ts'
 import { Problem } from '../forms.tsx'
+import { DeskDone } from '../ui/DeskCard.tsx'
+import { prefersLessMotion } from '../ui/hooks.ts'
 import { useMe } from '../me.ts'
 import { showClock, showDate } from '../time.ts'
 import {
@@ -28,7 +30,6 @@ import { StickyNote } from './StickyNote.tsx'
 import { PageHeading } from '../PageHeading.tsx'
 import { Loading } from '../ui/Loading.tsx'
 import { Progress } from '../ui/Progress.tsx'
-import { useToast } from '../ui/toast.ts'
 
 // Packing one bag (U4-U8). The volunteer taps "Picked" as each thing goes in the
 // bag, and "Out of stock" for anything that isn't there. After each Out of stock
@@ -49,7 +50,8 @@ export function PackBag() {
   const [version, setVersion] = useState(0)
   // Something to tell the volunteer after the bag changes, like "Packed is undone."
   const [notice, setNotice] = useState<string | null>(null)
-  const toast = useToast()
+  // Just packed: the tick and "Bag K3P packed", like after a hand-over (15 Nov, Prakash).
+  const [justPacked, setJustPacked] = useState(false)
   const askAgain = useCallback(() => setVersion((old) => old + 1), [])
 
   useEffect(() => {
@@ -91,6 +93,18 @@ export function PackBag() {
         Pickup {showDate(bag.pickup_date)} at {showClock(bag.starts_at)} · {STATUS_WORDS[bag.status] ?? bag.status}
       </p>
       {notice && <p className="notice">{notice}</p>}
+      {justPacked && bag.status === 'packed' && (
+        <div className="packed-done">
+          <DeskDone title={`Bag ${bag.code} packed`}>
+            <p>Put it with the bags for {showClock(bag.starts_at)}, with its sticky note if it has one.</p>
+            <div className="desk-actions">
+              <Link className="button" to="/packing">
+                Next bag
+              </Link>
+            </div>
+          </DeskDone>
+        </div>
+      )}
       {bag.status === 'booked' && bag.can_pack ? (
         <SomeoneElseFirst key={bag.id} bag={bag} onChanged={askAgain} onLoggedOut={forget}>
           <Packer
@@ -98,8 +112,10 @@ export function PackBag() {
             bag={bag}
             onPacked={(packed) => {
               setNotice(null)
+              setJustPacked(true)
               setLoad({ state: 'ready', bag: packed })
-              toast(`Bag ${packed.code} packed`)
+              // The Packed button was at the bottom: the tick is at the top.
+              window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' })
             }}
             onChanged={askAgain}
             onLoggedOut={forget}
@@ -113,6 +129,7 @@ export function PackBag() {
               'Packed is undone. Take the substitutes out and put them back on the shelf, and throw away the ' +
                 'sticky note. The bag is back in the queue, to pack again.',
             )
+            setJustPacked(false)
             setLoad({ state: 'ready', bag: unpacked })
             // The message is at the top, and the Undo button was at the bottom.
             window.scrollTo(0, 0)

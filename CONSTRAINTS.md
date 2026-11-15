@@ -74,7 +74,7 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 
 ### Packing
 
-- **K1** Volunteers pack on the pickup day, after booking closes and before pickup starts. With the sample settings, between 12 pm and 3 pm. A bag that isn't packed by then can still be packed until the no-show time, while the student waits.
+- **K1** Volunteers pack on the pickup day, from when booking closes until the no-show time: with the sample settings, 12 pm to 8 pm (said so since 15 November). Most bags are packed before pickup starts at 3:30 pm, but a bag that isn't packed by then can still be packed until the no-show time, while the student waits.
 - **K2** When a volunteer opens a bag to pack it, the packing queue says "Sam is packing". Anyone else who opens it is warned first, and can still pack it anyway (Sam went home, say). Packed, or undoing Packed, clears it (decided 12 November).
 
 ### Walk-ins

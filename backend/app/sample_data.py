@@ -104,6 +104,9 @@ SAMPLE_FOOD = {
 SAMPLE_EXTRAS = {
     "Bakery": {"Bread": [("White bread", None, ["Vegetarian"]), ("Whole wheat bread", 8, ["Vegetarian"])]},
     "Dairy and eggs": {"Eggs": [("Dozen eggs", 6, ["Vegetarian", "Gluten-free"])]},
+    # Chips (15 Nov, Prakash): an extra, like bread and eggs. Not tagged Gluten-free: chips are
+    # often made alongside wheat, and that tag goes only on food that really is.
+    "Snacks": {"Chips": [("Potato chips", None, ["Vegetarian"])]},
 }
 
 

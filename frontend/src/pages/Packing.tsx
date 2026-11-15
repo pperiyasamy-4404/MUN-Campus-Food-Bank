@@ -65,9 +65,11 @@ export function Packing() {
     <div>
       <PageHeading>Packing for {showDate(day.pickup_date)}</PageHeading>
       {/* No full stop after a time: it ends in "a.m." or "p.m." already. */}
+      {/* Packing goes on until the no-show time, not only until pickup starts (15 Nov, the words now say so). */}
       <p className="lead">
-        Pack the earliest bags first. Packing starts when booking closes, at {showClock(day.packing_starts_at)}
-        {day.pickup_starts_at && `, and pickup at ${showClock(day.pickup_starts_at)}`}
+        Packing is open from {showClock(day.packing_starts_at)}, when booking closes, until{' '}
+        {showClock(day.no_show_at)}, the no-show time.
+        {day.pickup_starts_at && ` Pickup starts at ${showClock(day.pickup_starts_at)}, so pack the earliest bags first.`}
       </p>
       {day.why_not && <p className="notice">{day.why_not}</p>}
 

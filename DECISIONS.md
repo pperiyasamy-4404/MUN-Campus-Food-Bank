@@ -996,3 +996,11 @@ The explainer pages say so too: the pages that describe the app today (how-it-wo
 Checked: 645 server tests, 48 page tests, 5 browser tests, and a browser check of every changed page at 390 and 1280 pixels (34 checks, axe clean). The README's screenshots were taken again.
 
 **The new-card question opens smoothly, without red.** On Accounts, a new card opened the old-system question with a red banner at the top and red words under the box, at once, before anything was wrong. Now it slides open under the ID boxes (it grows to its height and fades in over 0.45 s, on a soft curve, then scrolls into view if needed) with one calm gold note, "This card is new here: one more question". Red only if they press Give a setup code again without answering. With less motion asked for, it just appears. Also: "7 of 9 in the bag" on the Packed bar got a little room from the edge.
+
+**Packed ends with the tick, like a hand-over.** The small "Bag K3P packed" toast became the same drawn tick and message as after a hand-over, in a card at the top of the bag (the page goes up to it): "Put it with the bags for 3:50 p.m., with its sticky note if it has one", and a **Next bag** button to the queue.
+
+**One "+ Add food" at the top of Stock.** There was an Add button at the end of Food to book and another at the end of Extras, so adding food meant scrolling to the bottom. Now one button sits under the notice at the top; its form opens smoothly and asks **Food to book | Extra**, then the category, as before.
+
+**Packing hours, in words: 12 pm to 8 pm.** The app already let volunteers pack from when booking closes until the no-show time (K1), but the Packing page said "Packing starts at 12:00 p.m., and pickup at 3:30 p.m." and K1 said "between 12 pm and 3 pm", which read as if packing stopped at 3:30. Now the page says "Packing is open from 12:00 p.m., when booking closes, until 8:00 p.m., the no-show time", and so do K1, how-it-works and project-so-far. No rule changed.
+
+**Chips are an extra.** A new Snacks category with Chips (Potato chips, Vegetarian) in the sample extras, and in the working database through app.add_sample_food. Not tagged Gluten-free: chips are often made alongside wheat, and that tag goes only on food that really is.
