@@ -59,7 +59,7 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 - **E1** Extras, such as eggs, bread and chips, don't count toward the item limit and aren't booked online.
 - **E2** The app shows today's extras as "may be available". Students ask for them at pickup.
 - **E3** A student gets at most one variety of each extra item. For example, one bread, even if there are several kinds.
-- **E4** The volunteer records the extras given out. The pickup screen allows only one of each extra item.
+- **E4** Extras handed out with a booked bag aren't recorded: the counter has no extras section since 13 November (decided then, to keep the counter quick). So the weekly totals don't count them, and one of each (E3) is the volunteer's job there. Extras given to a walk-in are recorded, one of each, on the Walk-in page. (Review C7, 15 November: the words now match the app. If the food bank wants extras in its totals, one tap per extra can come back.)
 
 ### Substitutes
 
@@ -94,7 +94,7 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 ### Roles
 
 - **R1** Students have an account, created at the counter. The volunteer checks the student's MUN card and the system gives a one-time setup code. On their own phone, right there or later, the student enters their ID number and the setup code and chooses a password. The volunteer never sees the password. A student who forgets their password gets a new setup code the same way. A setup code works once and expires after the setup code lifetime.
-- **R2** Volunteers log in, see the packing queue for their shift, pack bags and apply substitutes, hand out booked bags, serve walk-ins, record extras given out, update stock counts, add and rename food, categories and tags, create student accounts and issue setup codes, and mark bookings packed or picked up.
+- **R2** Volunteers log in, see the packing queue for their shift, pack bags and apply substitutes, hand out booked bags, serve walk-ins (and record the extras they take), update stock counts, add and rename food, categories and tags, create student accounts and issue setup codes, and mark bookings packed or picked up.
 - **R3** The coordinator logs in to manage items, stock, settings, closures and volunteer accounts, and sees totals only. The coordinator creates each volunteer account and gives a one-time setup code. The volunteer sets their own password with it, the same way students do. Volunteers log in with a username the coordinator gives them. A volunteer who also uses the food bank has a separate student account. The first coordinator account is created once, by a setup script, when the system is installed. There can be several coordinators: a coordinator makes a volunteer a coordinator, or a coordinator a volunteer, on the Staff page, and can give any other staff account a setup code or switch it off or on. Nobody can change their own account there, so there is always at least one coordinator (11 November).
 - **R4** Every volunteer and coordinator has their own login. The system logs who created an account, issued a setup code, recorded a walk-in or marked a pickup. A student whose password was reset sees "password reset on DATE".
 

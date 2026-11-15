@@ -8,7 +8,7 @@ A booking system for a university campus food bank. Students book a pickup time 
 
 It was built for the Campus Food Bank at Memorial University of Newfoundland (MUN) in St. John's. **It is a working prototype with made-up data.** It's an independent project, not an official MUN or Campus Food Bank system, and real students don't use it yet.
 
-**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (574 tests) · Vitest (22 page tests) · GitHub Actions
+**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (646 tests) · Vitest (48 page tests) · Playwright (4 browser tests) · GitHub Actions
 
 <p>
   <img src="docs/screenshots/2-choose-food.png" alt="A student choosing food: cards with photos, dietary tags and stock badges, a 10-minute hold countdown, and a Book button" width="68%">
@@ -35,12 +35,14 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 - Get an account at the counter. A volunteer checks their MUN card and gives them a one-time setup code. The student then chooses their own password on their phone.
 - Pick a 10-minute pickup time. The time is held for 10 minutes while they choose their food, with a countdown.
 - Choose up to 13 things from food cards with photos and dietary tags (vegetarian, halal, gluten-free, contains nuts), plus up to 5 substitutes in order, in case something runs out.
-- Get a three-character booking code, like `K3P`, to say at the counter. They can cancel until booking closes.
+- Get a three-character booking code, like `K3P`, to say at the counter, and add the time to their own calendar. They can cancel until booking closes.
+- If their 10 minutes run out, their food list is kept, and they can keep the same time if it's still free.
+- Read in plain words what's kept about them, and for how long, on the "What we keep about you" page.
 
 **Volunteers**
 - **Packing queue:** bags for today, earliest first. It shows "Sam is packing" so two people don't pack the same bag.
 - **Pack a bag:** tick each item as Picked or Out of stock. Substitutes are filled in automatically in the student's order. Any swap goes on a sticky note, like "Sunflower oil → rice". Marking a food out of stock flags every other bag that booked it.
-- **Counter:** find the bag by its code, or by MUN card number if the student has no code. Type the number from the card to check it matches, record the extras given, and hand it over. Walk-ins are recorded on the same screen.
+- **Counter:** find the bag by its code, or by MUN card number if the student has no code. Type the number from the card to check it matches, and hand it over. Extras like bread and eggs are handed out but not recorded there (see E4). Walk-ins have a page of their own, and a first-time walk-in can get a setup code straight away.
 - **Stock:** most food is just "In stock" or "Few left". Food worth sharing out exactly, like 6 jars from one donation, gets a number. Any volunteer can add food, photos, categories and tags.
 - **Fix a pickup:** after the day is over, change a no-show to picked up or back. Every fix is logged with who made it.
 
@@ -61,7 +63,7 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 |---|---|
 | ![Book a pickup: pickup days with free 10-minute times](docs/screenshots/1-pick-a-time.png) **Student:** pick a time | ![Your booking: the three-character code, the time, the food and substitutes](docs/screenshots/3-your-booking.png) **Student:** the booking and its code |
 | ![Packing queue: bags to pack and bags packed, with who packed them](docs/screenshots/4-packing-queue.png) **Volunteer:** packing queue | ![Pack a bag: Picked and Out of stock buttons for each item, substitutes, sticky note](docs/screenshots/5-pack-a-bag.png) **Volunteer:** pack a bag |
-| ![Hand over a bag: the bag found by its code, with extras to choose](docs/screenshots/6-counter.png) **Volunteer:** the counter | ![Food and stock: In stock, Few left and Out of stock buttons](docs/screenshots/9-stock.png) **Volunteer:** stock |
+| ![Hand over a bag: the bag found by its code](docs/screenshots/6-counter.png) **Volunteer:** the counter | ![Food and stock: In stock, Few left and Out of stock buttons](docs/screenshots/9-stock.png) **Volunteer:** stock |
 | ![Pickup days: booking status for each day, Close this day, Move booking times](docs/screenshots/7-coordinator-days.png) **Coordinator:** pickup days | ![Weekly totals, with small numbers shown as "fewer than 5"](docs/screenshots/8-weekly-totals.png) **Coordinator:** weekly totals |
 
 ## Rules it enforces
@@ -93,7 +95,7 @@ Most of these rules are checked twice: once in the code, and again by the databa
 
 ## Many people at once: locks and a load test
 
-At 5 pm, hundreds of students may press Book at the same second. Every place where two people could take the last of something uses a row lock (`SELECT … FOR UPDATE`), always in the same order: student, slot, booking, food. Examples are the last place in a time, the last tin, and two volunteers handing over the same bag. Each race has a test that opens two database connections at once. Each of those tests was checked to fail with its lock removed.
+At 5 pm, hundreds of students may press Book at the same second. Every place where two people could take the last of something uses a row lock (`SELECT … FOR UPDATE`), always in the same order: student, day, slot, hold or booking, food. Every lock goes through one file, [backend/app/services/locks.py](backend/app/services/locks.py), and in the tests it refuses any lock taken out of that order. Examples are the last place in a time, the last tin, and two volunteers handing over the same bag. Each race has a test that opens two database connections at once. Each of those tests was checked to fail with its lock removed.
 
 To check the whole system under real load, [backend/loadtest](backend/loadtest/run.py) plays one pickup week against the real server, with 360 students and 6 volunteers:
 
@@ -108,7 +110,7 @@ After each phase it checks every database rule, and that the database matches wh
 
 **What it found:** the first run froze the whole server at 5 pm. The routes run on FastAPI's 40 worker threads, but there were only 15 database connections. A request holds its connection until FastAPI has checked its answer, and that check needs a free thread too. So 40 requests held every thread while waiting for a connection, and the 15 with connections waited for a thread. Nobody could move.
 
-**The fix** ([backend/app/door.py](backend/app/door.py)) is a queue at the door, which lets only as many requests in as there are database connections. The rest wait on the event loop, which uses no thread and no connection. The fix also allows at most 4 password checks at once, because each argon2 check needs 64 MB of memory.
+**The fix** ([backend/app/door.py](backend/app/door.py)) is a queue at the door, which lets only as many requests in as there are database connections. The rest wait on the event loop, which uses no thread and no connection. The fix also allows only a few password checks at once (2 per process since 15 November, for a 2-core server), because each argon2 check needs 64 MB of memory and a whole core.
 
 | | Before the fix | After the fix |
 |---|---|---|
@@ -217,7 +219,7 @@ Open http://localhost:5173. Vite sends `/api` to the server on port 8000, so the
 .venv\Scripts\python -m app.jobs
 ```
 
-It's safe to run twice at once, catches up after a missed run, and exits with code 1 if a job fails, so monitoring can raise an alert. On this computer it's run by hand. [backend/run_jobs.cmd](backend/run_jobs.cmd) runs it once and adds the result to `jobs.log`.
+It's safe to run twice at once, catches up after a missed run, and exits with code 1 if a job fails, so monitoring can raise an alert. Each run is also saved in the database, so `/api/health` answers 503 if the jobs stop. On this computer it's run by hand. [backend/run_jobs.cmd](backend/run_jobs.cmd) runs it once. The script writes `jobs.log` itself, starting a new file at 1 MB.
 
 ## Tests
 
@@ -226,7 +228,7 @@ cd backend
 .venv\Scripts\python -m pytest
 ```
 
-574 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
+646 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
 
 - **every rule** in CONSTRAINTS.md, through the service functions and through the HTTP API
 - **database rules:** a bad row is refused by the database itself, and the test checks the name of the constraint that refused it
@@ -234,16 +236,25 @@ cd backend
 - **time:** Newfoundland's half-hour time zone, summer time, and the day the clocks go back
 - **privacy:** the ID number is searched for in every response, log and table
 - **migrations:** they match the table classes, and can be undone and run again
-- **the live server:** safety headers, the API docs page off by default, and server errors logged without what was sent
+- **the live server:** safety headers, the API docs page off by default, server errors logged without what was sent, and the health check
+- **the lock order:** every lock in every request and race test is checked against the one order, so a lock out of order fails the test it happens in
+- **random days:** Hypothesis makes up 150 pickup days of booking, cancelling, packing, handing over, no-shows, fixes and closing, and checks after every step that every tin is either on the shelf or in a live booking
 
-The pages have 22 tests of their own (Vitest), for the rules they check before asking the server: what still needs a tap before Packed, one of each item at the counter, the old-system question, what needs checking on the Stock page, and Newfoundland times shown right wherever the browser is:
+The pages have 48 tests of their own (Vitest), for the rules they check before asking the server: what still needs a tap before Packed, one of each item at the counter, the old-system question, what needs checking on the Stock page, the food list kept when time runs out, the calendar file, and Newfoundland times shown right wherever the browser is:
 
 ```powershell
 cd frontend
 npm test
 ```
 
-**GitHub Actions** runs both sets of tests, plus the lint and the build, on every push ([.github/workflows/tests.yml](.github/workflows/tests.yml)), with a real PostgreSQL 18 and a new secret key for each run.
+And 4 browser tests (Playwright) use the real pages on a fresh demo, by themselves: a student books, a volunteer packs a bag and hands it over, a first walk-in gets a setup code, and the coordinator closes a day:
+
+```powershell
+cd frontend
+npm run e2e
+```
+
+**GitHub Actions** runs all three, plus the lint, the build and a check of every library for known security holes, on every push ([.github/workflows/tests.yml](.github/workflows/tests.yml)), with a real PostgreSQL 18 and a new secret key for each run.
 
 The load test empties the test database too:
 
@@ -262,7 +273,7 @@ backend/
   app/
     main.py          FastAPI app, error handlers, the queue at the door
     models/          24 tables (SQLAlchemy), with their CHECK and unique rules
-    services/        the rules: booking, packing, counter, no-shows, stock, totals...
+    services/        the rules: booking, packing, counter, no-shows, stock, totals... and locks.py, the one lock order
     routes/          the HTTP API, thin, calls the services
     security/        keyed hashes, argon2, sessions, setup codes, wrong-try limits
     jobs.py          the every-15-minutes script
@@ -273,6 +284,7 @@ backend/
 frontend/
   src/pages/         one file per page (Book, ChooseFood, Packing, PackBag, HandOver...)
   src/styles/        colour and type tokens
+  e2e/               the browser tests (Playwright)
 ```
 
 ## Design documents
@@ -288,9 +300,10 @@ The rules were agreed before any code was written, and every choice is written d
 ## What's not done yet
 
 **Before real students use it:** (the free hosting steps, one by one, are in [deploy-to-the-cloud.html](deploy-to-the-cloud.html))
-- Hosting on a cloud server with at least 2 CPU cores, and the cloud's own database backups
+- Hosting on a cloud server with at least 2 CPU cores, with encrypted nightly backups kept 30 days
 - `SECRET_KEY` kept in the cloud's secrets setting, apart from the database
-- The scheduler set up to run the jobs script every 15 minutes
+- The scheduler set up to run the jobs script every 15 minutes, and an uptime monitor on `/api/health`
+- The food bank's contact details on the "What we keep about you" page
 - Agreement from the Campus Food Bank on the open questions in [CONSTRAINTS.md](CONSTRAINTS.md#to-ask-the-campus-food-bank)
 
 **Not planned for this version:** reminders by email or text, families, picking up for someone else, other campuses, and other languages.
