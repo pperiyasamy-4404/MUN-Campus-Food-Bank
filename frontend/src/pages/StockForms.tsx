@@ -103,7 +103,7 @@ export function AddFood({ tools, categories }: { tools: StockTools; categories: 
       </div>
       <p className="muted small-print">
         {isExtra
-          ? 'Not booked online: students ask for it at the counter, one of each, like bread or eggs.'
+          ? 'Booked on top of the item limit, one of each, like bread or eggs.'
           : 'Students choose it when they book.'}
       </p>
       <div className={fields.category_id ? 'field field-wrong' : 'field'}>

@@ -1,7 +1,7 @@
 // The food list kept when the 10 minutes run out (review S-1, 14 Nov).
 import { describe, expect, it } from 'vitest'
 import type { Food, Limits, Variety } from '../api.ts'
-import { fitDraft, goneSaying } from './bookingDraft.ts'
+import { fitDraft, goneSaying, listWords } from './bookingDraft.ts'
 
 const variety = (id: number, name: string, stock: number | null = 5): Variety => ({
   id,
@@ -86,6 +86,43 @@ describe('fitDraft', () => {
 
     expect(fitDraft({ chosen: { 1: 1 }, substitutes: [1, 2, 2] }, now, LIMITS).draft.substitutes).toEqual([2])
   })
+
+  // Extras are booked since 15 Nov: one of each extra item, on top of the item limit.
+  it('keeps extras on top of a full list, one of each, and never as a backup', () => {
+    const now: Food = {
+      ...food([variety(1, 'White rice')], []),
+      extras: [
+        {
+          name: 'Bakery',
+          items: [{ id: 3, name: 'Bread', photo_url: null, varieties: [variety(5, 'White bread'), variety(6, 'Brown bread')] }],
+        },
+      ],
+    }
+    const full = { ...LIMITS, item_limit: 1 }
+
+    // Rice fills the list, and the bread still stays: extras don't count.
+    expect(fitDraft({ chosen: { 1: 1, 5: 1 }, substitutes: [6] }, now, full)).toEqual({
+      draft: { chosen: { 1: 1, 5: 1 }, substitutes: [] },
+      dropped: [],
+    })
+    // Two breads: the second one goes.
+    expect(fitDraft({ chosen: { 5: 1, 6: 1 }, substitutes: [] }, now, full)).toEqual({
+      draft: { chosen: { 5: 1 }, substitutes: [] },
+      dropped: ['Brown bread'],
+    })
+  })
+
+  it('drops an extra that ran out, and says so', () => {
+    const now: Food = {
+      ...food([], []),
+      extras: [{ name: 'Dairy', items: [{ id: 3, name: 'Eggs', photo_url: null, varieties: [variety(5, 'Dozen eggs', 0)] }] }],
+    }
+
+    expect(fitDraft({ chosen: { 5: 1 }, substitutes: [] }, now, LIMITS)).toEqual({
+      draft: { chosen: {}, substitutes: [] },
+      dropped: ['Dozen eggs'],
+    })
+  })
 })
 
 describe('goneSaying', () => {
@@ -94,5 +131,14 @@ describe('goneSaying', () => {
     expect(goneSaying(['Oats'])).toBe('Oats is gone.')
     expect(goneSaying(['Oats', 'Rice'])).toBe('Oats and Rice are gone.')
     expect(goneSaying(['Oats', 'Rice', 'Tea'])).toBe('Oats, Rice and Tea are gone.')
+  })
+})
+
+describe('listWords', () => {
+  it('counts the food and the extras apart', () => {
+    expect(listWords(0, 0)).toBe('0 things')
+    expect(listWords(1, 0)).toBe('1 thing')
+    expect(listWords(0, 1)).toBe('1 extra')
+    expect(listWords(5, 2)).toBe('5 things + 2 extras')
   })
 })

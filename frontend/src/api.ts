@@ -24,8 +24,8 @@ export type PickupDay = {
 export type Variety = {
   id: number
   name: string
-  // null for extras, which only show as "may be available", and for food nobody
-  // counts: "In stock" or "Few left" (decided 12 Nov). 0 is out of stock.
+  // null for food nobody counts: "In stock" or "Few left" (decided 12 Nov). 0 is
+  // out of stock. Extras send their number too, since they're booked (15 Nov).
   stock: number | null
   few_left: boolean
   tags: string[]
@@ -237,7 +237,7 @@ export type BookingDetails = {
   booked_at: string
   cancel_until: string
   can_cancel: boolean
-  items: { variety: string; item: string; quantity: number }[]
+  items: { variety: string; item: string; quantity: number; is_extra: boolean }[]
   substitutes: { rank: number; variety: string; item: string }[]
 }
 
@@ -298,6 +298,7 @@ export type BagFood = {
   quantity: number
   missing: number // saved when the bag is packed, 0 before
   ran_out_at: string | null // a volunteer found none on the shelf, maybe for another bag
+  is_extra: boolean // a booked extra (since 15 Nov): no backup fills it if none is left
 }
 
 export type BagSubstitute = {

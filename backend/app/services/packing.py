@@ -18,7 +18,7 @@ from the lowest id up. Packing never needs the slot.
 
 from collections import Counter, defaultdict
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from sqlalchemy import func, select
@@ -39,7 +39,7 @@ from app.models import (
 from app.services import locks
 from app.problems import NotFound, Problem
 from app.services.pickup_days import say_clock, say_day
-from app.services.refill import BookedFood, Refill, SubstituteFood, refill, sticky_note
+from app.services.refill import BookedFood, Refill, SubstituteFood, gone_extras_note, refill, sticky_note
 from app.services.settings import food_bank_settings
 
 
@@ -127,19 +127,22 @@ class Plan:
     # (variety id, how many), checked, in the order the volunteer marked them.
     missing: list[tuple[int, int]]
     refill: Refill
+    # Booked extras that weren't on the shelf: no backup fills them (decided 15 Nov).
+    missing_extras: list[tuple[int, int]] = field(default_factory=list)
 
     def names(self) -> dict[int, str]:
         return {line.variety.id: line.variety.name for line in [*self.food, *self.substitutes]}
 
     def sticky_note(self) -> list[str]:
-        return sticky_note(self.refill.swaps, self.names())
+        return sticky_note(self.refill.swaps, self.names()) + gone_extras_note(self.missing_extras, self.names())
 
     def booked(self) -> int:
         return sum(line.row.quantity for line in self.food)
 
     def in_bag(self) -> int:
-        """Booked, minus the gaps nothing could fill."""
-        return self.booked() - sum(1 for _, used in self.refill.swaps if used is None)
+        """Booked, minus the gaps nothing could fill, and the extras that weren't there."""
+        unfilled = sum(1 for _, used in self.refill.swaps if used is None)
+        return self.booked() - unfilled - sum(how_many for _, how_many in self.missing_extras)
 
 
 def find_bag(db: Session, booking_id: int) -> Booking:
@@ -246,9 +249,11 @@ def _plan(
     settings: Settings,
 ) -> Plan:
     checked = _check_findings(food, substitutes, missing, not_on_shelf)
+    # Only missing food is replaced from the backups. A missing extra just isn't in the bag.
+    extras = {line.variety.id for line in food if line.item.is_extra}
     result = refill(
-        booked=[BookedFood(line.variety.id, line.item.id, line.row.quantity) for line in food],
-        missing=checked,
+        booked=[BookedFood(line.variety.id, line.item.id, line.row.quantity) for line in food if not line.item.is_extra],
+        missing=[(variety_id, how_many) for variety_id, how_many in checked if variety_id not in extras],
         substitutes=[
             SubstituteFood(
                 rank=line.row.rank,
@@ -261,7 +266,13 @@ def _plan(
         not_on_shelf=set(not_on_shelf),
         max_per_item=settings.max_per_item,
     )
-    return Plan(food=food, substitutes=substitutes, missing=checked, refill=result)
+    return Plan(
+        food=food,
+        substitutes=substitutes,
+        missing=checked,
+        refill=result,
+        missing_extras=[(variety_id, how_many) for variety_id, how_many in checked if variety_id in extras],
+    )
 
 
 def _check_findings(
@@ -464,10 +475,15 @@ def bag_contents(food: list[BagFood], substitutes: list[BagSubstitute]) -> list[
 
 
 def gaps(food: list[BagFood], substitutes: list[BagSubstitute]) -> list[int]:
-    """The booked food nothing replaced, one entry per missing thing (U6)."""
+    """The booked food nothing replaced, one entry per missing thing (U6).
+
+    Not extras: one that ran out isn't a gap to fill with food from the shelf (decided 15 Nov).
+    """
     filled = Counter(line.row.replaces_variety_id for line in substitutes if line.row.replaces_variety_id)
     unfilled: list[int] = []
     for line in food:
+        if line.item.is_extra:
+            continue
         unfilled += [line.variety.id] * (line.row.missing - filled[line.variety.id])
     return unfilled
 
@@ -479,9 +495,11 @@ def saved_note(food: list[BagFood], substitutes: list[BagSubstitute]) -> list[st
     ]
     filled = Counter(gap for gap, _ in swaps)
     for line in food:
-        swaps += [(line.variety.id, None)] * (line.row.missing - filled[line.variety.id])
+        if not line.item.is_extra:
+            swaps += [(line.variety.id, None)] * (line.row.missing - filled[line.variety.id])
     names = {line.variety.id: line.variety.name for line in [*food, *substitutes]}
-    return sticky_note(swaps, names)
+    gone = [(line.variety.id, line.row.missing) for line in food if line.item.is_extra and line.row.missing]
+    return sticky_note(swaps, names) + gone_extras_note(gone, names)
 
 
 # ---------- the packing queue ----------

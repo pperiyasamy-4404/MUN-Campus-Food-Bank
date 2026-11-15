@@ -139,6 +139,8 @@ class BagFood(BaseModel):
     missing: int
     # When a volunteer found none on the shelf, maybe while packing another bag (U7).
     ran_out_at: datetime | None
+    # A booked extra (since 15 Nov): if none is left, the bag goes without it.
+    is_extra: bool = False
 
 
 class BagSubstitute(BaseModel):
@@ -195,6 +197,7 @@ def bag_out(booking: Booking, db: DB, now: datetime) -> Bag:
                 quantity=line.row.quantity,
                 missing=line.row.missing,
                 ran_out_at=to_newfoundland(line.variety.ran_out_at),
+                is_extra=line.item.is_extra,
             )
             for line in food
         ],

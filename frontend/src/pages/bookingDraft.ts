@@ -8,7 +8,7 @@ import type { Food, Limits } from '../api.ts'
 // comes back with the next time they hold, minus anything that's gone since.
 // Only variety numbers are kept: nothing about who the student is.
 
-/** How many of each variety (by id), and the backups (variety ids, best first). */
+/** How many of each variety (by id), extras too, and the backups (variety ids, best first). */
 export type Draft = { chosen: Record<number, number>; substitutes: number[] }
 
 export const EMPTY_DRAFT: Draft = { chosen: {}, substitutes: [] }
@@ -57,11 +57,18 @@ export function forgetDraft() {
  * The limits are checked again too, lowest variety number first.
  */
 export function fitDraft(draft: Draft, food: Food, limits: Limits): { draft: Draft; dropped: string[] } {
-  const varieties = new Map<number, { name: string; stock: number | null; itemKey: string }>()
-  for (const category of food.bookable) {
-    for (const item of category.items) {
-      for (const variety of item.varieties) {
-        varieties.set(variety.id, { name: variety.name, stock: variety.stock, itemKey: `${category.name}/${item.name}` })
+  type Kept = { name: string; stock: number | null; itemKey: string; isExtra: boolean }
+  const varieties = new Map<number, Kept>()
+  for (const [categories, isExtra] of [
+    [food.bookable, false],
+    [food.extras, true],
+  ] as const) {
+    for (const category of categories) {
+      for (const item of category.items) {
+        for (const variety of item.varieties) {
+          const itemKey = `${category.name}/${item.name}`
+          varieties.set(variety.id, { name: variety.name, stock: variety.stock, itemKey, isExtra })
+        }
       }
     }
   }
@@ -74,6 +81,16 @@ export function fitDraft(draft: Draft, food: Food, limits: Limits): { draft: Dra
     const id = Number(key)
     const variety = varieties.get(id)
     if (variety === undefined || !Number.isInteger(wanted) || wanted < 1) continue // not on the list any more
+    // Extras (booked since 15 Nov): one of each extra item, on top of the item limit (E1, E3).
+    if (variety.isExtra) {
+      if (variety.stock === 0 || ofItem[variety.itemKey]) {
+        dropped.push(variety.name)
+        continue
+      }
+      chosen[id] = 1
+      ofItem[variety.itemKey] = 1
+      continue
+    }
     // null: nobody counts it, so it's in stock (decided 12 Nov).
     let quantity = variety.stock === null ? wanted : Math.min(wanted, variety.stock)
     quantity = Math.min(quantity, limits.max_per_item - (ofItem[variety.itemKey] ?? 0), limits.item_limit - total)
@@ -87,7 +104,8 @@ export function fitDraft(draft: Draft, food: Food, limits: Limits): { draft: Dra
   const substitutes: number[] = []
   for (const id of draft.substitutes) {
     const variety = varieties.get(id)
-    if (variety === undefined || id in chosen || substitutes.includes(id)) continue
+    // An extra can't be a backup (U2).
+    if (variety === undefined || variety.isExtra || id in chosen || substitutes.includes(id)) continue
     if (variety.stock === 0 || substitutes.length >= limits.substitute_limit) {
       dropped.push(variety.name)
       continue
@@ -102,4 +120,12 @@ export function goneSaying(names: string[]): string {
   if (names.length === 0) return ''
   if (names.length === 1) return `${names[0]} is gone.`
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are gone.`
+}
+
+/** "5 things", "1 extra", "5 things + 2 extras": what's on the list, for the Book bar. */
+export function listWords(things: number, extras: number): string {
+  const parts = []
+  if (things > 0 || extras === 0) parts.push(`${things} ${things === 1 ? 'thing' : 'things'}`)
+  if (extras > 0) parts.push(`${extras} ${extras === 1 ? 'extra' : 'extras'}`)
+  return parts.join(' + ')
 }

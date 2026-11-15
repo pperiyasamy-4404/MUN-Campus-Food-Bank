@@ -37,6 +37,7 @@ export function BagAsItIs({
               <span className="pack-name">
                 <strong>{line.variety}</strong>
                 <span className="muted">{line.item}</span>
+                {line.is_extra && <span className="tag">Extra</span>}
                 {line.quantity > 1 && <span>× {line.quantity}</span>}
                 {line.missing > 0 && (
                   <span className="pack-state">

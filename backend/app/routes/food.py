@@ -16,8 +16,8 @@ router = APIRouter(prefix="/api")
 class VarietyOut(BaseModel):
     id: int
     name: str
-    # None for extras: they only show as "may be available" (E2).
-    # None for food nobody counts, too: "In stock", or "Few left" (decided 12 Nov).
+    # None for food nobody counts: "In stock", or "Few left" (decided 12 Nov).
+    # Extras send their number too, since they're booked (15 Nov).
     stock: int | None
     few_left: bool
     tags: list[str]
@@ -39,7 +39,7 @@ class CategoryOut(BaseModel):
 class FoodOut(BaseModel):
     # Booked online, up to the item limit (I3).
     bookable: list[CategoryOut]
-    # Asked for at pickup, not booked online (E1).
+    # Booked too since 15 Nov: one of each, on top of the item limit (E1, E3).
     extras: list[CategoryOut]
 
 
@@ -93,7 +93,7 @@ def food_on_the_shelf(db: DB) -> FoodOut:
         variety = VarietyOut(
             id=row.id,
             name=row.name,
-            stock=None if row.is_extra else row.stock,
+            stock=row.stock,
             few_left=row.few_left,
             tags=tags_by_variety[row.id],
         )

@@ -35,14 +35,14 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 **Students** (on their phone)
 - Get an account at the counter. A volunteer checks their MUN card and gives them a one-time setup code. The student then chooses their own password on their phone.
 - Pick a 10-minute pickup time. The time is held for 10 minutes while they choose their food, with a countdown.
-- Choose up to 13 things from food cards with photos and dietary tags (vegetarian, halal, gluten-free, contains nuts), plus up to 5 substitutes in order, in case something runs out.
+- Choose up to 13 things from food cards with photos and dietary tags (vegetarian, halal, gluten-free, contains nuts), plus up to 5 substitutes in order, in case something runs out. Extras like bread and eggs are booked too, one of each, on top of the 13.
 - Get a three-character booking code, like `K3P`, to say at the counter, and add the time to their own calendar. They can cancel until booking closes.
 - If their 10 minutes run out, their food list is kept, and they can keep the same time if it's still free.
 
 **Volunteers**
 - **Packing queue:** bags for today, earliest first. It shows "Sam is packing" so two people don't pack the same bag.
 - **Pack a bag:** tick each item as Picked or Out of stock. Substitutes are filled in automatically in the student's order. Any swap goes on a sticky note, like "Sunflower oil → rice". Marking a food out of stock flags every other bag that booked it.
-- **Counter:** find the bag by its code, or by MUN card number if the student has no code. Type the number from the card to check it matches, and hand it over. Extras like bread and eggs are handed out but not recorded there (see E4). Walk-ins have a page of their own, and a first-time walk-in can get a setup code straight away.
+- **Counter:** find the bag by its code, or by MUN card number if the student has no code. Type the number from the card to check it matches, and hand it over. Booked extras are in the bag; any others asked for there are handed out but not recorded (see E4). Walk-ins have a page of their own, and a first-time walk-in can get a setup code straight away.
 - **Stock:** most food is just "In stock" or "Few left". Food worth sharing out exactly, like 6 jars from one donation, gets a number. Any volunteer can add food, photos, categories and tags.
 - **Fix a pickup:** after the day is over, change a no-show to picked up or back. Every fix is logged with who made it.
 

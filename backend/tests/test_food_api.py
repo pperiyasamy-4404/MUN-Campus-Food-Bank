@@ -81,12 +81,12 @@ def test_bookable_food_shows_its_stock_even_at_zero(client, shelf):
     ]
 
 
-def test_extras_are_listed_apart_with_no_count(client, shelf):
-    """Extras only show as "may be available" (E1, E2), so the server doesn't send a count."""
+def test_extras_are_listed_apart_with_their_count(client, shelf):
+    """Extras are booked too since 15 Nov (E1), so the count is sent like food's."""
     [bakery] = food(client)["extras"]
     [bread] = bakery["items"]
     assert (bakery["name"], bread["name"]) == ("Bakery", "Bread")
-    assert without_ids(bread["varieties"]) == [{"name": "White bread", "stock": None, "few_left": False, "tags": ["Vegetarian"]}]
+    assert without_ids(bread["varieties"]) == [{"name": "White bread", "stock": 10, "few_left": False, "tags": ["Vegetarian"]}]
 
 
 def test_an_empty_shelf(client):

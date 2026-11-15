@@ -79,7 +79,7 @@ def test_from_choosing_a_time_to_booked(client, db, setup):
     assert booking["starts_at"] == "2026-11-09T15:30:00-03:30"
     # The end of the time, for the "Add to calendar" file (review S-5c): 10-minute times in the tests.
     assert booking["ends_at"] == "2026-11-09T15:40:00-03:30"
-    assert booking["items"] == [{"variety": "White rice", "item": "Rice", "quantity": 1}]
+    assert booking["items"] == [{"variety": "White rice", "item": "Rice", "quantity": 1, "is_extra": False}]
     assert booking["substitutes"] == [{"rank": 1, "variety": "Spaghetti", "item": "Pasta"}]
     assert (booking["can_cancel"], booking["cancel_until"]) == (True, "2026-11-09T12:00:00-03:30")
     assert mine(client)["booking"]["code"] == booking["code"]

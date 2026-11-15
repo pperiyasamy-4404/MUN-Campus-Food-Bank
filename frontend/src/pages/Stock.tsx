@@ -125,7 +125,7 @@ function Section({
   return (
     <section>
       <h2>{title}</h2>
-      {isExtra && <p className="muted">Not booked online. Students see them as "may be available" when there are some left.</p>}
+      {isExtra && <p className="muted">Booked online too, one of each, on top of the item limit. With none left, students don't see them.</p>}
       {categories.length === 0 && <p className="muted">{onlyToCount ? 'Nothing here needs checking.' : 'Nothing yet.'}</p>}
       {categories.map((category) => (
         <article className="card" key={category.id}>
@@ -168,7 +168,6 @@ function ItemBlock({
           <VarietyRow
             key={variety.id}
             variety={variety}
-            isExtra={item.is_extra}
             tools={tools}
             stale={needsCounting(variety, page.last_pickup_ended_at)}
           />
@@ -212,12 +211,10 @@ function levelOf(variety: StockVariety): Level | null {
 
 function VarietyRow({
   variety,
-  isExtra,
   tools,
   stale,
 }: {
   variety: StockVariety
-  isExtra: boolean
   tools: StockTools
   stale: boolean
 }) {
@@ -310,8 +307,8 @@ function VarietyRow({
             <strong className="stock-out">Out of stock</strong>
           ) : (
             <>
-              {/* Extras aren't booked online (E1): their number is just what's left. */}
-              <strong>{variety.stock}</strong> {isExtra ? 'left' : 'can be booked'}
+              {/* Extras are booked too since 15 Nov (E1), so both say what can still be booked. */}
+              <strong>{variety.stock}</strong> can be booked
             </>
           )}
           {variety.booked_not_packed > 0 && ` · ${variety.booked_not_packed} booked, not packed yet`}

@@ -322,14 +322,26 @@ def _check_food(db: Session, items: list[Choice], substitutes: list[int], settin
         variety, item = found[variety_id]
         if not variety.active:
             raise Problem(f"{variety.name} isn't on the list any more. Choose something else.")
-        if item.is_extra:
-            raise Problem(f"{item.name} is an extra: ask for it at pickup instead.")  # E1, U2
+        # U2: a backup stands in for missing food, and extras have no backups.
+        if item.is_extra and variety_id in substitutes:
+            raise Problem(f"{item.name} is an extra, so it can't be a backup.")
 
-    total = sum(choice.quantity for choice in items)
+    # Extras are booked too since 15 Nov (E1): one variety of each extra item, one of it
+    # (E3), on top of the item limit. Students can still ask for others at the counter.
+    extra_items: set[int] = set()
+    for choice in items:
+        item = found[choice.variety_id][1]
+        if item.is_extra:
+            if choice.quantity != 1 or item.id in extra_items:
+                raise Problem(f"One {item.name} only: extras are one of each.")
+            extra_items.add(item.id)
+    food_choices = [choice for choice in items if not found[choice.variety_id][1].is_extra]
+
+    total = sum(choice.quantity for choice in food_choices)
     if total > settings.item_limit:
         raise Problem(f"You can choose up to {settings.item_limit} things. Your list has {total}.")
     per_item: Counter[int] = Counter()
-    for choice in items:
+    for choice in food_choices:
         per_item[found[choice.variety_id][1].id] += choice.quantity
     for item_id, count in per_item.items():
         if count > settings.max_per_item:

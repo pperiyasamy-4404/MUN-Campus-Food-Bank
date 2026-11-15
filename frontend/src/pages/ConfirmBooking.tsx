@@ -3,7 +3,7 @@ import { Icon } from '../ui/Icon.tsx'
 import { onlyIfSaying } from './backupTools.ts'
 import type { Line } from './chooseFoodLine.ts'
 
-// Split out of ChooseFood.tsx (review M3, 15 Nov). Unchanged.
+// Split out of ChooseFood.tsx (review M3, 15 Nov). The extras list since 15 Nov.
 
 /**
  * "Ready to book?" (13 Nov night): the time, the food and the substitutes, once
@@ -14,6 +14,7 @@ export function ConfirmBooking({
   when,
   timeLeft,
   food,
+  extras,
   substitutes,
   replaces,
   sending,
@@ -24,6 +25,8 @@ export function ConfirmBooking({
   when: string
   timeLeft: string
   food: (Line & { quantity: number })[]
+  // Booked extras, one of each, on top of the food (15 Nov).
+  extras: Line[]
   substitutes: Line[]
   replaces: (line: Line) => string[]
   sending: boolean
@@ -63,18 +66,36 @@ export function ConfirmBooking({
           </span>
         </p>
 
-        <h3>Your food</h3>
-        <ul className="confirm-list">
-          {food.map((line) => (
-            <li key={line.variety.id}>
-              <span>
-                {line.variety.name}
-                {line.quantity > 1 && ` × ${line.quantity}`}
-              </span>
-              <span className="muted">{line.item}</span>
-            </li>
-          ))}
-        </ul>
+        {food.length > 0 && (
+          <>
+            <h3>Your food</h3>
+            <ul className="confirm-list">
+              {food.map((line) => (
+                <li key={line.variety.id}>
+                  <span>
+                    {line.variety.name}
+                    {line.quantity > 1 && ` × ${line.quantity}`}
+                  </span>
+                  <span className="muted">{line.item}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {extras.length > 0 && (
+          <>
+            <h3>Extras: if one runs out, your bag goes without it</h3>
+            <ul className="confirm-list">
+              {extras.map((line) => (
+                <li key={line.variety.id}>
+                  <span>{line.variety.name}</span>
+                  <span className="muted">{line.item}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
 
         {substitutes.length > 0 ? (
           <>

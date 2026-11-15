@@ -238,6 +238,8 @@ def food(db_with_sample_week) -> dict[str, Variety]:
         "black beans": variety("Beans", "Black beans"),
         "rice": variety("Rice", "White rice"),
         "lentils": variety("Lentils", "Red lentils"),
+        # An extra, booked like food since 15 Nov.
+        "eggs": add(db, Variety(item_id=add(db, Item(name="Eggs", category_id=pantry.id, is_extra=True)).id, name="Dozen eggs", stock=5)),
     }
 
 
@@ -877,3 +879,33 @@ def test_two_volunteers_open_the_same_bag_at_the_same_moment(engine, world):
         with engine.begin() as tidy:
             tidy.execute(update(Booking).where(Booking.id == bag).values(packing_started_at=None, packing_by_staff_id=None))
             tidy.execute(delete(Staff).where(Staff.id == jo_id))
+
+
+
+# ---------- a booked extra that has run out (decided 15 Nov) ----------
+
+
+def test_a_missing_extra_uses_no_backup_and_the_note_says_none_left(db, monday, food, sam):
+    """Extras have no backups: the bag goes without the eggs, and the sticky note says
+    so. At the counter it isn't a gap to fill with food from the shelf."""
+    bag = book_a_bag(db, monday, food, "quick oats", "eggs", substitutes=("rice",))
+
+    plan = packing.plan(db, bag.id, missing(food, "eggs"), [], PACKING)
+
+    assert plan.refill.used == []
+    assert plan.sticky_note() == ["Dozen eggs → none left"]
+    assert (plan.booked(), plan.in_bag()) == (2, 1)
+
+    packing.pack(db, bag.id, missing(food, "eggs"), [], [], sam, PACKING)
+    lines, substitutes = packing.food_in(db, bag), packing.substitutes_of(db, bag)
+    assert packing.gaps(lines, substitutes) == []
+    assert packing.saved_note(lines, substitutes) == ["Dozen eggs → none left"]
+
+
+def test_missing_food_still_uses_a_backup_when_an_extra_is_missing_too(db, monday, food, sam):
+    bag = book_a_bag(db, monday, food, "quick oats", "eggs", substitutes=("rice",))
+
+    plan = packing.plan(db, bag.id, missing(food, "quick oats", "eggs"), [], PACKING)
+
+    assert plan.refill.used == [food["rice"].id]
+    assert plan.sticky_note() == ["Quick oats → White rice", "Dozen eggs → none left"]

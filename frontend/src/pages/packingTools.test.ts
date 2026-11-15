@@ -15,7 +15,7 @@ import {
 } from './packingTools.ts'
 
 function food(varietyId: number, variety: string, ranOutAt: string | null = null): BagFood {
-  return { variety_id: varietyId, variety, item: variety, quantity: 1, missing: 0, ran_out_at: ranOutAt }
+  return { variety_id: varietyId, variety, item: variety, quantity: 1, missing: 0, ran_out_at: ranOutAt, is_extra: false }
 }
 
 function bag(...lines: BagFood[]): Bag {

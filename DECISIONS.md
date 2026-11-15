@@ -1004,3 +1004,15 @@ Checked: 645 server tests, 48 page tests, 5 browser tests, and a browser check o
 **Packing hours, in words: 12 pm to 8 pm.** The app already let volunteers pack from when booking closes until the no-show time (K1), but the Packing page said "Packing starts at 12:00 p.m., and pickup at 3:30 p.m." and K1 said "between 12 pm and 3 pm", which read as if packing stopped at 3:30. Now the page says "Packing is open from 12:00 p.m., when booking closes, until 8:00 p.m., the no-show time", and so do K1, how-it-works and project-so-far. No rule changed.
 
 **Chips are an extra.** A new Snacks category with Chips (Potato chips, Vegetarian) in the sample extras, and in the working database through app.add_sample_food. Not tagged Gluten-free: chips are often made alongside wheat, and that tag goes only on food that really is.
+
+## 2026-11-15 (evening): students book extras
+
+**Extras are booked online with the food, one of each, on top of the 13.** Before, extras like bread and eggs were only shown as "may be available" and asked for at the counter. Now the booking page has an Extras section of cards with Add buttons, like the food: one variety of each extra item (a second bread says "One Bread only"), always 1, and they don't count toward the item limit. The Book button says "Book 5 things + 2 extras". The server checks the same (`booking._check_food`), and booked extras come off the count like food. Why on top of the limit: E1 already said extras don't count toward it, and that doesn't change. Why one of each: E3, so there's enough to go round.
+
+**An extra is never a backup, and nothing replaces a missing extra.** Extras run out often, so a backup list for them would be long and mostly unused. If a booked extra isn't on the shelf when the bag is packed, the bag goes without it: the packing page says "Out of stock: the bag goes without it", the sticky note says "Dozen eggs → none left", and at the counter it isn't a gap to fill with food from the shelf. Missing food still uses the backups as before (`packing._plan` leaves extras out of the refill).
+
+**The count is shown for extras too.** The server used to send no number for extras (rule E2, "may be available"). Students now book them, so they see "5 left" like food, and the Stock page says "can be booked" for both.
+
+**A booked extra counts as the one of each at the counter.** A bag with bread booked can't be given a second bread at hand-over. The page has no extras there (C7), but the server is what decides.
+
+**Small things.** The "Ready to book?" check lists the extras under their own heading, and so does the booking page ("Extras, while they last"). A booking of extras only is allowed, as the server always allowed any non-empty list. The kept food list (S-1) keeps extras too. Packing and the bag pages mark them "Extra". The demo's bag still to pack (student 202300003) has a dozen eggs booked. Tests: a booked extra in a full list and two breads refused (server), a missing extra uses no backup, the counter refuses a second bread, the kept list keeps one extra of each (page), and the browser test books an extra.

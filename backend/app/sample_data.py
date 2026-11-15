@@ -100,7 +100,7 @@ SAMPLE_FOOD = {
     },
 }
 
-# Extras aren't booked online, so their counts only guide "may be available" (E1, E2).
+# Extras are booked too since 15 Nov, one of each, on top of the item limit (E1, E3).
 SAMPLE_EXTRAS = {
     "Bakery": {"Bread": [("White bread", None, ["Vegetarian"]), ("Whole wheat bread", 8, ["Vegetarian"])]},
     "Dairy and eggs": {"Eggs": [("Dozen eggs", 6, ["Vegetarian", "Gluten-free"])]},

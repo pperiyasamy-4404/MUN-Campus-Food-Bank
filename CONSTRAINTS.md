@@ -56,10 +56,10 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 
 ### Extras
 
-- **E1** Extras, such as eggs, bread and chips, don't count toward the item limit and aren't booked online.
-- **E2** The app shows today's extras as "may be available". Students ask for them at pickup.
+- **E1** Extras, such as eggs, bread and chips, don't count toward the item limit. Since 15 November students book them online with their food, on top of the limit. An extra can't be a backup, and none fills an extra's place: if a booked extra has run out when the bag is packed, the bag goes without it, and the sticky note says so ("Dozen eggs → none left").
+- **E2** The app shows today's extras with how many are left, like food. Extras with none left aren't shown.
 - **E3** A student gets at most one variety of each extra item. For example, one bread, even if there are several kinds.
-- **E4** Extras handed out with a booked bag aren't recorded: the counter has no extras section since 13 November (decided then, to keep the counter quick). So the weekly totals don't count them, and one of each (E3) is the volunteer's job there. Extras given to a walk-in are recorded, one of each, on the Walk-in page. (Review C7, 15 November: the words now match the app. If the food bank wants extras in its totals, one tap per extra can come back.)
+- **E4** Booked extras go in the bag and count in the weekly totals, like food (since 15 November). Extras handed out at the counter with a booked bag aren't recorded: the counter has no extras section since 13 November (decided then, to keep the counter quick). So the weekly totals don't count them, and one of each (E3) is the volunteer's job there. Extras given to a walk-in are recorded, one of each, on the Walk-in page. (Review C7, 15 November: the words now match the app.) A booked extra counts as the one of each at the counter too.
 
 ### Substitutes
 

@@ -53,7 +53,7 @@ def slots_of(db, day: PickupDay) -> list[Slot]:
 
 @pytest.fixture
 def food(db_with_sample_week):
-    """Oats in two kinds, chicken, rice, and bread (an extra)."""
+    """Oats in two kinds, chicken, rice, and bread in two kinds (an extra)."""
     db = db_with_sample_week
     breakfast = add(db, Category(name="Breakfast"))
     oats = add(db, Item(name="Oats", category_id=breakfast.id))
@@ -66,6 +66,7 @@ def food(db_with_sample_week):
         "chicken": add(db, Variety(item_id=chicken.id, name="Chunk chicken", stock=2)),
         "rice": add(db, Variety(item_id=rice.id, name="White rice", stock=5)),
         "bread": add(db, Variety(item_id=bread.id, name="White bread", stock=5)),
+        "brown bread": add(db, Variety(item_id=bread.id, name="Whole wheat bread", stock=5)),
     }
 
 
@@ -280,14 +281,14 @@ def test_pressing_book_twice_makes_one_booking(db, monday, food):
         ([], [], "Choose at least one thing."),
         (["rice", "rice"], [], "Each kind of food can be listed once."),
         (["quick oats", "steel-cut oats"], [], "You can choose 1 Oats at most, counting all its kinds together."),
-        (["bread"], [], "Bread is an extra: ask for it at pickup instead."),
+        (["rice", "bread", "brown bread"], [], "One Bread only: extras are one of each."),
         (["rice"], ["rice"], "A substitute can't be something already on your list."),
         (["rice"], ["chicken", "chicken"], "Each substitute can be listed once."),
-        (["rice"], ["bread"], "Bread is an extra: ask for it at pickup instead."),
+        (["rice"], ["bread"], "Bread is an extra, so it can't be a backup."),
     ],
 )
 def test_the_food_rules(db, monday, food, items, substitutes, message):
-    """I3, E1, U2: checked by the code, because they need the settings or other tables."""
+    """I3, E3, U2: checked by the code, because they need the settings or other tables."""
     student = make_student(db)
     rules.hold_slot(db, student, slots_of(db, monday)[0].id, OPEN)
 
@@ -752,3 +753,28 @@ def test_a_book_waiting_as_its_hold_ends_still_books_and_nobody_else_gets_the_ti
     assert results["ben"].message == "Someone else just took that time. Choose another one."
     with engine.connect() as check:
         assert check.execute(select(Slot.booked_count).where(Slot.id == slot)).scalar_one() == 1
+
+
+
+# ---------- extras, booked too (E1, E3, decided 15 Nov) ----------
+
+
+def test_extras_are_booked_on_top_of_the_list(db, monday, food):
+    """Bread and eggs are booked like food since 15 Nov (they were only asked for at the
+    counter). They don't count toward the item limit, and come off the count like food."""
+    db.get(Settings, 1).item_limit = 1
+
+    bag = booked(db, make_student(db), monday, food, "rice", "bread")
+
+    lines = db.scalars(select(BookingItem.variety_id).where(BookingItem.booking_id == bag.id)).all()
+    assert set(lines) == {food["rice"].id, food["bread"].id}
+    assert (food["rice"].stock, food["bread"].stock) == (4, 4)
+
+
+def test_an_extra_is_one_of_each(db, monday, food):
+    student = make_student(db)
+    rules.hold_slot(db, student, slots_of(db, monday)[0].id, OPEN)
+
+    refusal = refused(db, Problem, lambda: rules.book(db, student, [Choice(food["rice"].id), Choice(food["bread"].id, 2)], [], OPEN))
+
+    assert refusal.message == "One Bread only: extras are one of each."

@@ -93,6 +93,14 @@ def refill(
     return Refill(outcomes=outcomes, swaps=swaps)
 
 
+def gone_extras_note(missing_extras: list[tuple[int, int]], names: dict[int, str]) -> list[str]:
+    """Booked extras that weren't on the shelf, for the sticky note, like ["Dozen eggs → none left"].
+
+    Extras have no backups (decided 15 Nov): the bag goes without them.
+    """
+    return [f"{names[variety_id]} → none left" for variety_id, how_many in missing_extras for _ in range(how_many)]
+
+
 def sticky_note(swaps: list[tuple[int, int | None]], names: dict[int, str]) -> list[str]:
     """What to write on the sticky note on the bag (U8), like ["Sunflower oil → White rice"]."""
     return [

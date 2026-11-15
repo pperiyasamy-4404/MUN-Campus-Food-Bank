@@ -2,7 +2,7 @@ import type { BagFood, BagSubstitute, PackingPlan } from '../api.ts'
 import { showClock } from '../time.ts'
 import { outcomeWords } from './packingTools.ts'
 
-// Split out of PackBag.tsx (review M3, 15 Nov). Unchanged.
+// Split out of PackBag.tsx (review M3, 15 Nov). Booked extras labelled since 15 Nov.
 
 /**
  * Ticks a line as in the bag. It's a toggle, so a screen reader says "pressed"
@@ -49,11 +49,18 @@ export function FoodRow({
       <span className="pack-name">
         <strong>{line.variety}</strong>
         <span className="muted">{line.item}</span>
+        {line.is_extra && <span className="tag">Extra</span>}
         {line.quantity > 1 && <span>× {line.quantity}</span>}
         {picked && !allOut && <span className="pack-state pack-state-use">In the bag</span>}
         {missing > 0 && (
           <span className="pack-state">
-            {toLook ? 'Marked out of stock earlier' : allOut ? 'Out of stock' : `${missing} out of stock`}
+            {toLook
+              ? 'Marked out of stock earlier'
+              : allOut
+                ? line.is_extra
+                  ? 'Out of stock: the bag goes without it'
+                  : 'Out of stock'
+                : `${missing} out of stock`}
           </span>
         )}
       </span>

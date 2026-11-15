@@ -87,8 +87,8 @@ describe('the packing progress bar', () => {
     id: 1, code: 'K3P', pickup_date: '2026-11-16', starts_at: '2026-11-16T15:30:00-03:30', status: 'booked',
     packed_at: null, packed_by: null, can_pack: true, why_not: null, can_unpack: false, substitutes: [], sticky_note: [],
     food: [
-      { variety_id: 1, variety: 'Quick oats', item: 'Oats', quantity: 1, missing: 0, ran_out_at: null },
-      { variety_id: 2, variety: 'Sunflower oil', item: 'Cooking oil', quantity: 1, missing: 0, ran_out_at: null },
+      { variety_id: 1, variety: 'Quick oats', item: 'Oats', quantity: 1, missing: 0, ran_out_at: null, is_extra: false },
+      { variety_id: 2, variety: 'Sunflower oil', item: 'Cooking oil', quantity: 1, missing: 0, ran_out_at: null, is_extra: false },
     ],
   }
   const riceGoesIn: PackingPlan = {

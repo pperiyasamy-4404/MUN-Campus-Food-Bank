@@ -37,20 +37,19 @@ export function FoodList() {
         <FoodGrid
           categories={filterFood(food.data.bookable, diets)}
           empty={diets.length > 0 ? 'Nothing fits all of those. Try fewer filters.' : 'No food on the list yet.'}
-          extras={false}
         />
       </section>
       <section>
         <h2>Extras</h2>
-        <p className="muted">Not booked online. They may be available: ask at pickup, one of each.</p>
-        <FoodGrid categories={food.data.extras} empty="No extras today." extras />
+        <p className="muted">Book them with your food, on top of the 13: one of each, while they last.</p>
+        <FoodGrid categories={food.data.extras} empty="No extras today." />
       </section>
     </>
   )
 }
 
-/** Food as cards with photos. Also used for the extras on the booking page (13 Nov night). */
-export function FoodGrid({ categories, empty, extras }: { categories: Category[]; empty: string; extras: boolean }) {
+/** Food as cards with photos, for the food to book and the extras. */
+export function FoodGrid({ categories, empty }: { categories: Category[]; empty: string }) {
   if (categories.length === 0) return <Empty icon="search" title={empty} />
   return (
     <div className="food-grid">
@@ -63,13 +62,8 @@ export function FoodGrid({ categories, empty, extras }: { categories: Category[]
                 name={variety.name}
                 tags={variety.tags}
                 dim={variety.stock === 0}
-                note={
-                  extras ? (
-                    'May be available'
-                  ) : (
-                    <StockNote stock={variety.stock} fewLeft={variety.few_left} />
-                  )
-                }
+                // Extras show their number too since they're booked (15 Nov).
+                note={<StockNote stock={variety.stock} fewLeft={variety.few_left} />}
               />
             ))}
           </FoodCard>

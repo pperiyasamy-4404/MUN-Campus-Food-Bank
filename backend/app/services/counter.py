@@ -179,7 +179,8 @@ def _check_shelf_food(
         variety, item = found[variety_id]
         if not item.is_extra:
             raise Problem(f"{variety.name} isn't an extra.")
-        if item.id in extra_items:
+        # A bread booked with the bag counts too (extras are booked since 15 Nov).
+        if item.id in extra_items or in_bag[item.id] > 0:
             raise Problem(f"One {item.name} only: extras are one of each.")
         extra_items.add(item.id)
     return found

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { send, type BookingDetails, type Food, type HeldTime, type Limits } from '../api.ts'
 import { FoodCard, FoodRow, StockNote } from '../FoodCards.tsx'
-import { FoodGrid } from '../FoodList.tsx'
 import { Problem } from '../forms.tsx'
 import { showDayAndClock } from '../time.ts'
 import { PageHeading } from '../PageHeading.tsx'
@@ -12,7 +11,7 @@ import { Empty } from '../ui/Empty.tsx'
 import { Icon } from '../ui/Icon.tsx'
 import { holdLevel, holdShare } from '../ui/timing.ts'
 import { onlyIfSaying, onlyReplaces } from './backupTools.ts'
-import { fitDraft, goneSaying, loadDraft, saveDraft } from './bookingDraft.ts'
+import { fitDraft, goneSaying, listWords, loadDraft, saveDraft } from './bookingDraft.ts'
 import { BackupOrder } from './BackupOrder.tsx'
 import type { Line } from './chooseFoodLine.ts'
 import { ConfirmBooking } from './ConfirmBooking.tsx'
@@ -54,7 +53,7 @@ export function ChooseFood({
   // The list from before, if there was one: their 10 minutes ran out, they changed
   // time, or reloaded (review S-1, 14 Nov). Anything gone since is dropped, and said.
   const [kept] = useState(() => fitDraft(loadDraft(), food, limits))
-  // How many of each variety, by variety id.
+  // How many of each variety, by variety id. Extras too (one each), since 15 Nov.
   const [chosen, setChosen] = useState<Record<number, number>>(kept.draft.chosen)
   // Variety ids, best first.
   const [substitutes, setSubstitutes] = useState<number[]>(kept.draft.substitutes)
@@ -67,21 +66,16 @@ export function ChooseFood({
   // The diet filters (13 Nov). They only change what's shown: chosen food stays chosen.
   const [diets, setDiets] = useState<Diet[]>([])
   const shown = filterFood(food.bookable, diets)
+  const shownExtras = filterFood(food.extras, diets)
   const [mode, setMode] = useState<Mode>('food')
   const switchRef = useRef<HTMLDivElement>(null)
 
   // Every bookable variety, with its item, in the order the server sent them (A to Z).
-  const lines: Line[] = food.bookable.flatMap((category) =>
-    category.items.flatMap((item) =>
-      item.varieties.map((variety) => ({
-        variety,
-        item: item.name,
-        itemKey: `${category.name}/${item.name}`,
-        photoUrl: item.photo_url,
-      })),
-    ),
-  )
-  const total = Object.values(chosen).reduce((sum, count) => sum + count, 0)
+  const lines: Line[] = asLines(food.bookable)
+  // The extras, booked too since 15 Nov: one of each, on top of the item limit (E1, E3).
+  const extraLines: Line[] = asLines(food.extras)
+  const total = lines.reduce((sum, line) => sum + (chosen[line.variety.id] ?? 0), 0)
+  const chosenExtras = extraLines.filter((line) => line.variety.id in chosen)
   const ofItem = (itemKey: string) =>
     lines.filter((line) => line.itemKey === itemKey).reduce((sum, line) => sum + (chosen[line.variety.id] ?? 0), 0)
 
@@ -107,6 +101,13 @@ export function ChooseFood({
       return limits.max_per_item === 1 ? `One ${line.item} only` : `${limits.max_per_item} ${line.item} at most`
     }
     if (total >= limits.item_limit) return 'Your list is full'
+    return null
+  }
+
+  /** Why this extra can't be added, or null if it can: one of each extra item (E3). */
+  function whyNotExtra(line: Line): string | null {
+    if (line.variety.stock === 0) return 'Out of stock'
+    if (chosenExtras.some((other) => other.itemKey === line.itemKey)) return `One ${line.item} only`
     return null
   }
 
@@ -182,6 +183,7 @@ export function ChooseFood({
       </button>
     )
   }
+  const nothingChosen = total === 0 && chosenExtras.length === 0
   return (
     <div>
       <BookingSteps current={2} />
@@ -374,33 +376,78 @@ export function ChooseFood({
         </section>
       )}
 
-      {/* The extras with their photos, like on the home page (13 Nov night): not booked,
-          but the student sees what they can ask for at the counter. */}
-      {food.extras.length > 0 && (
+      {/* Extras with their photos (13 Nov night), and booked since 15 Nov: one of each,
+          on top of the item limit. Not in Backups: an extra can't be a backup (U2). */}
+      {mode === 'food' && shownExtras.length > 0 && (
         <section className="food-section">
           <h2 className="food-section-title">Extras</h2>
-          <p className="muted">Not booked online. Ask at the counter when you pick up your bag: one of each, while they last.</p>
-          <FoodGrid categories={food.extras} empty="No extras today." extras />
+          <p className="muted">
+            On top of your {limits.item_limit} things: one of each, while they last. If one runs out before your bag
+            is packed, your bag goes without it.
+          </p>
+          <div className="food-grid">
+            {shownExtras.flatMap((category) =>
+              category.items.map((item) => {
+                const itemKey = `${category.name}/${item.name}`
+                const added = chosenExtras.some((line) => line.itemKey === itemKey)
+                return (
+                  <FoodCard
+                    key={item.id}
+                    name={item.name}
+                    category={category.name}
+                    photoUrl={item.photo_url}
+                    highlighted={added}
+                    badge={added ? '✓ Added' : undefined}
+                  >
+                    {item.varieties.map((variety) => {
+                      const line = { variety, item: item.name, itemKey, photoUrl: item.photo_url }
+                      const have = variety.id in chosen
+                      const notThis = whyNotExtra(line)
+                      return (
+                        <FoodRow
+                          key={variety.id}
+                          name={variety.name}
+                          tags={variety.tags}
+                          dim={!have && notThis !== null}
+                          note={<StockNote stock={variety.stock} fewLeft={variety.few_left} />}
+                        >
+                          {have ? (
+                            <button type="button" className="chosen-button" onClick={() => change(line, -1)}>
+                              ✓ Added<span className="visually-hidden">. Remove {variety.name}</span>
+                            </button>
+                          ) : variety.stock === 0 ? null : notThis !== null ? (
+                            <span className="why-not">{notThis}</span>
+                          ) : (
+                            <button type="button" className="add-button" onClick={() => change(line, 1)}>
+                              Add<span className="visually-hidden"> {variety.name}</span>
+                            </button>
+                          )}
+                        </FoodRow>
+                      )
+                    })}
+                  </FoodCard>
+                )
+              }),
+            )}
+          </div>
         </section>
       )}
 
       {/* Slim since 13 Nov night: a small hint until something is chosen, then the
           count and one button. The button opens "Ready to book?" first. */}
-      <div className={total === 0 ? 'book-bar book-bar-empty' : 'book-bar'}>
+      <div className={nothingChosen ? 'book-bar book-bar-empty' : 'book-bar'}>
         <Problem message={problem} />
-        {total === 0 ? (
+        {nothingChosen ? (
           <p className="book-hint">Add food to your list, then book it here.</p>
         ) : (
           <div className="book-row">
             <span className="book-summary">
-              <strong>
-                {total} {total === 1 ? 'thing' : 'things'}
-              </strong>
-              {substitutes.length > 0 &&
-                ` · ${substitutes.length} ${substitutes.length === 1 ? 'backup' : 'backups'}`}
+              {substitutes.length > 0
+                ? `${substitutes.length} ${substitutes.length === 1 ? 'backup' : 'backups'}`
+                : 'No backups'}
             </span>
             <button type="button" onClick={() => setConfirming(true)}>
-              Book {total} {total === 1 ? 'thing' : 'things'}
+              Book {listWords(total, chosenExtras.length)}
             </button>
           </div>
         )}
@@ -413,6 +460,7 @@ export function ChooseFood({
           food={lines
             .filter((line) => line.variety.id in chosen)
             .map((line) => ({ ...line, quantity: chosen[line.variety.id] }))}
+          extras={chosenExtras}
           substitutes={rankedBackups}
           replaces={replaces}
           sending={sending}
@@ -426,5 +474,19 @@ export function ChooseFood({
         />
       )}
     </div>
+  )
+}
+
+/** Every variety in these categories, with its item, in the order the server sent them. */
+function asLines(categories: Food['bookable']): Line[] {
+  return categories.flatMap((category) =>
+    category.items.flatMap((item) =>
+      item.varieties.map((variety) => ({
+        variety,
+        item: item.name,
+        itemKey: `${category.name}/${item.name}`,
+        photoUrl: item.photo_url,
+      })),
+    ),
   )
 }

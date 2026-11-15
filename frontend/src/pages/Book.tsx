@@ -564,15 +564,36 @@ function YourBooking({
         </button>
       </section>
 
-      <h2>Your food</h2>
-      <ul className="booked-list">
-        {booking.items.map((line) => (
-          <li key={line.variety}>
-            {line.variety}
-            {line.quantity > 1 && ` × ${line.quantity}`} <span className="muted">({line.item})</span>
-          </li>
-        ))}
-      </ul>
+      {booking.items.some((line) => !line.is_extra) && (
+        <>
+          <h2>Your food</h2>
+          <ul className="booked-list">
+            {booking.items
+              .filter((line) => !line.is_extra)
+              .map((line) => (
+                <li key={line.variety}>
+                  {line.variety}
+                  {line.quantity > 1 && ` × ${line.quantity}`} <span className="muted">({line.item})</span>
+                </li>
+              ))}
+          </ul>
+        </>
+      )}
+      {/* Booked extras (since 15 Nov): on top of the food, with no backups. */}
+      {booking.items.some((line) => line.is_extra) && (
+        <>
+          <h3>Extras, while they last</h3>
+          <ul className="booked-list">
+            {booking.items
+              .filter((line) => line.is_extra)
+              .map((line) => (
+                <li key={line.variety}>
+                  {line.variety} <span className="muted">({line.item})</span>
+                </li>
+              ))}
+          </ul>
+        </>
+      )}
       {booking.substitutes.length > 0 && (
         <>
           <h3>If something is gone, use these, in this order</h3>

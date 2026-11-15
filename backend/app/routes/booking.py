@@ -42,6 +42,8 @@ class FoodLine(BaseModel):
     variety: str
     item: str
     quantity: int
+    # Extras are booked too since 15 Nov, on top of the item limit (E1).
+    is_extra: bool = False
 
 
 class SubstituteLine(BaseModel):
@@ -109,7 +111,7 @@ def booking_out(booking: Booking, db: DB, now: datetime) -> BookingOut:
     slot = db.get(Slot, booking.slot_id)
     day = db.get(PickupDay, booking.pickup_day_id)
     items = db.execute(
-        select(Variety.name, Item.name, BookingItem.quantity)
+        select(Variety.name, Item.name, BookingItem.quantity, Item.is_extra)
         .join(Variety, Variety.id == BookingItem.variety_id)
         .join(Item, Item.id == Variety.item_id)
         .where(BookingItem.booking_id == booking.id)
@@ -131,7 +133,10 @@ def booking_out(booking: Booking, db: DB, now: datetime) -> BookingOut:
         booked_at=booking.booked_at.astimezone(NEWFOUNDLAND),
         cancel_until=day.booking_closes_at.astimezone(NEWFOUNDLAND),
         can_cancel=booking.status in booking_rules.UPCOMING and now < day.booking_closes_at,
-        items=[FoodLine(variety=variety, item=item, quantity=quantity) for variety, item, quantity in items],
+        items=[
+            FoodLine(variety=variety, item=item, quantity=quantity, is_extra=is_extra)
+            for variety, item, quantity, is_extra in items
+        ],
         substitutes=[SubstituteLine(rank=rank, variety=variety, item=item) for rank, variety, item in substitutes],
     )
 

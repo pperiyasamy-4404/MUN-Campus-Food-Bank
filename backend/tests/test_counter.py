@@ -323,6 +323,18 @@ def test_extras_are_one_of_each(db, monday, food, sam):
     assert db.scalar(select(func.count()).select_from(CounterItem).where(CounterItem.is_extra)) == 2
 
 
+def test_a_booked_extra_counts_as_the_one_of_each(db, monday, food, sam):
+    """E3, since extras are booked (15 Nov): a bag with bread booked gets no second bread."""
+    bag = packed(db, monday, card_holder(db), food, "quick oats", "white bread")
+
+    problem = refused(
+        db, Problem, lambda: counter.hand_over(db, bag.code, ID_NUMBER, [], [food["brown bread"].id], sam, COUNTER)
+    )
+    counter.hand_over(db, bag.code, ID_NUMBER, [], [food["eggs"].id], sam, COUNTER)
+
+    assert problem.message == "One Bread only: extras are one of each."
+
+
 @pytest.mark.parametrize(
     "extra, stock, kind, message",
     [
