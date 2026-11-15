@@ -540,7 +540,7 @@ cd backend &amp;&amp; uv pip install --python .venv/bin/python -r requirements.t
 .venv/bin/python -m alembic upgrade head          <span class="c"># only does something if the tables changed</span>
 cd ../frontend &amp;&amp; npm ci &amp;&amp; npm run build &amp;&amp; sudo rsync -a --delete dist/ /var/www/foodbank/
 sudo systemctl restart foodbank</pre>
-<p>Do it outside busy times: not between 5 pm (booking opens) and 8 pm on a pickup day. The restart takes a few seconds.</p>
+<p>Do it outside busy times: not around 5 pm on Saturday or Tuesday (booking opens), and not between 12 pm and 8 pm on a pickup day (Monday, Thursday). The restart takes a few seconds.</p>
 
 <!-- ============================================================ -->
 <h2 id="trouble"><span class="num">13</span>If something goes wrong</h2>

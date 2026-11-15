@@ -8,7 +8,7 @@ Run from backend/ (it empties the TEST database, like the tests and the demo do)
 
 It plays one pickup week, each phase with the server's clock moved to that moment:
 
-1. Log-in rush. Sunday 4:59 pm: every student logs in at once.
+1. Log-in rush. A minute before booking opens (Saturday 4:59 pm since 15 Nov): every student logs in at once.
 2. Booking rush. 5:00 pm: booking opens and everyone tries to book at the same
    second. Some press Book twice, some use two phones, some cancel. Meanwhile a
    second group books Thursday, and the coordinator closes Thursday (snowstorm)

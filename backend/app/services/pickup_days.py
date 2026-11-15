@@ -96,7 +96,7 @@ def booking_status(day: PickupDay, now: datetime) -> BookingStatus:
     """Where a pickup day's booking is at this moment (S5, S7).
 
     Booking opens exactly at the open time and is over exactly at the close time:
-    with the sample settings, 5:00 pm the day before is open, 12:00 pm is over.
+    with the sample settings, 5:00 pm two days before is open, 12:00 pm on the day is over.
     A day the coordinator closed stays closed, whatever the time.
     """
     if day.closed_at is not None:

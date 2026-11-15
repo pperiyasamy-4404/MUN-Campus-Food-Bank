@@ -23,7 +23,9 @@ SAMPLE_SETTINGS = dict(
     item_limit=13,
     max_per_item=1,
     substitute_limit=5,
-    booking_opens_days_before=1,
+    # 2 days before at 5 pm (decided 15 Nov): Saturday 5 pm for Monday, Tuesday 5 pm
+    # for Thursday. Two days to book, and still after classes on a weekday.
+    booking_opens_days_before=2,
     booking_opens_time=time(17, 0),
     booking_closes_time=time(12, 0),
     no_show_time=time(20, 0),

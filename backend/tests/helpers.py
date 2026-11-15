@@ -15,10 +15,11 @@ from app.models import Booking, Category, Item, PickupDay, Settings, Slot, Staff
 from app.sample_data import SAMPLE_SETTINGS
 from app.services import accounts
 
-# The tests' own pickup afternoon: 3:30 to 5:30 pm, no-shows at 6 pm. Fixed here, so the
-# tests check the rules on the same afternoon whatever the food bank's real hours are
-# (those are in app/sample_data.py and the coordinator's settings: 3:30 to 7:30 since 13 Nov).
-TEST_SETTINGS = SAMPLE_SETTINGS | {"no_show_time": time(18, 0)}
+# The tests' own pickup afternoon: 3:30 to 5:30 pm, no-shows at 6 pm, and booking opening
+# at 5 pm the day before. Fixed here, so the tests check the rules on the same timeline
+# whatever the food bank's real times are (those are in app/sample_data.py and the
+# coordinator's settings: 3:30 to 7:30 since 13 Nov, booking 2 days before since 15 Nov).
+TEST_SETTINGS = SAMPLE_SETTINGS | {"no_show_time": time(18, 0), "booking_opens_days_before": 1}
 TEST_PICKUP_HOURS = [(1, time(15, 30), time(17, 30)), (4, time(15, 30), time(17, 30))]
 
 MONDAY = date(2026, 11, 9)

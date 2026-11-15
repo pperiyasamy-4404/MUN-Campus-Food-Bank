@@ -83,7 +83,7 @@ The full list is in [CONSTRAINTS.md](CONSTRAINTS.md), with a number for each rul
 - **Up to 13 things per bag, and one of each kind of food.** For example, one canned chicken, even if there are three kinds.
 - **Students get only what they chose.** A substitute is used only if the student listed it, so a student who chose gluten-free pasta never gets regular pasta.
 - **A bag is handed over only after a volunteer checks the MUN card** against the booking. No card, no food.
-- **Booking opens at 5 pm the day before and closes at 12 pm on the pickup day.** Then packing starts, pickup is 3:30 to 7:30 pm, and bags not collected by 8 pm become no-shows. These times are settings, so the coordinator can change them.
+- **Booking opens at 5 pm two days before (Saturday for Monday, Tuesday for Thursday) and closes at 12 pm on the pickup day.** Then packing starts, pickup is 3:30 to 7:30 pm, and bags not collected by 8 pm become no-shows. These times are settings, so the coordinator can change them.
 - **A booking can only move forward:** booked → packed → picked up, or cancelled or no-show. Undoing Packed and fixing a no-show are the only ways back, and both are logged.
 
 Most of these rules are checked twice: once in the code, and again by the database itself, with CHECK constraints, unique indexes and foreign keys. The tests check that the database refuses a bad row even when the code is skipped, and that it names the rule that refused it.

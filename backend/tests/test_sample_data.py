@@ -27,3 +27,26 @@ def test_gluten_free_only_on_food_that_really_is(db):
         if "Gluten-free" in tags
     }
     assert not {"Rice crisps", "Beans in tomato sauce", "Tomato and basil", "Ramen cups (vegetable)"} & gluten_free
+
+
+def test_booking_opens_two_days_before_at_5_pm(db):
+    """Decided 15 Nov: Monday's times open on Saturday at 5 pm, Thursday's on Tuesday at
+    5 pm, and both close at 12 pm on the day. After classes, with two days to book."""
+    from datetime import date, datetime
+
+    from app.models import PickupHours, Settings
+    from app.sample_data import SAMPLE_PICKUP_HOURS, SAMPLE_SETTINGS
+    from app.services.pickup_days import NEWFOUNDLAND, make_pickup_day
+
+    db.add(Settings(**SAMPLE_SETTINGS))
+    for weekday, starts_at, ends_at in SAMPLE_PICKUP_HOURS:
+        db.add(PickupHours(weekday=weekday, starts_at=starts_at, ends_at=ends_at))
+    db.flush()
+
+    monday = make_pickup_day(db, date(2026, 11, 23))
+    thursday = make_pickup_day(db, date(2026, 11, 26))
+
+    assert monday.booking_opens_at.astimezone(NEWFOUNDLAND) == datetime(2026, 11, 21, 17, 0, tzinfo=NEWFOUNDLAND)  # Saturday
+    assert thursday.booking_opens_at.astimezone(NEWFOUNDLAND) == datetime(2026, 11, 24, 17, 0, tzinfo=NEWFOUNDLAND)  # Tuesday
+    assert monday.booking_closes_at.astimezone(NEWFOUNDLAND) == datetime(2026, 11, 23, 12, 0, tzinfo=NEWFOUNDLAND)
+    assert thursday.booking_closes_at.astimezone(NEWFOUNDLAND) == datetime(2026, 11, 26, 12, 0, tzinfo=NEWFOUNDLAND)

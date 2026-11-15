@@ -37,7 +37,7 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 
 - **S1** Slots exist only during pickup hours.
 - **S2** A slot never goes over its capacity, even when many people book at once.
-- **S5** Booking for a pickup day opens at the booking open time and closes at the booking close time. All of a day's slots open together. With the sample settings, Monday's slots can be booked from Sunday 5 pm until Monday 12 pm, and Thursday's from Wednesday 5 pm until Thursday 12 pm.
+- **S5** Booking for a pickup day opens at the booking open time and closes at the booking close time. All of a day's slots open together. With the sample settings, Monday's slots can be booked from Saturday 5 pm until Monday 12 pm, and Thursday's from Tuesday 5 pm until Thursday 12 pm (2 days before, decided 15 November; it was 5 pm the day before).
 - **S6** Students can cancel until the booking close time. The cancelled slot can be booked by someone else straight away. A student who cancels can't book again for that same pickup day.
 - **S7** The coordinator can close a day for a holiday, bad weather or the Christmas break, with a reason students see. Every booking that day is cancelled, even if it's already packed, and those students can book again. Packed bags are unpacked so the shelf matches the stock count. Bags already handed over and walk-ins already served stay recorded. A day can be closed until its no-show time, and a date up to a year ahead can be closed before its day is made. A closed day can be opened again only if closing it cancelled no bookings, because those students couldn't book that day again. Several days can be closed at once, from a first date to a last, with one reason, like "Christmas break, back on 7 January". Days already closed or over are left as they are (decided 12 November).
 - **S8** The student picks a slot first and then chooses items. The slot is held for them for the slot hold time, with a countdown on screen. If they don't book in that time, the slot is free again 5 seconds later (so a Book pressed at the last second still counts) and they choose a time again: their food list is kept in that browser tab, and they can hold the same time again if it's still free (14 November). A student can hold only one slot at a time. Before holding, the system checks the pickup gap, that they have no other upcoming booking, and that they didn't cancel for this day. It checks again when they press Book. If booking closed or the day was closed in the meantime, Book takes them back to the times and says why (14 November).
@@ -108,7 +108,7 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 |---|---|
 | Pickup gap | 30 days |
 | Pickup days and hours | Monday and Thursday, 3:30–7:30 pm (the food bank's real hours, 13 November) |
-| Booking opens | 5 pm the day before the pickup day |
+| Booking opens | 5 pm, 2 days before the pickup day (Saturday for Monday, Tuesday for Thursday) |
 | Booking closes (and cancelling) | 12 pm on the pickup day |
 | Slot length | 10 minutes |
 | Slot capacity | 1 student |
