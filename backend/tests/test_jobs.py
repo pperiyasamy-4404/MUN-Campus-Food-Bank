@@ -266,10 +266,12 @@ def test_jobs_log_starts_a_new_file_at_its_size_and_keeps_5(tmp_path, monkeypatc
     monkeypatch.setattr(jobs.config, "jobs_log", str(log))
     monkeypatch.setattr(jobs, "LOG_FILE_BYTES", 200)
 
-    for run in range(30):
+    # Enough runs to fill all 6 files on any computer: Windows ends each line with 2
+    # bytes and Linux with 1, so the same lines fill the files at different speeds.
+    for run in range(100):
         jobs.write_to_log([f"Jobs, run {run}:", "  Nothing was due."])
 
-    assert "run 29" in log.read_text(encoding="utf-8")
+    assert "run 99" in log.read_text(encoding="utf-8")
     assert sorted(p.name for p in tmp_path.iterdir()) == ["jobs.log", *(f"jobs.log.{n}" for n in range(1, 6))]
 
 
