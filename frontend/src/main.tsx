@@ -5,6 +5,10 @@ import './index.css'
 import './styles/motion.css'
 import './styles/polish.css'
 import App from './App.tsx'
+import { startSmoothScrolling } from './ui/smoothScroll.ts'
+
+// The mouse wheel glides instead of jumping (15 Nov).
+startSmoothScrolling()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
