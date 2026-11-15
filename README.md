@@ -8,7 +8,7 @@ A booking system for a university campus food bank. Students book a pickup time 
 
 It was built for the Campus Food Bank at Memorial University of Newfoundland (MUN) in St. John's. **It is a working prototype with made-up data.** It's an independent project, not an official MUN or Campus Food Bank system, and real students don't use it yet.
 
-**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (650 tests) · Vitest (55 page tests) · Playwright (6 browser tests) · GitHub Actions
+**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (650 tests) · Vitest (56 page tests) · Playwright (6 browser tests) · GitHub Actions
 
 <p>
   <img src="docs/screenshots/2-choose-food.png" alt="A student choosing food: cards with photos, dietary tags and stock badges, a 10-minute hold countdown, and a Book button" width="68%">
@@ -246,7 +246,7 @@ cd backend
 - **the lock order:** every lock in every request and race test is checked against the one order, so a lock out of order fails the test it happens in
 - **random days:** Hypothesis makes up 150 pickup days of booking, cancelling, packing, handing over, no-shows, fixes and closing, and checks after every step that every tin is either on the shelf or in a live booking
 
-The pages have 55 tests of their own (Vitest), for the rules they check before asking the server: what still needs a tap before Packed, one of each item at the counter, the old-system question, what needs checking on the Stock page and what its search finds, the food list kept when time runs out, the calendar file, and Newfoundland times shown right wherever the browser is:
+The pages have 56 tests of their own (Vitest), for the rules they check before asking the server: what still needs a tap before Packed, one of each item at the counter, the old-system question, what needs checking on the Stock page and what its search finds, the food list kept when time runs out, the calendar file, and Newfoundland times shown right wherever the browser is:
 
 ```powershell
 cd frontend
