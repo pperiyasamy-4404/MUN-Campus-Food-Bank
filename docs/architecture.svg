@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>How a request travels: phone, Caddy, the door, routes, services and their locks, PostgreSQL; and the jobs every 15 minutes</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #862633; stroke-width: 2; }
+      .soft { fill: #fbf3f4; stroke: #862633; stroke-width: 2; }
+      .grey { fill: #f3f4f6; stroke: #6b7280; stroke-width: 1.5; stroke-dasharray: 5 4; }
+      .title { font-size: 16px; font-weight: 700; fill: #862633; }
+      .text { font-size: 12.5px; fill: #1f2937; }
+      .small { font-size: 11.5px; fill: #4b5563; }
+      .line { stroke: #4b5563; stroke-width: 1.8; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="960" height="470" fill="#ffffff"/>
+
+  <!-- the phone -->
+  <rect class="box" x="20" y="120" width="130" height="150" rx="16"/>
+  <text class="title" x="85" y="148" text-anchor="middle">Phone</text>
+  <text class="text" x="85" y="172" text-anchor="middle">React pages</text>
+  <text class="small" x="85" y="194" text-anchor="middle">student, volunteer</text>
+  <text class="small" x="85" y="211" text-anchor="middle">or coordinator</text>
+  <text class="small" x="85" y="236" text-anchor="middle">login cookie only:</text>
+  <text class="small" x="85" y="252" text-anchor="middle">no ID number kept</text>
+
+  <path class="line" d="M150 195 H190"/>
+
+  <!-- Caddy -->
+  <rect class="box" x="192" y="110" width="150" height="170" rx="10"/>
+  <text class="title" x="267" y="138" text-anchor="middle">Caddy</text>
+  <text class="text" x="267" y="162" text-anchor="middle">HTTPS</text>
+  <text class="small" x="267" y="184" text-anchor="middle">pages from disk</text>
+  <text class="small" x="267" y="201" text-anchor="middle">safety headers</text>
+  <text class="small" x="267" y="218" text-anchor="middle">10 s to send a request,</text>
+  <text class="small" x="267" y="234" text-anchor="middle">3 MB at most</text>
+  <text class="small" x="267" y="260" text-anchor="middle">/api/… goes on</text>
+
+  <path class="line" d="M342 195 H382"/>
+
+  <!-- the app process -->
+  <rect class="soft" x="384" y="40" width="380" height="330" rx="12"/>
+  <text class="title" x="574" y="66" text-anchor="middle">The app (FastAPI, 2 processes)</text>
+
+  <rect class="box" x="400" y="84" width="348" height="62" rx="8"/>
+  <text class="text" x="414" y="106" font-weight="700">The door</text>
+  <text class="small" x="414" y="124">15 requests inside at once, as many as database connections;</text>
+  <text class="small" x="414" y="140">the rest wait without a thread. Photos kept in memory.</text>
+
+  <path class="line" d="M574 146 V164"/>
+
+  <rect class="box" x="400" y="166" width="348" height="52" rx="8"/>
+  <text class="text" x="414" y="188" font-weight="700">Routes</text>
+  <text class="small" x="414" y="206">thin: who's logged in, what was sent, the answer in words</text>
+
+  <path class="line" d="M574 218 V236"/>
+
+  <rect class="box" x="400" y="238" width="348" height="116" rx="8"/>
+  <text class="text" x="414" y="260" font-weight="700">Services: the rules</text>
+  <text class="small" x="414" y="278">booking, packing, counter, no-shows, stock, totals</text>
+  <text class="small" x="414" y="300">locks.py: every row lock in one order,</text>
+  <text class="small" x="414" y="316">student → day → slot → hold or booking → food</text>
+  <text class="small" x="414" y="338">ID numbers become a keyed hash (HMAC) here</text>
+
+  <path class="line" d="M748 296 H806"/>
+
+  <!-- the database -->
+  <rect class="box" x="808" y="200" width="134" height="196" rx="10"/>
+  <text class="title" x="875" y="228" text-anchor="middle">PostgreSQL 18</text>
+  <text class="small" x="875" y="254" text-anchor="middle">24 tables</text>
+  <text class="small" x="875" y="274" text-anchor="middle">CHECK and unique</text>
+  <text class="small" x="875" y="290" text-anchor="middle">rules: the safety net</text>
+  <text class="small" x="875" y="314" text-anchor="middle">row locks</text>
+  <text class="small" x="875" y="338" text-anchor="middle">no names, emails</text>
+  <text class="small" x="875" y="354" text-anchor="middle">or ID numbers</text>
+  <text class="small" x="875" y="372" text-anchor="middle">encrypted backups,</text>
+  <text class="small" x="875" y="386" text-anchor="middle">kept 30 days</text>
+
+  <!-- the secret key -->
+  <rect class="grey" x="808" y="60" width="134" height="92" rx="10"/>
+  <text class="text" x="875" y="86" text-anchor="middle" font-weight="700">SECRET_KEY</text>
+  <text class="small" x="875" y="106" text-anchor="middle">outside the database:</text>
+  <text class="small" x="875" y="122" text-anchor="middle">without it, a hash can't</text>
+  <text class="small" x="875" y="138" text-anchor="middle">be matched to a card</text>
+  <path class="line" d="M808 106 H780 V262 H750" stroke-dasharray="4 3"/>
+
+  <!-- the jobs -->
+  <rect class="grey" x="384" y="392" width="380" height="62" rx="10"/>
+  <text class="text" x="398" y="415" font-weight="700">Jobs, every 15 minutes (cron)</text>
+  <text class="small" x="398" y="434">pickup days a week ahead, 8 pm no-shows, totals, deleting old details;</text>
+  <text class="small" x="398" y="449">each run recorded, so /api/health says if they stop</text>
+  <path class="line" d="M764 423 H875 V398"/>
+
+  <!-- the monitor -->
+  <rect class="grey" x="20" y="320" width="322" height="70" rx="10"/>
+  <text class="text" x="34" y="343" font-weight="700">Uptime monitor</text>
+  <text class="small" x="34" y="362">asks /api/health every few minutes: the database</text>
+  <text class="small" x="34" y="378">answers and the jobs are on time, or someone gets an email</text>
+  <path class="line" d="M342 355 H384" stroke-dasharray="4 3"/>
+</svg>

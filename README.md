@@ -12,12 +12,13 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 
 <p>
   <img src="docs/screenshots/2-choose-food.png" alt="A student choosing food: cards with photos, dietary tags and stock badges, a 10-minute hold countdown, and a Book button" width="68%">
-  <img src="docs/screenshots/2b-choose-food-phone.png" alt="The same page on a phone" width="27%">
+  <img src="docs/booking.gif" alt="One booking on a phone, start to finish: the pickup days, log in, pick a time, add three foods and a backup, Ready to book?, and the booking code" width="27%">
 </p>
 
 ## Contents
 
 - [What it does](#what-it-does)
+- [How it fits together](#how-it-fits-together)
 - [Screenshots](#screenshots)
 - [Rules it enforces](#rules-it-enforces)
 - [Privacy by design](#privacy-by-design)
@@ -54,6 +55,12 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 - See weekly totals only: bags picked up, walk-ins, no-shows and food given out.
 
 **A jobs script** (`python -m app.jobs`, every 15 minutes) makes pickup days a week ahead. It marks bags not collected by 8 pm as no-shows and puts their food back. It also saves weekly totals and then deletes old booking details, and deletes accounts with no pickup for a year.
+
+## How it fits together
+
+![How a request travels: the phone, Caddy (HTTPS and timeouts), the app's door (15 requests at once), thin routes, the services with their one lock order, and PostgreSQL; the secret key outside the database; the jobs every 15 minutes; an uptime monitor on /api/health](docs/architecture.svg)
+
+A request goes from the phone through Caddy to one of two app processes. The door lets in only as many requests as there are database connections, so the 5 pm rush queues instead of freezing. Routes are thin, and the rules live in the services, which take every row lock in one order. The database checks the most important rules again by itself. The jobs script does everything that happens by itself, and records each run so the health check can tell if it stops.
 
 ## Screenshots
 
