@@ -105,9 +105,10 @@ class StockPage(BaseModel):
 
 @router.get("/stock")
 def stock_page(staff: CurrentStaff, db: DB, now: Now) -> StockPage:
-    categories = db.scalars(select(Category).order_by(func.lower(Category.name))).all()
-    items = db.scalars(select(Item).order_by(func.lower(Item.name))).all()
-    varieties = db.scalars(select(Variety).order_by(func.lower(Variety.name))).all()
+    # Deleted rows (kept only for old records) are left out (15 Nov).
+    categories = db.scalars(select(Category).where(Category.deleted_at.is_(None)).order_by(func.lower(Category.name))).all()
+    items = db.scalars(select(Item).where(Item.deleted_at.is_(None)).order_by(func.lower(Item.name))).all()
+    varieties = db.scalars(select(Variety).where(Variety.deleted_at.is_(None)).order_by(func.lower(Variety.name))).all()
 
     # A few questions for everything, not one per variety.
     variety_ids = [variety.id for variety in varieties]
@@ -328,10 +329,29 @@ def move_item(item_id: int, details: NewCategory, staff: CurrentStaff, db: DB) -
 
 
 @router.delete("/categories/{row_id}", status_code=204)
-def remove_category(row_id: int, staff: CurrentStaff, db: DB) -> Response:
-    stock.remove_category(db, row_id)
+def remove_category(row_id: int, staff: CurrentStaff, db: DB, now: Now) -> Response:
+    stock.remove_category(db, row_id, now)
     db.commit()
     return Response(status_code=204)
+
+
+class Deleted(BaseModel):
+    # False when it was kept for old bookings and the weekly totals (but is gone from the app).
+    for_good: bool
+
+
+@router.delete("/items/{item_id}")
+def delete_item(item_id: int, staff: CurrentStaff, db: DB, now: Now) -> Deleted:
+    for_good = stock.delete_item(db, item_id, now)
+    db.commit()
+    return Deleted(for_good=for_good)
+
+
+@router.delete("/varieties/{variety_id}")
+def delete_variety(variety_id: int, staff: CurrentStaff, db: DB, now: Now) -> Deleted:
+    for_good = stock.delete_variety(db, variety_id, now)
+    db.commit()
+    return Deleted(for_good=for_good)
 
 
 @router.patch("/items/{row_id}", status_code=204)

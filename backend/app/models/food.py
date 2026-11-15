@@ -13,8 +13,14 @@ class Category(Base):
 
     id: Mapped[int] = mapped_column(Identity(), primary_key=True)
     name: Mapped[str]
+    # Deleted on the Stock page (15 Nov). Removed for good when nothing points to it;
+    # kept, but gone from the app, when deleted food in it still has history.
+    deleted_at: Mapped[datetime | None]
 
-    __table_args__ = (Index("uq_categories_name_lower", text("lower(name)"), unique=True),)
+    __table_args__ = (
+        # A deleted name can be used again.
+        Index("uq_categories_name_lower", text("lower(name)"), unique=True, postgresql_where=text("deleted_at IS NULL")),
+    )
 
 
 class Item(Base):
@@ -31,9 +37,14 @@ class Item(Base):
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
     # Extras like bread aren't booked online and don't count toward the item limit (E1).
     is_extra: Mapped[bool] = mapped_column(server_default=text("false"))
+    # Deleted on the Stock page (15 Nov). Food that was never booked or given out is
+    # removed for good; food with history is kept for old bookings and the weekly
+    # totals, but is gone from the app.
+    deleted_at: Mapped[datetime | None]
 
     __table_args__ = (
-        Index("uq_items_name_lower", text("lower(name)"), unique=True),
+        # A deleted name can be used again.
+        Index("uq_items_name_lower", text("lower(name)"), unique=True, postgresql_where=text("deleted_at IS NULL")),
         # Lets counter_items link to the pair (item, is_extra), so its copy of is_extra is always right.
         UniqueConstraint("id", "is_extra"),
     )
@@ -74,6 +85,9 @@ class Variety(Base):
     # it (decided 12 Nov): the flag comes off every bag. It stays at 0, so
     # students can't book it until someone checks the shelf; the Stock page asks.
     found_at: Mapped[datetime | None]
+    # Deleted on the Stock page (15 Nov), but kept because old bookings point here.
+    # Always hidden too, so every page that leaves out hidden food leaves it out.
+    deleted_at: Mapped[datetime | None]
 
     def has(self, quantity: int) -> bool:
         """Can this many more be taken? Food with no number always can."""
@@ -101,7 +115,14 @@ class Variety(Base):
         CheckConstraint("NOT few_left OR stock IS NULL", name="few_left_only_without_a_number"),
         # A count always says who made it.
         CheckConstraint("(counted_at IS NULL) = (counted_by_staff_id IS NULL)", name="count_has_a_counter"),
-        Index("uq_varieties_item_id_name_lower", "item_id", text("lower(name)"), unique=True),
+        CheckConstraint("deleted_at IS NULL OR NOT active", name="deleted_is_hidden"),
+        Index(
+            "uq_varieties_item_id_name_lower",
+            "item_id",
+            text("lower(name)"),
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
         # Lets counter_items link to the pair (variety, item), so its copy of the item is always right.
         UniqueConstraint("id", "item_id"),
     )

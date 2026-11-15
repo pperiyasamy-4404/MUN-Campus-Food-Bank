@@ -53,6 +53,7 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 - **I6** Cancelled bookings and no-shows return their items to stock. Food with no number has nothing to return. Food marked out of stock while packing gets nothing back until someone checks the shelf, because the shelf was found empty (14 November).
 - **I7** Once a booking is made, its items and substitutes can't be changed.
 - **I8** Volunteers or the coordinator check the food before each booking window opens, for example to add new donations: food marked out of stock while packing, and food with a number that was counted before the last pickup. Existing bookings keep the items they booked.
+- **I9** Any staff member can hide food (students stop seeing it; it can be shown again) or delete it, for example food added by mistake (15 November). Food never booked or given out is removed for good. Food with history is kept so old bookings and the weekly totals still show its name, but it's gone from every page. A deleted name can be used again. A category can be deleted once it has no food.
 
 ### Extras
 

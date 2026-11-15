@@ -9,8 +9,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.models import Category, Item, Tag, Variety
-from tests.helpers import MONDAY, add, log_in, make_day, make_staff, make_variety, stop_the_clock_at
+from app.models import BookingItem, Category, Item, Tag, Variety
+from tests.helpers import MONDAY, add, log_in, make_booking, make_day, make_staff, make_variety, stop_the_clock_at
 
 NOW = datetime(2026, 11, 8, 18, 0, tzinfo=UTC)  # Sunday 2:30 pm in St. John's
 
@@ -318,3 +318,110 @@ def test_new_food_can_be_added_with_no_number(client, db, sam, protein):
     assert response.status_code == 201
     lentils = db.scalars(select(Variety).where(Variety.name == "Red lentils")).one()
     assert (lentils.stock, lentils.few_left) == (None, False)
+
+
+# ---------- deleting food, a variety, a category (15 Nov, Prakash) ----------
+
+
+def booked_once(db, variety: Variety) -> None:
+    """An old booking with this food, so it has history."""
+    add(db, BookingItem(booking_id=make_booking(db).id, variety_id=variety.id, quantity=1))
+
+
+def test_food_added_by_mistake_is_deleted_for_good(client, db, sam, protein):
+    added = client.post(
+        "/api/items",
+        json={"category_id": protein.id, "name": "Bakd beans", "is_extra": False, "first_variety": {"name": "Beans", "tag_ids": []}},
+    )
+    item_id = db.scalar(select(Item.id).where(Item.name == "Bakd beans"))
+    assert added.status_code == 201
+
+    deleted = client.delete(f"/api/items/{item_id}")
+
+    assert deleted.status_code == 200
+    assert deleted.json() == {"for_good": True}
+    assert db.get(Item, item_id) is None
+    assert db.scalar(select(Variety).where(Variety.item_id == item_id)) is None
+
+
+def test_food_with_history_is_kept_for_the_records_but_gone_from_the_app(client, db, sam):
+    beans = make_variety(db)
+    item = db.get(Item, beans.item_id)
+    booked_once(db, beans)
+
+    deleted = client.delete(f"/api/items/{item.id}")
+
+    assert deleted.json() == {"for_good": False}
+    db.expire_all()
+    assert db.get(Item, item.id).deleted_at == NOW
+    assert (db.get(Variety, beans.id).active, db.get(Variety, beans.id).deleted_at) == (False, NOW)
+    page_items = [food["name"] for category in the_page(client)["categories"] for food in category["items"]]
+    assert item.name not in page_items
+    students = [food["name"] for category in client.get("/api/food").json()["bookable"] for food in category["items"]]
+    assert item.name not in students
+    # The name can be used again, and the old booking still points to the old row.
+    category_id = db.get(Item, item.id).category_id
+    again = client.post(
+        "/api/items",
+        json={"category_id": category_id, "name": item.name, "is_extra": False, "first_variety": {"name": "Beans", "tag_ids": []}},
+    )
+    assert again.status_code == 201
+    assert db.scalar(select(BookingItem.variety_id)) == beans.id
+
+
+def test_a_deleted_food_cant_be_changed_or_deleted_again(client, db, sam):
+    beans = make_variety(db)
+    booked_once(db, beans)
+    client.delete(f"/api/items/{beans.item_id}")
+
+    assert client.post(f"/api/varieties/{beans.id}/count", json={"on_shelf": 3}).status_code == 404
+    assert client.post(f"/api/varieties/{beans.id}/show").status_code == 404
+    assert client.patch(f"/api/varieties/{beans.id}", json={"name": "Beans"}).status_code == 404
+    assert client.patch(f"/api/items/{beans.item_id}", json={"name": "Beans"}).status_code == 404
+    assert client.post(f"/api/items/{beans.item_id}/varieties", json={"name": "More beans", "tag_ids": []}).status_code == 404
+    assert client.delete(f"/api/items/{beans.item_id}").status_code == 404
+
+
+def test_one_variety_can_be_deleted_but_not_the_last(client, db, sam):
+    oats = make_variety(db)
+    item = db.get(Item, oats.item_id)
+    typo = add(db, Variety(item_id=item.id, name="Quik oats"))
+    used = add(db, Variety(item_id=item.id, name="Steel-cut oats"))
+    booked_once(db, used)
+
+    assert client.delete(f"/api/varieties/{typo.id}").json() == {"for_good": True}
+    assert client.delete(f"/api/varieties/{used.id}").json() == {"for_good": False}
+    last = client.delete(f"/api/varieties/{oats.id}")
+
+    assert last.status_code == 400
+    assert last.json() == {"detail": f"{oats.name} is the only variety of {item.name}. To remove it, delete {item.name}."}
+    db.expire_all()
+    assert db.get(Variety, typo.id) is None
+    assert db.get(Variety, used.id).deleted_at == NOW
+    assert db.get(Variety, oats.id).deleted_at is None
+
+
+def test_a_category_left_with_only_deleted_food_can_be_removed(client, db, sam):
+    beans = make_variety(db)
+    category_id = db.get(Item, beans.item_id).category_id
+    booked_once(db, beans)
+    client.delete(f"/api/items/{beans.item_id}")
+
+    assert client.delete(f"/api/categories/{category_id}").status_code == 204
+
+    db.expire_all()
+    assert db.get(Category, category_id).deleted_at == NOW  # kept: the deleted food points to it
+    assert category_id not in [category["id"] for category in the_page(client)["categories"]]
+    assert client.post("/api/categories", json={"name": db.get(Category, category_id).name}).status_code == 201
+    gone = client.post(
+        "/api/items",
+        json={"category_id": category_id, "name": "Lentils", "is_extra": False, "first_variety": {"name": "Red lentils", "tag_ids": []}},
+    )
+    assert gone.status_code == 404
+
+
+def test_deleting_needs_a_login(client, db):
+    stop_the_clock_at(NOW)
+    beans = make_variety(db)
+    assert client.delete(f"/api/items/{beans.item_id}").status_code == 401
+    assert client.delete(f"/api/varieties/{beans.id}").status_code == 401

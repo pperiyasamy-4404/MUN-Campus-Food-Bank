@@ -91,7 +91,7 @@ def no_number(db: Session, variety_id: int, few_left: bool, staff: Staff, now: d
 def _locked_variety(db: Session, variety_id: int) -> Variety:
     # Read again even if this session has it already: the lock is the point.
     variety = locks.food(db, [variety_id]).get(variety_id)
-    if variety is None:
+    if variety is None or variety.deleted_at is not None:
         raise NotFound("There's no food with that number.")
     return variety
 
@@ -149,7 +149,7 @@ def add_item(
     now: datetime,
 ) -> Variety:
     """A new kind of food, with its first variety. An item with no varieties would show nothing."""
-    if db.get(Category, category_id) is None:
+    if _live(db, Category, category_id) is None:
         raise NotFound("There's no category with that number.")
     item = Item(name=name, category_id=category_id, is_extra=is_extra)
     _save_name(db, item, f"There's already an item called {name}. Add a variety to it instead.")
@@ -164,7 +164,7 @@ def add_variety(
     With a number, it's counted as it's added. With none (on_shelf is None),
     it's in stock with no number, like most food.
     """
-    item = db.get(Item, item_id)
+    item = _live(db, Item, item_id)
     if item is None:
         raise NotFound("There's no item with that number.")
     if on_shelf is not None and not 0 <= on_shelf <= MOST_ON_A_SHELF:
@@ -210,7 +210,7 @@ def add_tag(db: Session, name: str) -> Tag:
 
 def rename(db: Session, kind: type[Category] | type[Item] | type[Variety], row_id: int, name: str) -> None:
     """Fix a name, like "Spagetti". Bookings point to the row, so they show the new name."""
-    row = db.get(kind, row_id)
+    row = _live(db, kind, row_id)
     if row is None:
         raise NotFound("There's nothing with that number.")
     _save_name(db, row, f"That name is already used: {name}.", new_name=name)
@@ -219,31 +219,96 @@ def rename(db: Session, kind: type[Category] | type[Item] | type[Variety], row_i
 def move_item(db: Session, item_id: int, category_id: int) -> None:
     """Put a food in another category, like Canned corn from Vegetables into Canned
     (15 Nov, Prakash). Bookings point to the item, so nothing else changes."""
-    item = db.get(Item, item_id)
+    item = _live(db, Item, item_id)
     if item is None:
         raise NotFound("There's nothing with that number.")
-    if db.get(Category, category_id) is None:
+    if _live(db, Category, category_id) is None:
         raise NotFound("That category isn't there any more. Please reload the page.")
     item.category_id = category_id
     db.flush()
 
 
-def remove_category(db: Session, category_id: int) -> None:
+def remove_category(db: Session, category_id: int, now: datetime) -> None:
     """Remove a category with no food in it, like Vegetables once its food moved to Canned.
 
-    The database refuses to remove one that still has food (its items point to it),
-    so this holds even if someone adds food to it at the same moment.
+    Deleted food kept for its history (see delete_item) still points to its
+    category, so then the category is kept too, marked deleted, and is gone from
+    the app. Food added to it at the same moment can't be lost: adding food reads
+    the category first, and a deleted one is refused.
     """
-    category = db.get(Category, category_id)
+    category = _live(db, Category, category_id)
     if category is None:
         raise NotFound("There's nothing with that number.")
+    if db.scalar(select(func.count()).select_from(Item).where(Item.category_id == category.id, Item.deleted_at.is_(None))):
+        raise Problem(f"{category.name} still has food in it. Move the food to another category first.")
+    if not _removed_for_good(db, category):
+        category = db.get(Category, category_id)
+        category.deleted_at = now
+    db.flush()
+
+
+def delete_item(db: Session, item_id: int, now: datetime) -> bool:
+    """Delete a food, like one added by mistake (15 Nov, Prakash).
+
+    Never booked or given out: removed for good, with its varieties, tags and photo.
+    Otherwise old bookings and the weekly totals point to it, so it's kept, marked
+    deleted, with every variety hidden: it's gone from the app, and the old records
+    still show its name. Either way the name can be used again.
+    Returns True if it was removed for good.
+    """
+    item = _live(db, Item, item_id)
+    if item is None:
+        raise NotFound("There's nothing with that number.")
+    if _removed_for_good(db, item, varieties_of=item.id):
+        return True
+    item = db.get(Item, item_id)
+    item.deleted_at = now
+    for variety in db.scalars(select(Variety).where(Variety.item_id == item.id, Variety.deleted_at.is_(None))):
+        variety.active = False
+        variety.deleted_at = now
+    db.flush()
+    return False
+
+
+def delete_variety(db: Session, variety_id: int, now: datetime) -> bool:
+    """Delete one variety, like a second "Quick oats" typed by mistake.
+
+    The last variety of a food can't go on its own: a food with no varieties shows
+    nothing. Delete the food instead. Kept for history like delete_item.
+    Returns True if it was removed for good.
+    """
+    variety = _variety(db, variety_id)
+    item = db.get(Item, variety.item_id)
+    others = db.scalar(
+        select(func.count())
+        .select_from(Variety)
+        .where(Variety.item_id == item.id, Variety.id != variety.id, Variety.deleted_at.is_(None))
+    )
+    if not others:
+        raise Problem(f"{variety.name} is the only variety of {item.name}. To remove it, delete {item.name}.")
+    if _removed_for_good(db, variety):
+        return True
+    variety = db.get(Variety, variety_id)
+    variety.active = False
+    variety.deleted_at = now
+    db.flush()
+    return False
+
+
+def _removed_for_good(db: Session, row: Category | Item | Variety, varieties_of: int | None = None) -> bool:
+    """Try to remove the row (and an item's varieties first). The database refuses if
+    anything still points to it, like an old booking: then nothing changes, and the
+    caller keeps it, marked deleted. A savepoint, so a refusal leaves the request as it was."""
     try:
         with db.begin_nested():
-            db.delete(category)
+            if varieties_of is not None:
+                db.execute(delete(Variety).where(Variety.item_id == varieties_of))
+            db.delete(row)
             db.flush()
+        return True
     except IntegrityError as error:
-        if refused_by(error).startswith("fk_items_category_id"):
-            raise Problem(f"{category.name} still has food in it. Move the food to another category first.") from None
+        if refused_by(error).startswith("fk_"):
+            return False
         raise
 
 
@@ -275,10 +340,17 @@ def _save_name(
 
 
 def _variety(db: Session, variety_id: int) -> Variety:
+    """A variety that hasn't been deleted."""
     variety = db.get(Variety, variety_id)
-    if variety is None:
+    if variety is None or variety.deleted_at is not None:
         raise NotFound("There's no food with that number.")
     return variety
+
+
+def _live(db: Session, kind: type[Category] | type[Item] | type[Variety], row_id: int) -> Category | Item | Variety | None:
+    """The row, or None if it isn't there or was deleted."""
+    row = db.get(kind, row_id)
+    return row if row is not None and row.deleted_at is None else None
 
 
 def _tags_with_ids(db: Session, tag_ids: list[int]) -> list[Tag]:

@@ -6,9 +6,10 @@ import {
   AddVariety,
   CategoryChoice,
   NameBox,
+  DeleteCategory,
+  DeleteFood,
   NewTag,
   PhotoEditor,
-  RemoveCategory,
   Rename,
   VarietyEditor,
 } from './StockForms.tsx'
@@ -22,9 +23,14 @@ import { pickFood, type StockTools } from './stockTools.ts'
 export function FoodListTab({ page, tools, search }: { page: StockPage; tools: StockTools; search: string }) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<number | null>(null)
+  // In use | Hidden (15 Nov, Prakash): hidden food on its own, so the cards show only food in use.
+  const [showing, setShowing] = useState<Showing>('in use')
   const picking = { search, withHidden: true }
-  const food = pickFood(page.categories, { ...picking, isExtra: false })
-  const extras = pickFood(page.categories, { ...picking, isExtra: true })
+  const food = only(showing, pickFood(page.categories, { ...picking, isExtra: false }))
+  const extras = only(showing, pickFood(page.categories, { ...picking, isExtra: true }))
+  const all = page.categories.flatMap((category) => category.items)
+  const inUse = all.filter((item) => item.varieties.some((variety) => variety.shown)).length
+  const hidden = all.filter((item) => item.varieties.some((variety) => !variety.shown)).length
   // Categories with nothing in them yet, so they can still be renamed.
   const empty = page.categories.filter((category) => category.items.length === 0)
   // Read from the page each time, so the window shows what the server just saved.
@@ -45,25 +51,40 @@ export function FoodListTab({ page, tools, search }: { page: StockPage; tools: S
       </div>
       {adding && <AddFood tools={tools} categories={page.categories} onClose={() => setAdding(false)} />}
 
-      <CardGrid title="Food to book" categories={food} onEdit={setEditing} searching={search !== ''} />
+      <div className="desk-switch showing-switch" role="group" aria-label="Which food to show">
+        <button type="button" aria-pressed={showing === 'in use'} onClick={() => setShowing('in use')}>
+          In use <span className="switch-count">{inUse}</span>
+        </button>
+        <button type="button" aria-pressed={showing === 'hidden'} onClick={() => setShowing('hidden')}>
+          Hidden <span className="switch-count">{hidden}</span>
+        </button>
+      </div>
+      {showing === 'hidden' && (
+        <p className="muted">
+          Food hidden from students. Open one to show it again, or delete it.
+          {hidden === 0 && ' Nothing is hidden right now.'}
+        </p>
+      )}
+
+      <CardGrid title="Food to book" categories={food} onEdit={setEditing} searching={search !== '' || showing === 'hidden'} />
       <CardGrid
         title="Extras"
         about="Booked on top of the 13 things, one of each. Students don't see an extra with none left."
         categories={extras}
         onEdit={setEditing}
-        searching={search !== ''}
+        searching={search !== '' || showing === 'hidden'}
       />
 
-      {empty.length > 0 && search === '' && (
+      {empty.length > 0 && search === '' && showing === 'in use' && (
         <section className="empty-categories">
           <h2>Categories with no food yet</h2>
-          <p className="muted">Add food to one with + Add food, or remove it if it isn't needed.</p>
+          <p className="muted">Add food to one with + Add food, or delete it if it isn't needed.</p>
           <ul>
             {empty.map((category) => (
               <li key={category.id}>
                 <strong>{category.name}</strong>
                 <Rename tools={tools} path={`/api/categories/${category.id}`} current={category.name} />
-                <RemoveCategory tools={tools} category={category} />
+                <DeleteCategory tools={tools} category={category} />
               </li>
             ))}
           </ul>
@@ -190,13 +211,29 @@ function EditFood({
             <p className="hint">Tags are saved as soon as you tick them.</p>
             <ul className="variety-editors">
               {item.varieties.map((variety) => (
-                <VarietyEditor key={variety.id} tools={tools} variety={variety} />
+                <VarietyEditor key={variety.id} tools={tools} variety={variety} canDelete={item.varieties.length > 1} />
               ))}
             </ul>
             <AddVariety tools={tools} item={item} />
+            <div className="delete-food">
+              <DeleteFood tools={tools} item={item} onDeleted={() => dialog.current?.close()} />
+            </div>
           </div>
         </div>
       </div>
     </dialog>
   )
+}
+
+type Showing = 'in use' | 'hidden'
+
+/** In use: food with a variety students can see. Hidden: food with a hidden variety. Empty categories go. */
+function only(showing: Showing, categories: StockCategory[]): StockCategory[] {
+  const wanted = showing === 'hidden'
+  return categories
+    .map((category) => ({
+      ...category,
+      items: category.items.filter((item) => item.varieties.some((variety) => variety.shown !== wanted)),
+    }))
+    .filter((category) => category.items.length > 0)
 }

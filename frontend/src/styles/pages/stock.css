@@ -689,3 +689,43 @@ h2.in-card {
   padding-top: 0;
   border: none;
 }
+
+/* ---------- In use | Hidden, and deleting (15 Nov) ---------- */
+
+.showing-switch {
+  max-width: 22rem;
+  margin: 0 0 0.6rem;
+}
+
+/* "Delete Quick oats?" in place, under the variety's name. */
+p.confirm-delete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.7rem;
+  align-items: center;
+  margin: 0.4rem 0 0;
+  font-weight: 700;
+}
+
+/* Delete the whole food: at the bottom of its window, away from everything else. */
+.delete-food {
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.confirm-delete-food {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  border-left: 4px solid var(--alert-warning-accent);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.confirm-delete-food p {
+  flex-basis: 100%;
+  margin: 0;
+}

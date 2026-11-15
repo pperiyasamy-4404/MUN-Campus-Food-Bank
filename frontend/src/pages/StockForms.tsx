@@ -427,10 +427,30 @@ export function NameBox({ tools, path, current, label }: { tools: StockTools; pa
  * One variety in an item's editor: its name, its tags (saved as soon as a box is
  * ticked), and whether students see it.
  */
-export function VarietyEditor({ tools, variety }: { tools: StockTools; variety: StockVariety }) {
+export function VarietyEditor({
+  tools,
+  variety,
+  canDelete,
+}: {
+  tools: StockTools
+  variety: StockVariety
+  // Not the last variety of a food: a food with none shows nothing. Delete the food instead.
+  canDelete: boolean
+}) {
   const [tagIds, setTagIds] = useState(variety.tag_ids)
   const [problem, setProblem] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const toast = useToast()
+
+  async function remove() {
+    setSaving(true)
+    const answer = await change(tools, `/api/varieties/${variety.id}`, {}, 'DELETE')
+    setSaving(false)
+    if (!answer.ok) return setProblem(answer.message)
+    toast(`${variety.name} deleted`, 'info')
+    tools.reload()
+  }
 
   async function run(path: string, body: object, method: 'POST' | 'PUT' = 'POST') {
     setSaving(true)
@@ -465,7 +485,24 @@ export function VarietyEditor({ tools, variety }: { tools: StockTools; variety: 
               </button>
             </>
           )}
+          {canDelete && !deleting && (
+            <button type="button" className="link-button small" disabled={saving} onClick={() => setDeleting(true)}>
+              Delete
+              <span className="visually-hidden"> {variety.name}</span>
+            </button>
+          )}
         </p>
+        {deleting && (
+          <p className="confirm-delete" role="group" aria-label={`Delete ${variety.name}?`}>
+            <span>Delete {variety.name}?</span>
+            <button type="button" disabled={saving} onClick={remove}>
+              Yes, delete
+            </button>
+            <button type="button" className="link-button small" onClick={() => setDeleting(false)}>
+              Cancel
+            </button>
+          </p>
+        )}
       </div>
       <TagChecks tools={tools} chosen={tagIds} onChange={retag} disabled={saving} />
       {problem && <p className="field-error">{problem}</p>}
@@ -517,25 +554,69 @@ export function CategoryChoice({
   )
 }
 
-/** Remove a category with no food in it. The server refuses one that still has food. */
-export function RemoveCategory({ tools, category }: { tools: StockTools; category: StockCategory }) {
+/** Delete a category with no food in it. The server refuses one that still has food. */
+export function DeleteCategory({ tools, category }: { tools: StockTools; category: StockCategory }) {
   const [problem, setProblem] = useState<string | null>(null)
   const toast = useToast()
 
   async function remove() {
     const answer = await change(tools, `/api/categories/${category.id}`, {}, 'DELETE')
     if (!answer.ok) return setProblem(answer.message)
-    toast(`${category.name} removed`, 'info')
+    toast(`${category.name} deleted`, 'info')
     tools.reload()
   }
 
   return (
     <>
       <button type="button" className="link-button small" onClick={remove}>
-        Remove<span className="visually-hidden"> {category.name}</span>
+        Delete<span className="visually-hidden"> {category.name}</span>
       </button>
       {problem && <span className="field-error">{problem}</span>}
     </>
+  )
+}
+
+/**
+ * Delete a whole food, like one added by mistake (15 Nov, Prakash). Asks first.
+ * Food that was booked before is kept for the old records, but is gone from the app.
+ */
+export function DeleteFood({ tools, item, onDeleted }: { tools: StockTools; item: StockItem; onDeleted: () => void }) {
+  const [asking, setAsking] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  const toast = useToast()
+
+  async function remove() {
+    setSending(true)
+    const answer = await change(tools, `/api/items/${item.id}`, {}, 'DELETE')
+    setSending(false)
+    if (!answer.ok) return setProblem(answer.message)
+    toast(`${item.name} deleted`, 'info')
+    onDeleted()
+    tools.reload()
+  }
+
+  if (!asking) {
+    return (
+      <button type="button" className="secondary" onClick={() => setAsking(true)}>
+        Delete {item.name}
+      </button>
+    )
+  }
+  return (
+    <div className="confirm-delete confirm-delete-food" role="group" aria-label={`Delete ${item.name}?`}>
+      <p>
+        <strong>Delete {item.name}?</strong> Students won't see it, and it's gone from Stock. Old bookings and the
+        weekly totals keep its name.
+      </p>
+      <button type="button" disabled={sending} aria-busy={sending} onClick={remove}>
+        {sending ? 'Deleting...' : `Yes, delete ${item.name}`}
+      </button>
+      <button type="button" className="secondary" disabled={sending} onClick={() => setAsking(false)}>
+        Cancel
+      </button>
+      {problem && <p className="field-error">{problem}</p>}
+    </div>
   )
 }
 
