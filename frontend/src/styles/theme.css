@@ -25,6 +25,7 @@
 
   /* University colour */
   --color-claret: #862633; /* MUN Claret, PMS 202 */
+  --color-claret-8: #f5e9eb; /* claret at about 8% on white: claret words on it are 7.6 to 1 */
 
   /* Neutrals: MUN primary palette */
   --color-black: #231f20; /* MUN Black */
@@ -83,6 +84,7 @@
 
   /* A few more semantic names this app needs, all made from the brand tokens above. */
   --selected-border: var(--color-claret); /* a chosen food card, "✓ Added" */
+  --choice-on-bg: var(--color-claret-8); /* the chosen stock button on Stock: soft, not a wall of claret */
   --page-title: var(--color-claret); /* the main title (h1) on each page */
   --sticky-note-bg: var(--color-gold); /* the paper sticky note on a packed bag: black text on it */
   --sticky-note-shadow: var(--color-border-subtle); /* a flat edge under it, no transparent black */

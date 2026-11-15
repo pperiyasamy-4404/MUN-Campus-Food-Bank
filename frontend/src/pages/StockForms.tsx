@@ -1,5 +1,5 @@
-import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
-import type { StockCategory, StockItem, StockVariety, TagChoice } from '../api.ts'
+import { useId, useState, type ChangeEvent, type FormEvent } from 'react'
+import type { StockCategory, StockItem, StockVariety } from '../api.ts'
 import { FoodPhoto } from '../FoodCards.tsx'
 import { Field, Problem } from '../forms.tsx'
 import { useValues } from '../useValues.ts'
@@ -7,28 +7,31 @@ import { Reveal } from '../ui/Reveal.tsx'
 import { change, shrinkPhoto, uploadPhoto, type StockTools } from './stockTools.ts'
 import { useToast } from '../ui/toast.ts'
 
-// The forms on the stock page. Each one sends one change, then asks for the
-// page again, so what's on screen is always what's in the database.
+// The forms on the Stock page's Food list tab (rebuilt 15 Nov from Prakash's walk-through:
+// one job per tab, nothing piled on every row). Each sends one change, then asks for
+// the page again, so what's on screen is always what's in the database.
 
-/** Dietary tags, as tick boxes (I2). */
+/** Dietary tags as tick boxes (I2), with "+ New tag" at the end so a missing one can be made here. */
 function TagChecks({
-  tags,
+  tools,
   chosen,
   onChange,
+  disabled = false,
 }: {
-  tags: TagChoice[]
+  tools: StockTools
   chosen: number[]
   onChange: (chosen: number[]) => void
+  disabled?: boolean
 }) {
-  if (tags.length === 0) return null
   return (
     <fieldset className="tag-checks">
       <legend>Tags</legend>
-      {tags.map((tag) => (
+      {tools.tags.map((tag) => (
         <label key={tag.id} className="check">
           <input
             type="checkbox"
             checked={chosen.includes(tag.id)}
+            disabled={disabled}
             onChange={(event) =>
               onChange(event.target.checked ? [...chosen, tag.id] : chosen.filter((id) => id !== tag.id))
             }
@@ -36,45 +39,316 @@ function TagChecks({
           {tag.name}
         </label>
       ))}
+      <NewTag tools={tools} onAdded={(id) => onChange([...chosen, id])} />
     </fieldset>
   )
 }
 
-/**
- * A new kind of food, with its first variety. One "+ Add food" at the top of Stock since
- * 15 Nov (Prakash): choose food to book or an extra, and its category, in the form.
- */
-export function AddFood({ tools, categories }: { tools: StockTools; categories: StockCategory[] }) {
+/** "+ New tag": a small box that opens in place. The new tag is ticked straight away. */
+export function NewTag({ tools, onAdded }: { tools: StockTools; onAdded?: (id: number) => void }) {
   const [open, setOpen] = useState(false)
-  const [isExtra, setIsExtra] = useState(false)
-  const { values, set, clear } = useValues({ category_id: '', name: '', variety: '', on_shelf: '' })
-  const [tagIds, setTagIds] = useState<number[]>([])
+  const [name, setName] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  const [fields, setFields] = useState<Record<string, string>>({})
-  const categoryBox = useId()
+  const box = useId()
 
   if (!open) {
     return (
-      <p className="add-food-top">
-        <button type="button" className="secondary add-button" onClick={() => setOpen(true)}>
-          + Add food
-        </button>
-      </p>
+      <button type="button" className="link-button small" onClick={() => setOpen(true)}>
+        + New tag
+      </button>
+    )
+  }
+
+  async function add() {
+    const answer = await change<{ id: number }>(tools, '/api/tags', { name })
+    if (!answer.ok) return setProblem(answer.fields.name ?? answer.message)
+    setName('')
+    setProblem(null)
+    setOpen(false)
+    onAdded?.(answer.data.id)
+    tools.reload()
+  }
+
+  // Not a <form>: it can sit inside the Add food form.
+  return (
+    <span className="new-tag">
+      <label htmlFor={box} className="visually-hidden">
+        New tag
+      </label>
+      <input
+        id={box}
+        value={name}
+        placeholder="For example, Vegan"
+        autoFocus
+        onChange={(event) => setName(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            void add()
+          }
+          if (event.key === 'Escape') setOpen(false)
+        }}
+      />
+      <button type="button" className="secondary" onClick={add}>
+        Add tag
+      </button>
+      <button type="button" className="link-button small" onClick={() => setOpen(false)}>
+        Cancel
+      </button>
+      {problem && <span className="field-error">{problem}</span>}
+    </span>
+  )
+}
+
+/**
+ * How a new food's stock is kept. Most food is simply In stock; food shared out
+ * exactly (like 6 jars from one donation) gets a number (decided 12 Nov).
+ */
+function StockChoice({
+  counted,
+  onCounted,
+  onShelf,
+  onOnShelf,
+  error,
+}: {
+  counted: boolean
+  onCounted: (counted: boolean) => void
+  onShelf: string
+  onOnShelf: (value: string) => void
+  error?: string
+}) {
+  const name = useId()
+  const box = useId()
+  return (
+    <fieldset className={error ? 'stock-choice field-wrong' : 'stock-choice'}>
+      <legend>Stock</legend>
+      <label className="check">
+        <input type="radio" name={name} checked={!counted} onChange={() => onCounted(false)} />
+        <span>
+          <strong>In stock</strong>
+          <span className="hint"> Students can book it until it's marked Few left or Out of stock.</span>
+        </span>
+      </label>
+      <label className="check">
+        <input type="radio" name={name} checked={counted} onChange={() => onCounted(true)} />
+        <span>
+          <strong>A set number</strong>
+          <span className="hint"> For food shared out exactly. It shows Out of stock once that many are booked.</span>
+        </span>
+      </label>
+      {counted && (
+        <p className="stock-choice-number">
+          <label htmlFor={box}>Number on the shelf</label>
+          <input
+            id={box}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={999}
+            value={onShelf}
+            autoFocus
+            aria-invalid={error ? true : undefined}
+            onChange={(event) => onOnShelf(event.target.value)}
+          />
+        </p>
+      )}
+      {error && <p className="field-error">{error}</p>}
+    </fieldset>
+  )
+}
+
+/** The number to send: null for In stock, or what was typed (-1 if nothing, so the server says why). */
+function stockToSend(counted: boolean, onShelf: string): number | null {
+  if (!counted) return null
+  return onShelf.trim() === '' ? -1 : Number(onShelf)
+}
+
+const NEW_CATEGORY = 'new'
+
+/**
+ * A new kind of food with its first variety. The category list ends with
+ * "+ New category", so a category is made where it's needed (15 Nov, Prakash).
+ */
+export function AddFood({
+  tools,
+  categories,
+  onClose,
+}: {
+  tools: StockTools
+  categories: StockCategory[]
+  onClose: () => void
+}) {
+  const [isExtra, setIsExtra] = useState(false)
+  const { values, set, clear } = useValues({ category_id: '', new_category: '', name: '', variety: '', on_shelf: '' })
+  const [counted, setCounted] = useState(false)
+  const [tagIds, setTagIds] = useState<number[]>([])
+  const [problem, setProblem] = useState<string | null>(null)
+  const [fields, setFields] = useState<Record<string, string>>({})
+  const [sending, setSending] = useState(false)
+  const categoryBox = useId()
+  const toast = useToast()
+
+  function fail(message: string, wrong: Record<string, string>) {
+    setProblem(message)
+    setFields(wrong)
+  }
+
+  async function add(event: FormEvent) {
+    event.preventDefault()
+    // Every empty box at once, before asking the server.
+    const empty: Record<string, string> = {}
+    if (values.category_id === '') empty.category_id = 'Choose a category.'
+    if (values.category_id === NEW_CATEGORY && values.new_category.trim() === '') empty.new_category = 'Type the new category.'
+    if (values.name.trim() === '') empty.name = 'Type the item.'
+    if (values.variety.trim() === '') empty['first_variety.name'] = 'Type the variety.'
+    if (counted && values.on_shelf.trim() === '') empty['first_variety.on_shelf'] = 'Type how many are on the shelf.'
+    if (Object.keys(empty).length > 0) return fail('Please fix the boxes marked in red.', empty)
+    setSending(true)
+    let categoryId = Number(values.category_id)
+    if (values.category_id === NEW_CATEGORY) {
+      const made = await change<{ id: number }>(tools, '/api/categories', { name: values.new_category })
+      if (!made.ok) {
+        setSending(false)
+        return fail(made.message, { new_category: made.fields.name ?? made.message })
+      }
+      // Made: the list now has it, so trying again after a problem below doesn't make it twice.
+      categoryId = made.data.id
+      set('category_id')(String(categoryId))
+      tools.reload()
+    }
+    const answer = await change(tools, '/api/items', {
+      category_id: categoryId,
+      name: values.name,
+      is_extra: isExtra,
+      first_variety: { name: values.variety, tag_ids: tagIds, on_shelf: stockToSend(counted, values.on_shelf) },
+    })
+    setSending(false)
+    if (!answer.ok) return fail(answer.message, answer.fields)
+    toast(`${values.name} added`)
+    clear()
+    setTagIds([])
+    setCounted(false)
+    setProblem(null)
+    setFields({})
+    onClose()
+    tools.reload()
+  }
+
+  return (
+    <Reveal>
+      <form className="card add-form" onSubmit={add} noValidate autoComplete="off">
+        <h2 className="in-card">Add food</h2>
+        <Problem message={problem} />
+
+        <div className="desk-switch add-kind" role="group" aria-label="What kind of food">
+          <button type="button" aria-pressed={!isExtra} onClick={() => setIsExtra(false)}>
+            Food to book
+          </button>
+          <button type="button" aria-pressed={isExtra} onClick={() => setIsExtra(true)}>
+            Extra
+          </button>
+        </div>
+        <p className="hint add-kind-hint">
+          {isExtra
+            ? 'Like bread or eggs: students book one of each, on top of their 13 things.'
+            : 'Students choose it when they book, as one of their 13 things.'}
+        </p>
+
+        <div className="add-grid">
+          <div className={fields.category_id ? 'field field-wrong' : 'field'}>
+            <label htmlFor={categoryBox}>Category</label>
+            <select
+              id={categoryBox}
+              value={values.category_id}
+              onChange={(event) => set('category_id')(event.target.value)}
+            >
+              <option value="">Choose a category</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+              <option value={NEW_CATEGORY}>+ New category</option>
+            </select>
+            {fields.category_id && <p className="field-error">{fields.category_id}</p>}
+          </div>
+          {values.category_id === NEW_CATEGORY ? (
+            <Field
+              label="New category name"
+              hint="For example, Snacks."
+              value={values.new_category}
+              onChange={set('new_category')}
+              error={fields.new_category}
+              autoFocus
+              required
+            />
+          ) : (
+            <span aria-hidden="true" />
+          )}
+          <Field
+            label="Item"
+            hint="The kind of food, for example Oats."
+            value={values.name}
+            onChange={set('name')}
+            error={fields.name}
+            required
+          />
+          <Field
+            label="Variety"
+            hint="The exact product, for example Quick oats. If there is only one, repeat the item."
+            value={values.variety}
+            onChange={set('variety')}
+            error={fields['first_variety.name']}
+            required
+          />
+        </div>
+        <p className="hint">Is the item already on the list? Open it with Edit and add a variety there instead.</p>
+
+        <TagChecks tools={tools} chosen={tagIds} onChange={setTagIds} />
+        <StockChoice
+          counted={counted}
+          onCounted={setCounted}
+          onShelf={values.on_shelf}
+          onOnShelf={set('on_shelf')}
+          error={fields['first_variety.on_shelf']}
+        />
+
+        <p className="actions">
+          <button type="submit" disabled={sending} aria-busy={sending}>
+            {sending ? 'Adding...' : 'Add food'}
+          </button>
+          <button type="button" className="secondary" onClick={onClose}>
+            Cancel
+          </button>
+        </p>
+      </form>
+    </Reveal>
+  )
+}
+
+/** Another variety of an item already on the list, like Penne next to Spaghetti. */
+export function AddVariety({ tools, item }: { tools: StockTools; item: StockItem }) {
+  const [open, setOpen] = useState(false)
+  const { values, set, clear } = useValues({ name: '', on_shelf: '' })
+  const [counted, setCounted] = useState(false)
+  const [tagIds, setTagIds] = useState<number[]>([])
+  const [problem, setProblem] = useState<string | null>(null)
+  const [fields, setFields] = useState<Record<string, string>>({})
+
+  if (!open) {
+    return (
+      <button type="button" className="secondary add-variety" onClick={() => setOpen(true)}>
+        + Add a variety of {item.name}
+      </button>
     )
   }
 
   async function add(event: FormEvent) {
     event.preventDefault()
-    if (values.category_id === '') {
-      setProblem('Please fix the boxes marked in red.')
-      return setFields({ category_id: 'Choose a category.' })
-    }
-    const answer = await change(tools, '/api/items', {
-      category_id: Number(values.category_id),
+    const answer = await change(tools, `/api/items/${item.id}/varieties`, {
       name: values.name,
-      is_extra: isExtra,
-      // An empty box is sent as -1, so the server's answer is "Type a number from 0 to 999."
-      first_variety: { name: values.variety, tag_ids: tagIds, on_shelf: optionalCount(values.on_shelf) },
+      tag_ids: tagIds,
+      on_shelf: stockToSend(counted, values.on_shelf),
     })
     if (!answer.ok) {
       setProblem(answer.message)
@@ -82,6 +356,7 @@ export function AddFood({ tools, categories }: { tools: StockTools; categories: 
     }
     clear()
     setTagIds([])
+    setCounted(false)
     setProblem(null)
     setFields({})
     setOpen(false)
@@ -89,129 +364,14 @@ export function AddFood({ tools, categories }: { tools: StockTools; categories: 
   }
 
   return (
-    <Reveal>
-    <form className="card add-form" onSubmit={add} noValidate autoComplete="off">
-      <h3>Add food</h3>
-      <Problem message={problem} />
-      <div className="desk-switch" role="group" aria-label="What kind of food">
-        <button type="button" aria-pressed={!isExtra} onClick={() => setIsExtra(false)}>
-          Food to book
-        </button>
-        <button type="button" aria-pressed={isExtra} onClick={() => setIsExtra(true)}>
-          Extra
-        </button>
-      </div>
-      <p className="muted small-print">
-        {isExtra
-          ? 'Booked on top of the item limit, one of each, like bread or eggs.'
-          : 'Students choose it when they book.'}
-      </p>
-      <div className={fields.category_id ? 'field field-wrong' : 'field'}>
-        <label htmlFor={categoryBox}>Category</label>
-        <select
-          id={categoryBox}
-          value={values.category_id}
-          onChange={(event) => set('category_id')(event.target.value)}
-        >
-          <option value="">Choose one</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-        {fields.category_id && <p className="field-error">{fields.category_id}</p>}
-      </div>
-      <Field
-        label="Item"
-        hint="The kind of food, like Oats or Canned chicken. Already on the list? Use “Add a variety” under it."
-        value={values.name}
-        onChange={set('name')}
-        error={fields.name}
-        required
-      />
-      <Field
-        label="Variety"
-        hint="The exact kind, like Quick oats. If there's only one kind, type the item's name again."
-        value={values.variety}
-        onChange={set('variety')}
-        error={fields['first_variety.name']}
-        required
-      />
-      <TagChecks tags={tools.tags} chosen={tagIds} onChange={setTagIds} />
-      <Field
-        label="How many on the shelf (optional)"
-        hint="Leave it empty if nobody will count it: students see In stock."
-        type="number"
-        inputMode="numeric"
-        min={0}
-        max={999}
-        value={values.on_shelf}
-        onChange={set('on_shelf')}
-        error={fields['first_variety.on_shelf']}
-      />
-      <p className="actions">
-        <button type="submit">Add</button>
-        <button type="button" className="secondary" onClick={() => setOpen(false)}>
-          Cancel
-        </button>
-      </p>
-    </form>
-    </Reveal>
-  )
-}
-
-/** Another variety of an item already on the list, like Penne next to Spaghetti. */
-export function AddVariety({ tools, itemId, itemName }: { tools: StockTools; itemId: number; itemName: string }) {
-  const [open, setOpen] = useState(false)
-  const { values, set, clear } = useValues({ name: '', on_shelf: '' })
-  const [tagIds, setTagIds] = useState<number[]>([])
-  const [problem, setProblem] = useState<string | null>(null)
-  const [fields, setFields] = useState<Record<string, string>>({})
-
-  if (!open) {
-    return (
-      <button type="button" className="link-button" onClick={() => setOpen(true)}>
-        + Add a variety of {itemName}
-      </button>
-    )
-  }
-
-  async function add(event: FormEvent) {
-    event.preventDefault()
-    const answer = await change(tools, `/api/items/${itemId}/varieties`, {
-      name: values.name,
-      tag_ids: tagIds,
-      on_shelf: optionalCount(values.on_shelf),
-    })
-    if (!answer.ok) {
-      setProblem(answer.message)
-      return setFields(answer.fields)
-    }
-    clear()
-    setTagIds([])
-    setOpen(false)
-    tools.reload()
-  }
-
-  return (
     <form className="inline-form" onSubmit={add} noValidate autoComplete="off">
+      <h4>New variety of {item.name}</h4>
       <Problem message={problem} />
-      <Field label={`New variety of ${itemName}`} value={values.name} onChange={set('name')} error={fields.name} required />
-      <TagChecks tags={tools.tags} chosen={tagIds} onChange={setTagIds} />
-      <Field
-        label="How many on the shelf (optional)"
-        hint="Leave it empty if nobody will count it: students see In stock."
-        type="number"
-        inputMode="numeric"
-        min={0}
-        max={999}
-        value={values.on_shelf}
-        onChange={set('on_shelf')}
-        error={fields.on_shelf}
-      />
+      <Field label="Variety" hint="For example, Steel-cut oats." value={values.name} onChange={set('name')} error={fields.name} autoFocus required />
+      <TagChecks tools={tools} chosen={tagIds} onChange={setTagIds} />
+      <StockChoice counted={counted} onCounted={setCounted} onShelf={values.on_shelf} onOnShelf={set('on_shelf')} error={fields.on_shelf} />
       <p className="actions">
-        <button type="submit">Add</button>
+        <button type="submit">Add variety</button>
         <button type="button" className="secondary" onClick={() => setOpen(false)}>
           Cancel
         </button>
@@ -220,56 +380,100 @@ export function AddVariety({ tools, itemId, itemName }: { tools: StockTools; ite
   )
 }
 
-/** Tags, hide or show, and the name, of one variety. */
-export function VarietyEditor({ tools, variety }: { tools: StockTools; variety: StockVariety }) {
-  const [tagIds, setTagIds] = useState(variety.tag_ids)
-  const [name, setName] = useState(variety.name)
+/**
+ * A name that can be fixed in place: the box shows the name, and Save appears
+ * only once it's changed. Bookings show the new name, because they point to the row.
+ */
+export function NameBox({ tools, path, current, label }: { tools: StockTools; path: string; current: string; label: string }) {
+  const [name, setName] = useState(current)
   const [problem, setProblem] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const box = useId()
+  const changed = name.trim() !== current
 
-  async function run(path: string, body: object = {}, method: 'POST' | 'PUT' | 'PATCH' = 'POST') {
-    const answer = await change(tools, path, body, method)
-    if (!answer.ok) {
-      return setProblem(answer.fields.name ?? answer.message)
-    }
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    if (!changed) return
+    setSaving(true)
+    const answer = await change(tools, path, { name }, 'PATCH')
+    setSaving(false)
+    if (!answer.ok) return setProblem(answer.fields.name ?? answer.message)
     setProblem(null)
     tools.reload()
   }
 
   return (
-    <div className="editor">
-      <Problem message={problem} />
-      <TagChecks tags={tools.tags} chosen={tagIds} onChange={setTagIds} />
-      <p className="actions">
-        <button type="button" className="secondary" onClick={() => run(`/api/varieties/${variety.id}/tags`, { tag_ids: tagIds }, 'PUT')}>
-          Save tags
-        </button>
-        {variety.shown ? (
-          <button type="button" className="secondary" onClick={() => run(`/api/varieties/${variety.id}/hide`)}>
-            Hide: we don't get this any more
+    <form className={problem ? 'name-box field-wrong' : 'name-box'} onSubmit={save} noValidate autoComplete="off">
+      <label htmlFor={box} className="visually-hidden">
+        {label}
+      </label>
+      <input id={box} value={name} onChange={(event) => setName(event.target.value)} aria-invalid={problem ? true : undefined} />
+      {changed && (
+        <>
+          <button type="submit" className="secondary" disabled={saving}>
+            {saving ? 'Saving...' : 'Save name'}
           </button>
-        ) : (
-          <button type="button" className="secondary" onClick={() => run(`/api/varieties/${variety.id}/show`)}>
-            Show again
+          <button type="button" className="link-button small" onClick={() => (setName(current), setProblem(null))}>
+            Undo
           </button>
-        )}
-      </p>
-      <form
-        className="rename"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void run(`/api/varieties/${variety.id}`, { name }, 'PATCH')
-        }}
-      >
-        <Field label="Fix the name" value={name} onChange={setName} />
-        <button type="submit" className="secondary">
-          Save name
-        </button>
-      </form>
-    </div>
+        </>
+      )}
+      {problem && <p className="field-error">{problem}</p>}
+    </form>
   )
 }
 
-/** Fix the name of an item or a category. Bookings show the new name, because they point to the row. */
+/**
+ * One variety in an item's editor: its name, its tags (saved as soon as a box is
+ * ticked), and whether students see it.
+ */
+export function VarietyEditor({ tools, variety }: { tools: StockTools; variety: StockVariety }) {
+  const [tagIds, setTagIds] = useState(variety.tag_ids)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  async function run(path: string, body: object, method: 'POST' | 'PUT' = 'POST') {
+    setSaving(true)
+    const answer = await change(tools, path, body, method)
+    setSaving(false)
+    if (!answer.ok) return setProblem(answer.message)
+    setProblem(null)
+    tools.reload()
+  }
+
+  function retag(chosen: number[]) {
+    setTagIds(chosen)
+    void run(`/api/varieties/${variety.id}/tags`, { tag_ids: chosen }, 'PUT')
+  }
+
+  return (
+    <li className={variety.shown ? 'variety-editor' : 'variety-editor variety-hidden'}>
+      <div className="variety-editor-name">
+        <NameBox tools={tools} path={`/api/varieties/${variety.id}`} current={variety.name} label={`Name of ${variety.name}`} />
+        <p className="variety-editor-show">
+          {variety.shown ? (
+            <button type="button" className="link-button small" disabled={saving} onClick={() => run(`/api/varieties/${variety.id}/hide`, {})}>
+              Hide from students
+              <span className="visually-hidden"> {variety.name}</span>
+            </button>
+          ) : (
+            <>
+              <span className="tag">Hidden from students</span>
+              <button type="button" className="link-button small" disabled={saving} onClick={() => run(`/api/varieties/${variety.id}/show`, {})}>
+                Show again
+                <span className="visually-hidden"> {variety.name}</span>
+              </button>
+            </>
+          )}
+        </p>
+      </div>
+      <TagChecks tools={tools} chosen={tagIds} onChange={retag} disabled={saving} />
+      {problem && <p className="field-error">{problem}</p>}
+    </li>
+  )
+}
+
+/** Fix the name of a category, from its heading. */
 export function Rename({ tools, path, current }: { tools: StockTools; path: string; current: string }) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState(current)
@@ -293,8 +497,7 @@ export function Rename({ tools, path, current }: { tools: StockTools; path: stri
 
   return (
     <form className="rename" onSubmit={save}>
-      <Problem message={problem} />
-      <Field label={`New name for ${current}`} value={name} onChange={setName} />
+      <Field label={`New name for ${current}`} value={name} onChange={setName} error={problem ?? undefined} autoFocus />
       <p className="actions">
         <button type="submit" className="secondary">
           Save name
@@ -307,48 +510,8 @@ export function Rename({ tools, path, current }: { tools: StockTools; path: stri
   )
 }
 
-/** New categories and tags. Any staff member can add them (decided 7 Nov). */
-export function CategoriesAndTags({ tools }: { tools: StockTools }) {
-  return (
-    <section className="card">
-      <h2 className="in-card">Categories and tags</h2>
-      <p className="muted">Check the list first, so there's only one of each.</p>
-      <div className="two-forms">
-        <AddName tools={tools} path="/api/categories" label="New category" example="like Snacks" />
-        <AddName tools={tools} path="/api/tags" label="New tag" example="like Vegan" />
-      </div>
-      {tools.tags.length > 0 && (
-        <p className="muted">Tags now: {tools.tags.map((tag) => tag.name).join(', ')}</p>
-      )}
-    </section>
-  )
-}
-
-function AddName({ tools, path, label, example }: { tools: StockTools; path: string; label: string; example: string }) {
-  const [name, setName] = useState('')
-  const [problem, setProblem] = useState<string | null>(null)
-
-  async function add(event: FormEvent) {
-    event.preventDefault()
-    const answer = await change(tools, path, { name })
-    if (!answer.ok) return setProblem(answer.fields.name ?? answer.message)
-    setName('')
-    setProblem(null)
-    tools.reload()
-  }
-
-  return (
-    <form onSubmit={add} noValidate autoComplete="off">
-      <Field label={label} hint={example} value={name} onChange={setName} error={problem ?? undefined} />
-      <button type="submit" className="secondary">
-        Add
-      </button>
-    </form>
-  )
-}
-
-/** The item's photo on the Stock page: add, change or remove it. Students see it on the food cards. */
-export function ItemPhotoEditor({ tools, item, children }: { tools: StockTools; item: StockItem; children: ReactNode }) {
+/** The item's photo: add, change or remove it. Students see it on the food cards. */
+export function PhotoEditor({ tools, item }: { tools: StockTools; item: StockItem }) {
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const box = useId()
@@ -384,26 +547,18 @@ export function ItemPhotoEditor({ tools, item, children }: { tools: StockTools; 
   return (
     <div className="photo-editor">
       <FoodPhoto url={item.photo_url} name={item.name} />
-      <div className="photo-editor-actions">
-        {children}
-        <span className="photo-links">
-          <label htmlFor={box} className={sending ? 'photo-button busy' : 'photo-button'}>
-            {sending ? 'Saving...' : item.photo_url ? 'Change photo' : 'Add photo'}
-          </label>
-          <input id={box} type="file" accept="image/*" className="visually-hidden" onChange={choose} disabled={sending} />
-          {item.photo_url && (
-            <button type="button" className="link-button small" onClick={remove}>
-              Remove photo
-            </button>
-          )}
-        </span>
-      </div>
+      <span className="photo-links">
+        <label htmlFor={box} className={sending ? 'photo-button busy' : 'photo-button'}>
+          {sending ? 'Saving...' : item.photo_url ? 'Change photo' : 'Add photo'}
+        </label>
+        <input id={box} type="file" accept="image/*" className="visually-hidden" onChange={choose} disabled={sending} />
+        {item.photo_url && (
+          <button type="button" className="link-button small" onClick={remove}>
+            Remove photo
+          </button>
+        )}
+      </span>
       {problem && <p className="field-error">{problem}</p>}
     </div>
   )
-}
-
-/** An empty box means no number: in stock, and nobody counts it (decided 12 Nov). */
-function optionalCount(typed: string): number | null {
-  return typed.trim() === '' ? null : Number(typed)
 }

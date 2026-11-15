@@ -1,4 +1,4 @@
-import { send, type Answer, type StockPage, type StockVariety, type TagChoice } from '../api.ts'
+import { send, type Answer, type StockCategory, type StockPage, type StockVariety, type TagChoice } from '../api.ts'
 
 /** What every part of the stock page needs from the page itself. */
 export type StockTools = {
@@ -40,6 +40,44 @@ export function needsCounting(variety: StockVariety, lastPickupEndedAt: string |
   if (variety.stock === null) return false
   if (variety.counted_at === null) return true
   return lastPickupEndedAt !== null && new Date(variety.counted_at) < new Date(lastPickupEndedAt)
+}
+
+/** Which food a Stock tab shows. */
+export type Picking = {
+  isExtra: boolean
+  // Words typed in the search box. A category or item that fits keeps all its varieties.
+  search: string
+  // Hidden food is only on the Food list tab: it can't be booked, so it needs no checking.
+  withHidden: boolean
+  onlyToCheck?: boolean
+  lastPickupEndedAt?: string | null
+}
+
+/**
+ * The categories, with only the food that fits, and nothing left empty.
+ * Example: searching "oat" keeps Breakfast > Oats > Quick oats and Steel-cut oats,
+ * and drops every other category.
+ */
+export function pickFood(categories: StockCategory[], picking: Picking): StockCategory[] {
+  const words = picking.search.trim().toLowerCase()
+  const fits = (name: string) => words === '' || name.toLowerCase().includes(words)
+  return categories
+    .map((category) => ({
+      ...category,
+      items: category.items
+        .filter((item) => item.is_extra === picking.isExtra)
+        .map((item) => ({
+          ...item,
+          varieties: item.varieties.filter(
+            (variety) =>
+              (picking.withHidden || variety.shown) &&
+              (!picking.onlyToCheck || needsCounting(variety, picking.lastPickupEndedAt ?? null)) &&
+              (fits(category.name) || fits(item.name) || fits(variety.name)),
+          ),
+        }))
+        .filter((item) => item.varieties.length > 0),
+    }))
+    .filter((category) => category.items.length > 0)
 }
 
 /** The page, with one variety swapped for the server's newer copy. */
@@ -91,4 +129,9 @@ export async function uploadPhoto(tools: StockTools, itemId: number, photo: Blob
   if (response.status === 401) tools.loggedOut()
   const answer = (await response.json().catch(() => null)) as { detail?: unknown } | null
   return typeof answer?.detail === 'string' ? answer.detail : 'The photo could not be saved. Please try again.'
+}
+
+/** Tag names, for a line like "Vegetarian, Gluten-free". */
+export function tagNames(tags: TagChoice[], ids: number[]): string[] {
+  return tags.filter((tag) => ids.includes(tag.id)).map((tag) => tag.name)
 }

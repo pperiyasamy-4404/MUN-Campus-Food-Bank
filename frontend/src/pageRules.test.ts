@@ -4,7 +4,7 @@ import type { ShelfFood, StockVariety } from './api.ts'
 import { NO_OLD_SYSTEM_ANSWER, oldSystemAnswer, oldSystemProblem } from './oldSystem.ts'
 import { asChoices, whyNotMore } from './pages/counterTools.ts'
 import { count, forTimeBox, sayWeekdays } from './pages/coordinatorTools.ts'
-import { needsCounting } from './pages/stockTools.ts'
+import { needsCounting, pickFood } from './pages/stockTools.ts'
 import { showClock, showDate, showDay, showDayAndClock } from './time.ts'
 
 describe('Newfoundland time, wherever the browser is (T1)', () => {
@@ -108,5 +108,46 @@ describe('the coordinator pages', () => {
 
   it('put the St. John’s time from the server straight into a time box', () => {
     expect(forTimeBox('2026-11-08T17:00:00-03:30')).toBe('2026-11-08T17:00')
+  })
+})
+
+describe('which food a Stock tab shows', () => {
+  const variety = (id: number, name: string, changes: Partial<StockVariety> = {}): StockVariety => ({
+    id, name, shown: true, stock: null, few_left: false, booked_not_packed: 0, tag_ids: [],
+    counted_at: null, counted_by: null, ran_out_at: null, found_at: null, ...changes,
+  })
+  const categories = [
+    {
+      id: 1,
+      name: 'Breakfast',
+      items: [
+        { id: 1, name: 'Oats', is_extra: false, photo_url: null, varieties: [variety(1, 'Quick oats'), variety(2, 'Steel-cut oats', { shown: false })] },
+        { id: 2, name: 'Cereal', is_extra: false, photo_url: null, varieties: [variety(3, 'Corn flakes', { stock: 4 })] },
+      ],
+    },
+    { id: 2, name: 'Bakery', items: [{ id: 3, name: 'Bread', is_extra: true, photo_url: null, varieties: [variety(4, 'White bread')] }] },
+    { id: 3, name: 'Snacks', items: [] },
+  ]
+  const names = (picked: ReturnType<typeof pickFood>) =>
+    picked.flatMap((category) => category.items.flatMap((item) => item.varieties.map((v) => v.name)))
+
+  it('keeps food and extras apart, and drops empty categories', () => {
+    expect(pickFood(categories, { isExtra: true, search: '', withHidden: true }).map((c) => c.name)).toEqual(['Bakery'])
+    expect(pickFood(categories, { isExtra: false, search: '', withHidden: true }).map((c) => c.name)).toEqual(['Breakfast'])
+  })
+
+  it('leaves hidden food off the check', () => {
+    expect(names(pickFood(categories, { isExtra: false, search: '', withHidden: false }))).toEqual(['Quick oats', 'Corn flakes'])
+  })
+
+  it('finds food by its category, item or variety name, ignoring capitals', () => {
+    expect(names(pickFood(categories, { isExtra: false, search: 'OAT', withHidden: true }))).toEqual(['Quick oats', 'Steel-cut oats'])
+    expect(names(pickFood(categories, { isExtra: false, search: 'corn', withHidden: true }))).toEqual(['Corn flakes'])
+    expect(names(pickFood(categories, { isExtra: false, search: 'breakfast', withHidden: false }))).toEqual(['Quick oats', 'Corn flakes'])
+  })
+
+  it('can show only the food that needs checking', () => {
+    // Corn flakes has a number and was never counted.
+    expect(names(pickFood(categories, { isExtra: false, search: '', withHidden: false, onlyToCheck: true }))).toEqual(['Corn flakes'])
   })
 })

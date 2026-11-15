@@ -1167,15 +1167,7 @@ button.backup-add:hover:not(:disabled) {
   font-weight: 600;
 }
 
-/* ---------- one "+ Add food" at the top of Stock, and the Packed tick (15 Nov) ---------- */
-
-.add-food-top {
-  margin: 0.6rem 0 0.4rem;
-}
-
-.add-food-top .add-button {
-  width: auto;
-}
+/* ---------- the Packed tick (15 Nov) ---------- */
 
 /* The tick after Packed, on a white card like after a hand-over. */
 .packed-done {

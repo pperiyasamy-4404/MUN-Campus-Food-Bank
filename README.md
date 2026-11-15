@@ -8,7 +8,7 @@ A booking system for a university campus food bank. Students book a pickup time 
 
 It was built for the Campus Food Bank at Memorial University of Newfoundland (MUN) in St. John's. **It is a working prototype with made-up data.** It's an independent project, not an official MUN or Campus Food Bank system, and real students don't use it yet.
 
-**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (650 tests) · Vitest (51 page tests) · Playwright (5 browser tests) · GitHub Actions
+**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (650 tests) · Vitest (55 page tests) · Playwright (6 browser tests) · GitHub Actions
 
 <p>
   <img src="docs/screenshots/2-choose-food.png" alt="A student choosing food: cards with photos, dietary tags and stock badges, a 10-minute hold countdown, and a Book button" width="68%">
@@ -43,7 +43,7 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 - **Packing queue:** bags for today, earliest first. It shows "Sam is packing" so two people don't pack the same bag.
 - **Pack a bag:** tick each item as Picked or Out of stock. Substitutes are filled in automatically in the student's order. Any swap goes on a sticky note, like "Sunflower oil → rice". Marking a food out of stock flags every other bag that booked it.
 - **Counter:** find the bag by its code, or by MUN card number if the student has no code. Type the number from the card to check it matches, and hand it over. Booked extras are in the bag; any others asked for there are handed out but not recorded (see E4). Walk-ins have a page of their own, and a first-time walk-in can get a setup code straight away.
-- **Stock:** most food is just "In stock" or "Few left". Food worth sharing out exactly, like 6 jars from one donation, gets a number. Any volunteer can add food, photos, categories and tags.
+- **Stock:** two tabs. **Check the shelf** is one line per food with In stock, Few left, Out of stock and Count, for the check before booking opens; food worth sharing out exactly, like 6 jars from one donation, gets a number. **Food list** is for adding food (with a new category or tag made right in the form), photos, names, tags and hiding food. Any volunteer can do both.
 - **Fix a pickup:** after the day is over, change a no-show to picked up or back. Every fix is logged with who made it.
 
 **Coordinators**
@@ -69,7 +69,7 @@ A request goes from the phone through Caddy to one of two app processes. The doo
 |---|---|
 | ![Book a pickup: pickup days with free 10-minute times](docs/screenshots/1-pick-a-time.png) **Student:** pick a time | ![Your booking: the three-character code, the time, the food, an extra and substitutes](docs/screenshots/3-your-booking.png) **Student:** the booking and its code |
 | ![Packing queue: bags to pack and bags packed, with who packed them](docs/screenshots/4-packing-queue.png) **Volunteer:** packing queue | ![Pack a bag: Picked and Out of stock buttons for each item, substitutes, sticky note](docs/screenshots/5-pack-a-bag.png) **Volunteer:** pack a bag |
-| ![Hand over a bag: the bag found by its code](docs/screenshots/6-counter.png) **Volunteer:** the counter | ![Food and stock: In stock, Few left and Out of stock buttons](docs/screenshots/9-stock.png) **Volunteer:** stock |
+| ![Hand over a bag: the bag found by its code](docs/screenshots/6-counter.png) **Volunteer:** the counter | ![Food and stock, Check the shelf: one line per food with In stock, Few left, Out of stock and Count](docs/screenshots/9-stock.png) **Volunteer:** stock |
 | ![Pickup days: booking status for each day, Close this day, Move booking times](docs/screenshots/7-coordinator-days.png) **Coordinator:** pickup days | ![Weekly totals, with small numbers shown as "fewer than 5"](docs/screenshots/8-weekly-totals.png) **Coordinator:** weekly totals |
 
 ## Rules it enforces
@@ -246,14 +246,14 @@ cd backend
 - **the lock order:** every lock in every request and race test is checked against the one order, so a lock out of order fails the test it happens in
 - **random days:** Hypothesis makes up 150 pickup days of booking, cancelling, packing, handing over, no-shows, fixes and closing, and checks after every step that every tin is either on the shelf or in a live booking
 
-The pages have 48 tests of their own (Vitest), for the rules they check before asking the server: what still needs a tap before Packed, one of each item at the counter, the old-system question, what needs checking on the Stock page, the food list kept when time runs out, the calendar file, and Newfoundland times shown right wherever the browser is:
+The pages have 55 tests of their own (Vitest), for the rules they check before asking the server: what still needs a tap before Packed, one of each item at the counter, the old-system question, what needs checking on the Stock page and what its search finds, the food list kept when time runs out, the calendar file, and Newfoundland times shown right wherever the browser is:
 
 ```powershell
 cd frontend
 npm test
 ```
 
-And 5 browser tests (Playwright) use the real pages on a fresh demo, by themselves: a student books, a volunteer packs a bag and hands it over, a first walk-in gets a setup code, the coordinator closes a day, and the coordinator adds a volunteer on the Accounts tab:
+And 6 browser tests (Playwright) use the real pages on a fresh demo, by themselves: a student books, a volunteer packs a bag and hands it over, a volunteer checks the shelf and adds and edits food on Stock, a first walk-in gets a setup code, the coordinator closes a day, and the coordinator adds a volunteer on the Accounts tab:
 
 ```powershell
 cd frontend

@@ -1,182 +1,630 @@
-/* ---------- the stock page ---------- */
+/* ---------- the Stock page (rebuilt 15 Nov: two tabs, one job each) ---------- */
+
+/* The tabs and the search box, on one line on a laptop. */
+.stock-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  margin: 0.4rem 0 1.2rem;
+}
+
+.stock-tabs {
+  flex: 0 1 30rem;
+  margin: 0;
+}
+
+.stock-search {
+  flex: 1 1 16rem;
+}
+
+.stock-search input {
+  width: 100%;
+  margin: 0;
+}
+
+/* ---------- Check the shelf ---------- */
+
+.stock-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
 
 .stock-notice p {
-  margin: 0.2rem 0;
+  margin: 0.15rem 0;
 }
 
-.stock-notice .check {
-  margin: 0.5rem 0 0.1rem;
+.stock-notice-done {
+  border-left-color: var(--alert-success-accent);
 }
 
-.item-header {
-  display: flex;
-  align-items: baseline;
-  gap: 0.8rem;
+.stock-help {
+  margin: 0.7rem 0 1.2rem;
 }
 
-.stock-list {
-  list-style: none;
-  margin: 0.3rem 0 0.4rem;
-  padding: 0;
+/* "9" on the Check the shelf tab: a small round badge. */
+.stock-tabs .due-count {
+  display: inline-block;
+  min-width: 1.5rem;
+  margin-left: 0.45rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--status-limited-edge);
+  color: var(--status-on-color-text);
+  font-size: 0.85rem;
+  line-height: 1.5rem;
 }
 
-/* One variety: what it is on the left, the count box on the right. On a phone, one under the other. */
-.stock-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.2rem 1rem;
-  align-items: center;
-  padding: 0.6rem 0.7rem;
-  margin: 0.4rem 0;
+.check-section {
+  margin-bottom: 1.6rem;
+}
+
+/* A table on a laptop: food, stock now, last checked, the buttons. */
+.check-table {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
+  background: var(--bg-page);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
 }
 
-@media (width < 40rem) {
-  .stock-row {
-    grid-template-columns: 1fr;
-  }
+.check-head,
+.check-row {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1.5fr) minmax(9rem, 1fr) minmax(10rem, 1fr) auto;
+  gap: 0.3rem 1rem;
+  align-items: center;
+  padding: 0.55rem 1rem;
 }
 
-.stock-row-stale {
-  border-left: 4px solid var(--alert-warning-accent);
-}
-
-.stock-row-hidden {
+.check-head {
   background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.875rem;
+  font-weight: 700;
   color: var(--text-secondary);
 }
 
-.stock-row > .count-saved,
-.stock-row > .field-error,
-.stock-row > .editor {
-  grid-column: 1 / -1;
+.check-head span:last-child {
+  text-align: right;
 }
 
-/* In stock / Few left / Out of stock (decided 12 Nov). The pressed one is filled and ticked. */
-.stock-controls {
-  display: grid;
-  gap: 0.4rem;
-  justify-items: start;
+h3.check-category {
+  margin: 0;
+  padding: 0.7rem 1rem 0.3rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--section-title);
 }
 
-.level-buttons {
+.check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.check-row {
+  border-top: 1px solid var(--border-subtle);
+  border-left: 4px solid transparent;
+  padding-left: calc(1rem - 4px);
+}
+
+.check-list .check-row:first-child {
+  border-top-color: transparent;
+}
+
+.check-row:hover {
+  background: var(--bg-surface);
+}
+
+/* Needs checking: a gold edge, a small "Check" badge, and the date in bold. */
+.check-row-due {
+  border-left-color: var(--alert-warning-accent);
+}
+
+.due-badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--status-limited-bg);
+  border: 1px solid var(--status-limited-edge);
+  font-size: 0.8rem;
+  font-weight: 700;
+  vertical-align: 0.1em;
+}
+
+.check-now,
+.check-when {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
+  flex-direction: column;
+  gap: 0.1rem;
 }
 
-button.level-button {
-  padding: 0.35rem 0.7rem;
+.check-booked {
+  font-size: 0.875rem;
 }
 
-/* The one that's chosen: claret, white words, and a tick. */
-button.level-button-on,
-button.level-button-on:hover:not(:disabled) {
-  background: var(--action-primary-bg);
-  color: var(--text-on-claret);
+.check-when {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.check-when-due {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* The four buttons, joined into one bar so they read as one choice. */
+.check-buttons {
+  display: inline-flex;
+  justify-self: end;
+}
+
+.check-buttons button.level-button {
+  min-height: 2.4rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 0;
+  margin-left: -1px;
+  white-space: nowrap;
+}
+
+.check-buttons button.level-button:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+  margin-left: 0;
+}
+
+.check-buttons button.level-button:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+  margin-left: 0.4rem;
+}
+
+/* The one that's chosen: a soft claret wash, a stronger edge, and a tick. Not solid
+   claret: with one on every row, solid made a wall of colour. */
+.check-buttons button.level-button-on,
+.check-buttons button.level-button-on:hover:not(:disabled) {
+  position: relative;
+  z-index: 1;
+  background: var(--choice-on-bg);
+  color: var(--text-link);
+  border-color: var(--action-primary-bg);
+  box-shadow: inset 0 0 0 1px var(--action-primary-bg);
 }
 
 button.level-button-on::before {
   content: "✓ ";
 }
 
-.stock-about p {
+/* Under the row: why it needs checking, the count box, what was saved. */
+.check-note,
+.check-count,
+.check-saved {
+  grid-column: 1 / -1;
+  margin: 0.1rem 0 0.2rem;
+}
+
+.check-note {
+  font-size: 0.95rem;
+}
+
+.check-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.7rem;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.check-count label {
+  font-weight: 700;
+}
+
+.check-count input {
+  width: 6rem;
   margin: 0;
 }
 
-.stock-name {
+.check-saved {
+  font-weight: 700;
+  text-align: right;
+}
+
+/* Narrower screens: the columns stack, the buttons go under the food. */
+@media (width < 56rem) {
+  .check-head {
+    display: none;
+  }
+
+  .check-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .check-food {
+    grid-column: 1 / -1;
+  }
+
+  .check-buttons {
+    grid-column: 1 / -1;
+    justify-self: start;
+    flex-wrap: wrap;
+  }
+
+  .check-count,
+  .check-saved {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+/* ---------- Food list ---------- */
+
+.food-list-top {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: 0.6rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.food-list-tags {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
   align-items: center;
 }
 
-.stock-age {
-  color: var(--text-secondary);
+.food-list-section {
+  margin-bottom: 1.4rem;
 }
 
-/* Needs checking: black and bold. The row's gold bar marks it too. */
-.stock-age-stale {
+.food-list-card {
+  padding-bottom: 0.4rem;
+}
+
+.food-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.food-line {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.food-line:first-child {
+  border-top: none;
+}
+
+/* One food: a small photo, its name and varieties, and Edit. */
+.food-line-row {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.6rem 0;
+}
+
+.food-line-row .food-photo,
+.food-line-row .food-photo-none,
+.photo-editor .food-photo,
+.photo-editor .food-photo-none {
+  width: 4.5rem;
+  height: 3.4rem;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.food-line-varieties {
+  margin: 0.1rem 0 0;
   color: var(--text-primary);
+  font-size: 0.95rem;
+}
+
+.food-line-open {
+  background: var(--bg-surface);
+  margin: 0 -1rem;
+  padding: 0 1rem 1rem;
+  border-radius: var(--radius);
+}
+
+/* Edit: the photo on the left, the names and varieties on the right. */
+.item-editor {
+  display: grid;
+  grid-template-columns: 12rem 1fr;
+  gap: 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--bg-page);
+}
+
+@media (width < 44rem) {
+  .item-editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+.item-editor-label {
+  display: block;
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
-.count-form {
+.item-editor-field {
+  margin-bottom: 1rem;
+}
+
+.variety-editors {
+  list-style: none;
+  margin: 0 0 0.8rem;
+  padding: 0;
+}
+
+/* One variety on one line: its name (with Hide under it), then its tags. */
+.variety-editor {
+  display: grid;
+  grid-template-columns: minmax(13rem, 17rem) 1fr;
+  gap: 0.3rem 1.5rem;
+  align-items: start;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.variety-editor .tag-checks {
   margin: 0;
 }
 
-.count-form label {
-  display: block;
-  font-weight: 700;
+.variety-editor .tag-checks legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-.count-controls {
+p.variety-editor-show {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  align-items: center;
+  margin: 0.1rem 0 0;
+}
+
+@media (width < 50rem) {
+  .variety-editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+.variety-editor > .field-error {
+  grid-column: 1 / -1;
+}
+
+.variety-hidden {
+  color: var(--text-secondary);
+}
+
+.variety-editor-name {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* A name that can be fixed in place: Save shows only once it's changed. */
+.name-box {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
   align-items: center;
 }
 
-.count-controls input {
-  width: 5.5rem;
-  margin-top: 0.2rem;
+.name-box input {
+  width: min(20rem, 100%);
+  margin: 0;
 }
 
-.count-controls button {
-  padding: 0.45rem 0.8rem;
+.name-box .field-error {
+  flex-basis: 100%;
+  margin: 0;
 }
 
-.count-saved {
-  margin: 0.2rem 0 0;
-  color: var(--text-primary);
-  font-weight: 700;
+.photo-editor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
 }
 
-.editor,
-.inline-form,
-.rename {
-  margin: 0.5rem 0;
-  padding: 0.7rem 0.9rem;
+.photo-editor .food-photo,
+.photo-editor .food-photo-none {
+  width: 12rem;
+  height: 9rem;
+}
+
+.photo-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+}
+
+/* "Change photo": looks like a secondary button. It's a label around a hidden file box. */
+.photo-button {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--action-primary-bg);
   border-radius: var(--radius);
+  background: var(--bg-page);
+  color: var(--text-link);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.photo-button:hover {
   background: var(--bg-surface);
-  border: 1px dashed var(--border-subtle);
+}
+
+.photo-button.busy {
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+  background: var(--bg-surface);
+  cursor: wait;
+}
+
+.empty-categories ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.empty-categories li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  align-items: center;
+  padding: 0.4rem 0;
+}
+
+/* ---------- the forms ---------- */
+
+.add-form {
+  margin-bottom: 1.5rem;
+}
+
+.add-kind {
+  max-width: 24rem;
+  margin: 0.6rem 0 0.3rem;
+}
+
+.add-kind-hint {
+  margin: 0 0 1rem;
+}
+
+/* Two boxes side by side on a laptop: category | new category, item | variety. */
+.add-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.5rem;
+}
+
+@media (width < 40rem) {
+  .add-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.add-grid .field select {
+  width: 100%;
 }
 
 .tag-checks {
   border: none;
-  margin: 0 0 0.8rem;
+  margin: 0.4rem 0 1rem;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2rem 1rem;
+  gap: 0.3rem 1.2rem;
+  align-items: center;
 }
 
 .tag-checks legend {
-  font-weight: 600;
+  font-weight: 700;
   padding: 0;
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.3rem;
 }
 
 .tag-checks .check {
   margin: 0;
 }
 
-.add-button {
-  margin: 0.4rem 0 0.8rem;
+.new-tag {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
 }
 
-.add-form h3 {
-  margin-bottom: 0.5rem;
+.new-tag input {
+  width: 11rem;
+  margin: 0;
+}
+
+.stock-choice {
+  border: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+.stock-choice legend {
+  font-weight: 700;
+  padding: 0;
+  margin-bottom: 0.3rem;
+}
+
+.stock-choice .check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  min-height: 0;
+  margin: 0.5rem 0;
+}
+
+/* Level with the first line of words. */
+.stock-choice .check input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.15rem 0 0;
+}
+
+.stock-choice-number {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0.4rem 0 0 1.7rem;
+}
+
+.stock-choice-number label {
+  font-weight: 700;
+}
+
+.stock-choice-number input {
+  width: 6rem;
+  margin: 0;
+}
+
+.inline-form,
+.rename {
+  margin: 0.5rem 0;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.inline-form h4 {
+  margin: 0 0 0.5rem;
+}
+
+.add-variety {
+  margin-top: 0.2rem;
 }
 
 h2.in-card {
   margin-top: 0;
   padding-top: 0;
   border: none;
-}
-
-.two-forms {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 1rem;
 }

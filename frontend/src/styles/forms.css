@@ -22,7 +22,8 @@ form {
   color: var(--text-secondary);
 }
 
-input:not([type='checkbox']),
+/* Text boxes. Not tick boxes or radio dots: they keep the browser's own size. */
+input:not([type='checkbox'], [type='radio']),
 select {
   box-sizing: border-box;
   width: 100%;
