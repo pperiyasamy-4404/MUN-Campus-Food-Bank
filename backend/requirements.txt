@@ -19,3 +19,5 @@ tzdata==2026.6
 # Tests
 pytest==9.2.0
 httpx2==2.16.0
+# Random sequences of bookings, packing and fixes, checking the stock always adds up (review M2)
+hypothesis==6.170.15
