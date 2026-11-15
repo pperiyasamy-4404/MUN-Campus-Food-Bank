@@ -27,8 +27,9 @@ Nothing runs the jobs script here, so the 6 pm no-show stays undone unless you
 run it yourself. Stop the demo with Ctrl+C. Run it again for a fresh start.
 """
 
+import os
 import sys
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from app.config import BACKEND_DIR, config
 
@@ -160,6 +161,9 @@ def serve_the_website() -> None:
 
 
 def main() -> None:
+    # Another port with DEMO_PORT=8002, say: the browser tests (frontend/e2e) use one of
+    # their own, so they never meet a server already running on 8000.
+    port = int(os.environ.get("DEMO_PORT", "8000"))
     sys.stdout.reconfigure(line_buffering=True)  # show each line at once, even when the output goes to a file
     start = next_thursday_4pm(datetime.now(UTC))
     shift = start - datetime.now(UTC)
@@ -185,11 +189,11 @@ def main() -> None:
     print("  202300005   student, can book next Monday")
     print("  202300004   student, picked up last Monday (so can't book for 30 days)")
     print()
-    print("Open http://localhost:8000   (Ctrl+C stops it)")
+    print(f"Open http://localhost:{port}   (Ctrl+C stops it)")
 
     import uvicorn
 
-    uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
 
 
 if __name__ == "__main__":

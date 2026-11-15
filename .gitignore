@@ -18,3 +18,7 @@ backend/errors.log*
 
 # Hypothesis keeps the examples it tried here (tests/test_stock_property.py)
 .hypothesis/
+
+# Playwright browser tests (frontend/e2e): results and the report of the last run
+frontend/test-results/
+frontend/playwright-report/
