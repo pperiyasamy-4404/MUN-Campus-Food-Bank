@@ -1100,3 +1100,13 @@ Checked: 63 page tests (4 new), the 6 browser tests (the close-a-day one now ope
 **Smaller accessibility fixes.** On a short screen (under 500 px high, like a laptop at 200% zoom) the hold bar scrolls away with the page, so the two sticky bars no longer cover about 40% of the screen; the slim Book bar stays. The food's name, which opens its card, is 44 px tall like every other button (it was 28). The smallest text is 14 px (the Check badge and the category over a food card were 12.8). The Stock tab is read as "Check the shelf, 9 to check", not "Check the shelf9 to check".
 
 Checked: 666 server tests, 63 page tests, the 6 browser tests, and axe (clean) on Your booking, Choose your food at 200% zoom, Check the shelf, a search with no match, a food's window, a new card on Accounts and Weekly totals on a phone.
+
+## 2026-11-15 (late night): a footer with the food bank's own details
+
+Prakash pasted the Campus Food Bank's page from mun.ca and asked for a footer from it. Every page now ends with three short columns: **Where** (basement of the Global Learning Centre, formerly Corte Real, Burton's Pond Apartments; room CA1000, next to the elevator; building 40B on the campus map), **Hours** (with "Closed when the St. John's campus closes for bad weather."), and **Contact** (foodbank@mun.ca, and how to arrange a donation outside client hours). Your booking now says where to go under the code, and "Questions? Email foodbank@mun.ca". That was the one review item left waiting for the food bank's details.
+
+**The hours come from the settings, not the page.** A new public address, `GET /api/pickup-hours`, gives the weekly hours in words ("Mondays, 3:30 p.m. to 7:30 p.m."), so the footer changes when the coordinator changes the hours. The place and the email are written once, in `frontend/src/foodBankInfo.ts`; they change rarely, and a setting for them can come later if the food bank wants to edit them itself.
+
+**Left out on purpose.** The food bank's privacy notice: it describes the food bank's own records (name, MCP number, date of birth, address, shared with the Community Food Sharing Association), which this app never collects (P3), so it would mislead here. The calendar file still has no place in it: its title never says "food bank" (review S-5c), and a room number would say it for us.
+
+Checked: 667 server tests (1 new), 63 page tests, the 6 browser tests, and axe clean on the home page at phone and laptop width and on Your booking.

@@ -177,3 +177,14 @@ def test_a_new_day_after_midnight_is_read_again(client, db_with_sample_week, mon
     assert len(pickup_days(client)) == 1
     stop_the_clock_at(at(date(2026, 11, 10), time(0, 0)))
     assert pickup_days(client) == []
+
+
+def test_the_weekly_hours_for_the_footer(client, db_with_sample_week):
+    """Anyone can read them, in words, from the settings (15 Nov)."""
+    answer = client.get("/api/pickup-hours")
+
+    assert answer.status_code == 200
+    assert answer.json() == [
+        {"weekday": 1, "day": "Monday", "starts": "3:30 p.m.", "ends": "5:30 p.m."},
+        {"weekday": 4, "day": "Thursday", "starts": "3:30 p.m.", "ends": "5:30 p.m."},
+    ]

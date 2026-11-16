@@ -13,9 +13,9 @@ from sqlalchemy.orm import Session
 
 from app.config import config
 from app.deps import DB, Now
-from app.models import PickupDay, Slot
+from app.models import PickupDay, PickupHours, Slot
 from app.services.booking import places_held
-from app.services.pickup_days import NEWFOUNDLAND, BookingStatus, booking_status
+from app.services.pickup_days import NEWFOUNDLAND, BookingStatus, booking_status, say_time
 
 router = APIRouter(prefix="/api")
 
@@ -43,6 +43,35 @@ class PickupDayOut(BaseModel):
     pickup_starts_at: datetime
     pickup_ends_at: datetime
     slots: list[SlotOut]
+
+
+class WeeklyHours(BaseModel):
+    # 1 is Monday.
+    weekday: int
+    day: str
+    starts: str
+    ends: str
+
+
+WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+@router.get("/pickup-hours")
+def weekly_pickup_hours(db: DB) -> list[WeeklyHours]:
+    """The weekly hours from the settings, for the footer on every page (15 Nov).
+
+    From the settings, not written into the page, so the footer changes when the
+    coordinator changes the hours. Anyone can read it: the food bank's hours are public.
+    """
+    return [
+        WeeklyHours(
+            weekday=hours.weekday,
+            day=WEEKDAY_NAMES[hours.weekday - 1],
+            starts=say_time(hours.starts_at),
+            ends=say_time(hours.ends_at),
+        )
+        for hours in db.scalars(select(PickupHours).order_by(PickupHours.weekday))
+    ]
 
 
 @router.get("/pickup-days")

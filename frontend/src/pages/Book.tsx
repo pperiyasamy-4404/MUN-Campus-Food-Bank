@@ -5,6 +5,7 @@ import { Problem } from '../forms.tsx'
 import { useMe } from '../me.ts'
 import { showClock, showDate, showDayAndClock } from '../time.ts'
 import { ChooseFood } from './ChooseFood.tsx'
+import { FOOD_BANK } from '../foodBankInfo.ts'
 import { inOrder } from '../dayOrder.ts'
 import { WalkInsOnly } from '../PickupDayList.tsx'
 import { PageHeading } from '../PageHeading.tsx'
@@ -595,6 +596,10 @@ function YourBooking({
           <strong>{showDayAndClock(booking.starts_at)}</strong>
         </p>
         <p>Say this code at the counter, and bring your MUN card: the volunteer checks it before handing over your bag.</p>
+        {/* Where to go (UX review, 15 Nov: a first-time booker had to guess). */}
+        <p className="where-to-go">
+          <strong>Where:</strong> {FOOD_BANK.room}, {FOOD_BANK.where.charAt(0).toLowerCase() + FOOD_BANK.where.slice(1)}.
+        </p>
         {/* A file for the student's own calendar, made on the phone (review S-5c, 14 Nov). */}
         <button type="button" className="secondary" onClick={addToCalendar}>
           <Icon name="calendar" className="button-icon" /> Add to calendar
@@ -662,6 +667,9 @@ function YourBooking({
           {booking.if_you_cant_come ?? "If you can't come, your food goes back on the shelf for others."}
         </p>
       )}
+      <p className="muted">
+        Questions? Email <a href={`mailto:${FOOD_BANK.email}`}>{FOOD_BANK.email}</a>
+      </p>
       {askingToCancel && (
         <CancelBooking
           day={showDate(booking.pickup_date)}

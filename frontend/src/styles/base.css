@@ -144,3 +144,51 @@ h4 {
   background: var(--status-full-bg);
   border-left: 3px solid var(--status-full-edge);
 }
+
+/* ---------- the footer on every page (15 Nov) ----------
+   Where the food bank is, its hours and its email, from its own page on mun.ca.
+   A quiet grey band, so it never competes with the page above it. */
+.site-footer {
+  margin-top: 3rem;
+  background: var(--bg-surface);
+  border-top: 4px solid var(--accent-line);
+  color: var(--text-primary);
+}
+
+.site-footer-inner {
+  max-width: 66rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1.25rem 2rem;
+}
+
+.site-footer h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+/* No underline bar under these small headings, unlike the page's own h2. */
+.site-footer h2::after {
+  display: none;
+}
+
+.site-footer p,
+.site-footer ul {
+  margin: 0 0 0.5rem;
+}
+
+.site-footer ul {
+  list-style: none;
+  padding: 0;
+}
+
+.site-footer-quiet {
+  color: var(--text-secondary);
+}
+
+.where-to-go {
+  margin-top: 0.4rem;
+}

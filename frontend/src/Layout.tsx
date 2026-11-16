@@ -6,6 +6,7 @@ import logoMark from './assets/logo-mark-white.png'
 import { useOnline } from './ui/hooks.ts'
 import { LineIcon, type LineShape } from './ui/LineIcon.tsx'
 import { Loading } from './ui/Loading.tsx'
+import { SiteFooter } from './ui/SiteFooter.tsx'
 import { WelcomeSplash } from './ui/WelcomeSplash.tsx'
 
 // Browsers that can't do a smooth change between pages (React's <ViewTransition>)
@@ -141,6 +142,7 @@ export function Layout() {
           </div>
         </main>
       </ViewTransition>
+      <SiteFooter />
       {leaving && (
         <WelcomeSplash
           goodbye
