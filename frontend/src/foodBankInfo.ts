@@ -5,6 +5,6 @@
 
 export const FOOD_BANK = {
   room: 'Room CA1000, Global Learning Centre',
-  detail: 'Basement, next to the elevator',
+  detail: 'Basement',
   email: 'foodbank@mun.ca',
 } as const
