@@ -5,6 +5,7 @@ import { Problem } from '../forms.tsx'
 import { useMe } from '../me.ts'
 import { showClock, showDate, showDayAndClock } from '../time.ts'
 import { ChooseFood } from './ChooseFood.tsx'
+import { inOrder } from '../dayOrder.ts'
 import { WalkInsOnly } from '../PickupDayList.tsx'
 import { PageHeading } from '../PageHeading.tsx'
 import { BookingSteps } from '../ui/BookingSteps.tsx'
@@ -339,7 +340,7 @@ function ChooseTime({
           last pickup.
         </p>
       )}
-      {days.map((day) => (
+      {inOrder(days).map((day) => (
         <article className="card" key={day.pickup_date}>
           <header className="card-header">
             <h2 className="in-card">{showDate(day.pickup_date)}</h2>
@@ -425,9 +426,12 @@ function DayChoices({
               onClick={() => onChoose(slot)}
             >
               <span className="slot-time">{showClock(slot.starts_at)}</span>
-              <span className="slot-places">
-                {slot.free ? 'Free' : justTaken.includes(slot.id) ? 'Just taken' : 'Taken'}
-              </span>
+              {/* Only taken times get a word: free is the plain look (UX review, 15 Nov). */}
+              {slot.free ? (
+                <span className="visually-hidden">, free</span>
+              ) : (
+                <span className="slot-places">{justTaken.includes(slot.id) ? 'Just taken' : 'Taken'}</span>
+              )}
             </button>
           </li>
         ))}

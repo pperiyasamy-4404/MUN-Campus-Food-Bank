@@ -46,3 +46,43 @@
   max-width: 38rem;
   font-size: 1.05rem;
 }
+
+/* ---------- a pickup day folded to its date (UX review, 15 Nov) ----------
+   On the home page only the first day is open. The others show their date and
+   status, and open with a tap on that bar. */
+
+.day-fold > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.day-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.day-fold > summary .fold-hint {
+  margin-inline-start: auto;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.day-fold[open] > summary .fold-hint {
+  transform: rotate(-135deg);
+}
+
+.day-fold:not([open]) {
+  padding-bottom: 0;
+}
+
+.day-fold:not([open]) > summary {
+  margin-bottom: 0;
+}
+
+/* "See all 33 foods" under the first few on the home page. */
+.see-all {
+  margin: 0 0 1.5rem;
+}

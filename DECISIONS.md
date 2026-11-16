@@ -1066,3 +1066,21 @@ A second reviewer went through every page as a student, a volunteer and a coordi
 **Settings warns before losing changes.** Once something is changed, the Save bar stays at the bottom of the screen with "You have changes that aren't saved.", and leaving asks first: a link in the app opens our own box, and closing or reloading the tab gets the browser's own question. The app uses `<BrowserRouter>`, which has no `useBlocker`, so `ui/useLeaveWarning.tsx` catches link clicks itself. Settings now says "Students per time", "Backups per booking" and "varieties", the words the rest of the app uses.
 
 Checked: 665 server tests (5 new or changed for B1, B2 and B4, and the old sentences updated), 59 page tests, the 6 browser tests (the walk-in one had been checking for the wrong heading of B3), and a look at every changed page in Edge on the demo.
+
+## 2026-11-15 (late night): the UX review, batch 2, shorter pages
+
+**The counter and walk-ins: the shelf as a short list, not photo cards.** For a bag that was short, 31 big food cards came between the bag and the card box, so "Hand over" was 2,400 pixels down on a laptop and 8,400 on a phone; a volunteer with a queue might not find it. Now the shelf is a list: a small photo, the food, and one line per variety with its Add or − 1 + buttons, under a search box ("Find food, like beans"; every word must match, and food already chosen always stays, `shelfMatching` in counterTools.ts, with tests). The list scrolls inside its own box (at most 26rem, or 60% of the screen), so the card box and Hand over, or Record, are a short way below. The short-bag page went from 2,871 to 1,607 pixels on a laptop, and Walk-in on a phone from about 4,000 to 2,071. Record says how many things it records, like the student's Book button ("Record the walk-in (3 things)"). Why not photo cards here: volunteers know the food, and speed at the counter matters more than pictures.
+
+**Choosing food on a phone: smaller photos, and a row of categories.** Prakash wanted to keep the photos (decided on purpose on 7 Nov). On a phone, each food card now has its photo as a small square on the left (5.5rem) instead of across the top, and a row of category buttons (Breakfast, Canned, Cooking... Extras) under the filters jumps to that category. Choose your food went from 11,500 to 6,338 pixels, and the first Add button is on the first screen. On a laptop the cards are as before. Buttons, not #links, so the page address doesn't change.
+
+**The home page.** Only the first day that can still be booked is open; the others are folded to their date and status, and open with a tap. Days that are over or closed come last, on the home page and on Book. The food shows the first 6 with "See all 18 foods" (a diet filter shows everything that fits). The home page went from 14,500 to about 4,500 pixels on a phone.
+
+**Only taken times get a word.** 24 green "Free" labels said nothing a plain button doesn't; now only "Taken", "Full" and "Just taken" show. Screen readers still hear "free".
+
+**A shorter header on a phone.** Log out sat on its own line, and staff tabs took two or three lines (135 to 228 pixels, up to 28% of the first screen). Now the name and Log out share the first line (for staff, the MUN mark alone, so the username fits too; the name is still read out), and the tabs are one row that scrolls sideways, with the tab you're on brought into view.
+
+**Found on the way: hidden words stretched the page.** The words only screen readers hear are placed with `position: absolute`. Inside a box that scrolls, they escaped it and made the page 1,300 pixels longer, empty at the bottom. The scrolling boxes are now positioned, so the words stay inside.
+
+Not done, as Prakash chose: the staff tabs keep their order, and staff still land on Counter.
+
+Checked: 63 page tests (4 new), the 6 browser tests (the close-a-day one now opens the folded closed day on the home page), page heights and axe (no problems) on the demo in Edge at 375 and 1366 pixels.

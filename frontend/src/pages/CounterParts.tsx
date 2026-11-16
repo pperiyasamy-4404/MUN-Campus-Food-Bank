@@ -1,7 +1,8 @@
+import { useId, useState, type ReactNode } from 'react'
 import { NavLink } from 'react-router'
 import type { ShelfFood } from '../api.ts'
-import { FoodCard, FoodRow, StockNote } from '../FoodCards.tsx'
-import { byItem, total, whyNotMore, type Chosen } from './counterTools.ts'
+import { FoodPhoto, StockNote } from '../FoodCards.tsx'
+import { byItem, shelfMatching, total, whyNotMore, type Chosen } from './counterTools.ts'
 
 // Pieces the counter pages share.
 
@@ -43,61 +44,116 @@ export function ShelfPicker({
 
   if (lines.length === 0) return <p className="muted">Nothing is left on the shelf that nobody booked.</p>
   return (
-    <div className="shelf">
-      <p className="shelf-count" role="status">
-        {total(chosen)} of {room} chosen
-      </p>
-      <div className="food-grid food-grid-small">
-        {byItem(lines).map((group) => {
-          const ofItem = group.lines.reduce((sum, line) => sum + (chosen[line.variety_id] ?? 0), 0)
-          return (
-            <FoodCard
-              key={group.itemId}
-              name={group.item}
-              photoUrl={group.lines[0].photo_url}
-              highlighted={ofItem > 0}
-              badge={ofItem > 0 ? `✓ ${ofItem}` : undefined}
+    <ShelfList
+      lines={lines}
+      chosen={chosen}
+      count={
+        <>
+          {total(chosen)} of {room} chosen
+        </>
+      }
+      action={(line) => {
+        const count = chosen[line.variety_id] ?? 0
+        const whyNot = whyNotMore(line, chosen, lines, room, maxPerItem, alreadyByItem[line.item_id] ?? 0)
+        if (count === 0 && whyNot !== null) return <span className="why-not">{whyNot}</span>
+        return (
+          <span className="choose-controls">
+            {count > 0 && (
+              <>
+                <button type="button" className="secondary" onClick={() => change(line, -1)}>
+                  −<span className="visually-hidden"> one {line.variety}</span>
+                </button>
+                <span className="count">{count}</span>
+              </>
+            )}
+            <button
+              type="button"
+              className={count === 0 ? 'add-button' : 'secondary'}
+              onClick={() => change(line, 1)}
+              disabled={whyNot !== null}
             >
-              {group.lines.map((line) => {
-                const count = chosen[line.variety_id] ?? 0
-                const whyNot = whyNotMore(line, chosen, lines, room, maxPerItem, alreadyByItem[line.item_id] ?? 0)
-                return (
-                  <FoodRow
-                    key={line.variety_id}
-                    name={line.variety}
-                    dim={count === 0 && whyNot !== null}
-                    note={<StockNote stock={line.stock} fewLeft={line.few_left} />}
-                  >
-                    {count === 0 && whyNot !== null ? (
-                      <span className="why-not">{whyNot}</span>
-                    ) : (
-                      <span className="choose-controls">
-                        {count > 0 && (
-                          <>
-                            <button type="button" className="secondary" onClick={() => change(line, -1)}>
-                              −<span className="visually-hidden"> one {line.variety}</span>
-                            </button>
-                            <span className="count">{count}</span>
-                          </>
-                        )}
-                        <button
-                          type="button"
-                          className={count === 0 ? 'add-button' : 'secondary'}
-                          onClick={() => change(line, 1)}
-                          disabled={whyNot !== null}
-                        >
-                          {count === 0 ? 'Add' : '+'}
-                          <span className="visually-hidden"> {line.variety}</span>
-                        </button>
-                      </span>
-                    )}
-                  </FoodRow>
-                )
-              })}
-            </FoodCard>
-          )
-        })}
+              {count === 0 ? 'Add' : '+'}
+              <span className="visually-hidden"> {line.variety}</span>
+            </button>
+          </span>
+        )
+      }}
+    />
+  )
+}
+
+/**
+ * The shelf as a short list, not photo cards (UX review, 15 Nov): a small photo, the
+ * food, and one line per variety, with a search box on top. The list scrolls inside
+ * its own box, so the card box and Hand over (or Record) stay a short way below,
+ * where a volunteer with a queue can find them. Before, 31 big cards pushed them
+ * 2,400 pixels down on a laptop and 8,400 on a phone.
+ */
+function ShelfList({
+  lines,
+  chosen,
+  count,
+  action,
+}: {
+  lines: ShelfFood[]
+  // How many of each variety is chosen, to mark the chosen food.
+  chosen: Record<number, number>
+  count?: ReactNode
+  action: (line: ShelfFood) => ReactNode
+}) {
+  const [search, setSearch] = useState('')
+  const searchId = useId()
+  const shown = shelfMatching(lines, search, chosen)
+  return (
+    <div className="shelf">
+      <div className="shelf-tools">
+        <label className="visually-hidden" htmlFor={searchId}>
+          Find food on the shelf
+        </label>
+        <input
+          id={searchId}
+          type="search"
+          placeholder="Find food, like beans"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          autoComplete="off"
+        />
+        {count && (
+          <p className="shelf-count" role="status">
+            {count}
+          </p>
+        )}
       </div>
+      {shown.length === 0 ? (
+        <p className="muted shelf-none">Nothing on the shelf matches “{search.trim()}”.</p>
+      ) : (
+        <ul className="shelf-list">
+          {byItem(shown).map((group) => {
+            const ofItem = group.lines.reduce((sum, line) => sum + (chosen[line.variety_id] ?? 0), 0)
+            return (
+              <li key={group.itemId} className={ofItem > 0 ? 'shelf-item shelf-item-chosen' : 'shelf-item'}>
+                <FoodPhoto url={group.lines[0].photo_url} name="" />
+                <div className="shelf-item-body">
+                  <strong className="shelf-item-name">{group.item}</strong>
+                  <ul className="shelf-varieties">
+                    {group.lines.map((line) => (
+                      <li key={line.variety_id} className="shelf-variety">
+                        <span className="shelf-variety-about">
+                          <span>{line.variety}</span>
+                          <span className="food-row-note">
+                            <StockNote stock={line.stock} fewLeft={line.few_left} />
+                          </span>
+                        </span>
+                        {action(line)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 }
@@ -113,42 +169,31 @@ export function ExtrasPicker({
   onChange: (chosen: Record<number, number>) => void
 }) {
   if (lines.length === 0) return <p className="muted">No extras today.</p>
+  // By variety, to mark what's chosen: chosen holds one variety per item.
+  const byVariety = Object.fromEntries(Object.values(chosen).map((varietyId) => [varietyId, 1]))
   return (
-    <div className="food-grid food-grid-small">
-      {byItem(lines).map((group) => {
-        const pickedId = chosen[group.itemId]
+    <ShelfList
+      lines={lines}
+      chosen={byVariety}
+      action={(line) => {
+        const picked = chosen[line.item_id] === line.variety_id
         return (
-          <FoodCard
-            key={group.itemId}
-            name={group.item}
-            photoUrl={group.lines[0].photo_url}
-            highlighted={pickedId !== undefined}
-            badge={pickedId !== undefined ? '✓ 1' : undefined}
+          <button
+            type="button"
+            className={picked ? 'chosen-button' : 'add-button'}
+            aria-pressed={picked}
+            onClick={() => {
+              const next = { ...chosen }
+              if (picked) delete next[line.item_id]
+              else next[line.item_id] = line.variety_id
+              onChange(next)
+            }}
           >
-            {group.lines.map((line) => {
-              const picked = pickedId === line.variety_id
-              return (
-                <FoodRow key={line.variety_id} name={line.variety} note={<StockNote stock={line.stock} fewLeft={line.few_left} />}>
-                  <button
-                    type="button"
-                    className={picked ? 'chosen-button' : 'add-button'}
-                    aria-pressed={picked}
-                    onClick={() => {
-                      const next = { ...chosen }
-                      if (picked) delete next[group.itemId]
-                      else next[group.itemId] = line.variety_id
-                      onChange(next)
-                    }}
-                  >
-                    {picked ? '✓ Added' : 'Add'}
-                    <span className="visually-hidden"> {line.variety}</span>
-                  </button>
-                </FoodRow>
-              )
-            })}
-          </FoodCard>
+            {picked ? '✓ Added' : 'Add'}
+            <span className="visually-hidden"> {line.variety}</span>
+          </button>
         )
-      })}
-    </div>
+      }}
+    />
   )
 }

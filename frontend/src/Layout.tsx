@@ -1,4 +1,4 @@
-import { useState, ViewTransition, type ReactNode } from 'react'
+import { useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useMe } from './me.ts'
 import { PageHeading } from './PageHeading.tsx'
@@ -25,6 +25,18 @@ export function Layout() {
   const onLogInPage = /^\/(staff\/)?(login|setup)$/.test(location.pathname)
   // Logging out shows a goodbye screen (13 Nov night), so it feels like something happened.
   const [leaving, setLeaving] = useState(false)
+  // On a phone the tabs are one row that scrolls sideways (UX review, 15 Nov): the tab
+  // you're on is brought into view, so Stock or Coordinator isn't hidden off the edge.
+  const tabs = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const row = tabs.current
+    const active = row?.querySelector<HTMLElement>('a.active')
+    if (!row || !active || row.scrollWidth <= row.clientWidth) return
+    const left = active.offsetLeft - row.offsetLeft
+    if (left < row.scrollLeft || left + active.offsetWidth > row.scrollLeft + row.clientWidth) {
+      row.scrollLeft = left - 16
+    }
+  }, [location.pathname])
 
   // The goodbye screen covers everything first; only then does the logging out
   // happen underneath it, so the page never jumps to Log in before the goodbye.
@@ -69,7 +81,7 @@ export function Layout() {
               </>
             )}
           </nav>
-          <nav aria-label="Main" className="tabs">
+          <nav aria-label="Main" className="tabs" ref={tabs}>
             <Tab to="/" end shape="calendar">
               Pickup days
             </Tab>

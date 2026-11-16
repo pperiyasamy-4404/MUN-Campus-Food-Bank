@@ -266,7 +266,7 @@ function TakeFood({
             onClick={record}
             disabled={sending || nothing || (checked.cancels !== null && !cancelBooking)} aria-busy={sending}
           >
-            {sending ? 'Saving...' : 'Record the walk-in'}
+            {sending ? 'Saving...' : `Record the walk-in${nothing ? '' : ` (${thingsWords(total(food), Object.keys(extras).length)})`}`}
           </button>
           <button type="button" className="link-button" onClick={onStartAgain}>
             Start again
@@ -275,4 +275,10 @@ function TakeFood({
       </div>
     </>
   )
+}
+
+/** "3 things", "3 things + 1 extra", like the student's Book button. */
+function thingsWords(things: number, extras: number): string {
+  const food = `${things} ${things === 1 ? 'thing' : 'things'}`
+  return extras === 0 ? food : `${food} + ${extras} ${extras === 1 ? 'extra' : 'extras'}`
 }

@@ -18,6 +18,10 @@ test('the coordinator closes a day and everyone sees why', async ({ page, browse
   // Someone not logged in, on the home page.
   const visitor = await browser.newPage()
   await visitor.goto('/')
-  await expect(visitor.locator('article', { hasText: date }).getByText('This day is closed: Snow storm')).toBeVisible()
+  // A closed day is listed last, folded to its date: a tap opens it (UX review, 15 Nov).
+  const closed = visitor.locator('details.day-fold', { hasText: date })
+  await expect(closed.getByText('Day closed')).toBeVisible()
+  await closed.locator('summary').click()
+  await expect(closed.getByText('This day is closed: Snow storm')).toBeVisible()
   await visitor.close()
 })

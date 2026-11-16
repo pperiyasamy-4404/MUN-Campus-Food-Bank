@@ -44,6 +44,22 @@ export function byItem(lines: ShelfFood[]): { itemId: number; item: string; line
   return groups
 }
 
+/**
+ * The shelf lines whose food or variety has every typed word in its name, like
+ * "bean" or "can tom" (UX review, 15 Nov: 31 food cards to scroll through at the
+ * counter). Food already chosen always stays, so it can still be taken off.
+ */
+export function shelfMatching(lines: ShelfFood[], search: string, chosen: Record<number, number> = {}): ShelfFood[] {
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return lines
+  const chosenItems = new Set(lines.filter((line) => (chosen[line.variety_id] ?? 0) > 0).map((line) => line.item_id))
+  return lines.filter((line) => {
+    if (chosenItems.has(line.item_id)) return true
+    const name = `${line.item} ${line.variety}`.toLowerCase()
+    return words.every((word) => name.includes(word))
+  })
+}
+
 export function total(chosen: Chosen): number {
   return Object.values(chosen).reduce((sum, count) => sum + count, 0)
 }

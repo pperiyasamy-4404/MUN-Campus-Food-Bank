@@ -152,3 +152,59 @@
   max-width: 50rem;
   margin: 1rem auto 0;
 }
+
+/* ---------- a shorter header on a phone (UX review, 15 Nov) ----------
+   Once logged in, Log out wrapped onto its own line, and staff tabs took two or three
+   lines: the header was 135 to 228 pixels, up to 28% of the first screen. Now the name
+   and Log out share the first line, and the tabs are one row that scrolls sideways. */
+@media (width < 48rem) {
+  .top .brand {
+    gap: 0.45rem;
+    font-size: 1rem;
+  }
+
+  .brand-mark {
+    height: 1.9rem;
+  }
+
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* The row starts at the page's edge, so the first tab lines up with the name. */
+    margin-inline: -0.55rem;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabs a {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+/* Staff on a phone, and anyone on the narrowest phones (320 px): the MUN mark alone,
+   so the username and Log out fit next to it. The name is still read out. */
+@media (width < 22rem) {
+  .top .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (width < 48rem) {
+  .top-staff .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

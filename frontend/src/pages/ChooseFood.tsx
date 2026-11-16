@@ -10,6 +10,7 @@ import { DietFilters } from '../ui/DietFilters.tsx'
 import { Empty } from '../ui/Empty.tsx'
 import { Icon } from '../ui/Icon.tsx'
 import { holdLevel, holdShare } from '../ui/timing.ts'
+import { prefersLessMotion } from '../ui/hooks.ts'
 import { onlyIfSaying, onlyReplaces } from './backupTools.ts'
 import { fitDraft, goneSaying, listWords, loadDraft, saveDraft } from './bookingDraft.ts'
 import { BackupOrder } from './BackupOrder.tsx'
@@ -260,6 +261,10 @@ export function ChooseFood({
         showing={countVarieties(shown)}
         of={countVarieties(food.bookable)}
       />
+      {/* A row of the categories, to jump to one without scrolling past the rest (UX review, 15 Nov). */}
+      {shown.length > 1 && (
+        <CategoryLinks names={[...shown.map((category) => category.name), ...(mode === 'food' && shownExtras.length > 0 ? ['Extras'] : [])]} />
+      )}
       {shown.length === 0 && (
         <Empty icon="search" title="Nothing fits all of those">
           Try fewer filters. What you've already added stays on your list.
@@ -267,7 +272,7 @@ export function ChooseFood({
       )}
 
       {shown.map((category) => (
-        <section key={category.name} className="food-section">
+        <section key={category.name} className="food-section" id={sectionId(category.name)}>
           <h2 className="food-section-title">{category.name}</h2>
           <div className="food-grid">
             {category.items.map((item) => {
@@ -379,7 +384,7 @@ export function ChooseFood({
       {/* Extras with their photos (13 Nov night), and booked since 15 Nov: one of each,
           on top of the item limit. Not in Backups: an extra can't be a backup (U2). */}
       {mode === 'food' && shownExtras.length > 0 && (
-        <section className="food-section">
+        <section className="food-section" id={sectionId('Extras')}>
           <h2 className="food-section-title">Extras</h2>
           <p className="muted">
             On top of your {limits.item_limit} things: one of each, while they last.
@@ -487,5 +492,33 @@ function asLines(categories: Food['bookable']): Line[] {
         photoUrl: item.photo_url,
       })),
     ),
+  )
+}
+
+/** The id of a category's section, for its link: "Canned food" is "food-canned-food". */
+function sectionId(name: string): string {
+  return `food-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+}
+
+/**
+ * Buttons to jump to each category (UX review, 15 Nov: the page was 11,500 pixels long
+ * on a phone). Buttons, not #links, so the page address stays as it is.
+ */
+function CategoryLinks({ names }: { names: string[] }) {
+  return (
+    <nav className="category-links" aria-label="Jump to a category">
+      {names.map((name) => (
+        <button
+          key={name}
+          type="button"
+          className="category-link"
+          onClick={() =>
+            document.getElementById(sectionId(name))?.scrollIntoView({ behavior: prefersLessMotion() ? 'auto' : 'smooth' })
+          }
+        >
+          {name}
+        </button>
+      ))}
+    </nav>
   )
 }

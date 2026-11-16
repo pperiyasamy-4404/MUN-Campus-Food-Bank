@@ -10,6 +10,9 @@ import { Loading } from './ui/Loading.tsx'
 export function FoodList() {
   const food = useServerData<Food>('/api/food')
   const [diets, setDiets] = useState<Diet[]>([])
+  // A few foods first, and the rest with a tap (UX review, 15 Nov: every food card made
+  // the home page very long on a phone). A filter shows everything that fits.
+  const [all, setAll] = useState(false)
 
   if (food.state === 'loading') {
     return (
@@ -37,7 +40,15 @@ export function FoodList() {
         <FoodGrid
           categories={filterFood(food.data.bookable, diets)}
           empty={diets.length > 0 ? 'Nothing fits all of those. Try fewer filters.' : 'No food on the list yet.'}
+          limit={all || diets.length > 0 ? undefined : FIRST_FOODS}
         />
+        {!all && diets.length === 0 && countItems(food.data.bookable) > FIRST_FOODS && (
+          <p className="see-all">
+            <button type="button" className="secondary" onClick={() => setAll(true)}>
+              See all {countItems(food.data.bookable)} foods
+            </button>
+          </p>
+        )}
       </section>
       <section>
         <h2>Extras</h2>
@@ -48,13 +59,19 @@ export function FoodList() {
   )
 }
 
-/** Food as cards with photos, for the food to book and the extras. */
-export function FoodGrid({ categories, empty }: { categories: Category[]; empty: string }) {
+const FIRST_FOODS = 6
+
+function countItems(categories: Category[]): number {
+  return categories.reduce((sum, category) => sum + category.items.length, 0)
+}
+
+/** Food as cards with photos, for the food to book and the extras. limit: only the first few. */
+export function FoodGrid({ categories, empty, limit }: { categories: Category[]; empty: string; limit?: number }) {
   if (categories.length === 0) return <Empty icon="search" title={empty} />
+  const items = categories.flatMap((category) => category.items.map((item) => ({ category, item })))
   return (
     <div className="food-grid">
-      {categories.flatMap((category) =>
-        category.items.map((item) => (
+      {items.slice(0, limit).map(({ category, item }) => (
           <FoodCard key={item.id} name={item.name} category={category.name} photoUrl={item.photo_url}>
             {item.varieties.map((variety) => (
               <FoodRow
@@ -67,8 +84,7 @@ export function FoodGrid({ categories, empty }: { categories: Category[]; empty:
               />
             ))}
           </FoodCard>
-        )),
-      )}
+      ))}
     </div>
   )
 }

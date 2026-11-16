@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useServerData, type BookingStatus, type PickupDay, type Slot } from './api.ts'
+import { inOrder } from './dayOrder.ts'
 import { useAccount } from './me.ts'
 import { showClock, showDate, showDayAndClock } from './time.ts'
 import { wantSlot } from './wantedSlot.ts'
@@ -32,20 +33,47 @@ export function PickupDayList() {
         </Empty>
       )}
       {days.state === 'ready' &&
-        days.data.map((day) => <PickupDayCard key={day.pickup_date} day={day} />)}
+        inOrder(days.data).map((day, index) => (
+          <PickupDayCard key={day.pickup_date} day={day} folded={index > 0} />
+        ))}
     </section>
   )
 }
 
-function PickupDayCard({ day }: { day: PickupDay }) {
+/**
+ * One day. Only the first is open on the home page; the others are folded to their
+ * date and status, and open with a tap (UX review, 15 Nov: three days of 24 times
+ * each made the home page 14,500 pixels long on a phone).
+ */
+function PickupDayCard({ day, folded }: { day: PickupDay; folded: boolean }) {
+  const header = (
+    <>
+      <h3>{showDate(day.pickup_date)}</h3>
+      <span className={`status status-${day.booking_status}`}>{STATUS_TEXT[day.booking_status]}</span>
+    </>
+  )
+  if (folded) {
+    return (
+      <details className="card day-fold">
+        <summary className="card-header">
+          {header}
+          <span className="fold-hint" aria-hidden="true" />
+        </summary>
+        <DayBody day={day} />
+      </details>
+    )
+  }
   return (
     <article className="card">
-      <header className="card-header">
-        <h3>{showDate(day.pickup_date)}</h3>
-        <span className={`status status-${day.booking_status}`}>
-          {STATUS_TEXT[day.booking_status]}
-        </span>
-      </header>
+      <header className="card-header">{header}</header>
+      <DayBody day={day} />
+    </article>
+  )
+}
+
+function DayBody({ day }: { day: PickupDay }) {
+  return (
+    <>
       {day.closed_reason !== null ? (
         <p>This day is closed: {day.closed_reason}</p>
       ) : day.booking_status === 'booking_over' ? (
@@ -68,7 +96,7 @@ function PickupDayCard({ day }: { day: PickupDay }) {
           </ul>
         </>
       )}
-    </article>
+    </>
   )
 }
 
@@ -92,7 +120,9 @@ function SlotChip({ day, slot, bookable }: { day: PickupDay; slot: Slot; bookabl
   const account = useAccount()
   const navigate = useNavigate()
   const full = !slot.free
-  const places = full ? 'Full' : 'Free'
+  // Free is the plain look, so only taken times get a word (UX review, 15 Nov: 24 green
+  // "Free" labels). Screen readers still hear "free".
+  const places = full ? <span className="slot-places">Full</span> : <span className="visually-hidden">, free</span>
   const tappable = bookable && !full && account?.kind !== 'staff'
 
   if (tappable) {
@@ -105,7 +135,7 @@ function SlotChip({ day, slot, bookable }: { day: PickupDay; slot: Slot; bookabl
       <li>
         <button type="button" className="slot-button" onClick={choose}>
           <span className="slot-time">{showClock(slot.starts_at)}</span>
-          <span className="slot-places">{places}</span>
+          {places}
           <span className="visually-hidden">. {account === null ? 'Log in to book this time' : 'Book this time'}</span>
         </button>
       </li>
@@ -116,7 +146,7 @@ function SlotChip({ day, slot, bookable }: { day: PickupDay; slot: Slot; bookabl
   return (
     <li className={className}>
       <span className="slot-time">{showClock(slot.starts_at)}</span>
-      <span className="slot-places">{places}</span>
+      {places}
     </li>
   )
 }

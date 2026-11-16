@@ -87,3 +87,102 @@ button.extra-choice.picked .muted {
   font-size: 1.1rem;
   color: var(--alert-error-accent);
 }
+
+/* ---------- the shelf as a short list (UX review, 15 Nov) ----------
+   At the counter and for walk-ins: a search box, then one line per food with a small
+   photo, scrolling inside its own box so the card box and Hand over (or Record)
+   stay a short way below. */
+
+.shelf-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.shelf-tools input[type='search'] {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+
+.shelf-list {
+  /* Positioned, so the hidden words for screen readers inside stay in the box and
+     don't stretch the page below it. */
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0.6rem;
+  max-height: min(26rem, 60vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+
+.shelf-item {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.shelf-item:last-child {
+  border-bottom: none;
+}
+
+.shelf-item > .food-photo {
+  width: 3rem;
+  height: 3rem;
+  margin-top: 0.15rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.shelf-item > .food-photo-none svg {
+  width: 2.2rem;
+  height: auto;
+}
+
+/* Chosen: a claret line down the left, like a chosen card's edge. */
+.shelf-item-chosen {
+  box-shadow: inset 3px 0 0 var(--selected-border);
+  padding-left: 0.5rem;
+  margin-left: -0.5rem;
+}
+
+.shelf-varieties {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shelf-variety {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  padding: 0.15rem 0;
+}
+
+/* The name takes the room it needs; on a phone the buttons go under it, on the right. */
+.shelf-variety-about {
+  flex: 1 1 10rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  min-width: 0;
+}
+
+.shelf-variety .choose-controls,
+.shelf-variety .why-not {
+  margin-inline-start: auto;
+}
+
+.shelf-none {
+  padding: 0.6rem 0;
+}

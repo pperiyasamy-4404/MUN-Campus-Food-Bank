@@ -142,3 +142,80 @@ button.chosen-button:hover:not(:disabled) {
   margin: 1.6rem 0 0.2rem;
   font-size: 1.2rem;
 }
+
+/* ---------- jump to a category (UX review, 15 Nov) ---------- */
+
+.category-links {
+  position: relative;
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0.8rem;
+  padding-bottom: 0.3rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+button.category-link {
+  flex-shrink: 0;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+button.category-link:hover:not(:disabled) {
+  background: var(--choice-on-bg);
+  border-color: var(--selected-border);
+  color: var(--text-link);
+}
+
+/* Below the sticky hold bar when jumped to. */
+.food-section {
+  scroll-margin-top: 6.5rem;
+}
+
+/* ---------- food cards on a phone: the photo small, on the left (UX review, 15 Nov) ----------
+   A full-width photo made every card about 280 pixels taller, so the first Add button
+   was below the first screen and Choose your food was 11,500 pixels long. The photo
+   stays (it helps to see the food), at a size that leaves room for the rows. */
+@media (width < 40rem) {
+  .food-card {
+    display: grid;
+    grid-template-columns: 5.5rem 1fr;
+    align-items: start;
+  }
+
+  .food-card .food-photo-frame {
+    aspect-ratio: 1;
+    margin: 0.7rem 0 0.7rem 0.7rem;
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .food-card .food-photo-none svg {
+    width: 3rem;
+    height: auto;
+  }
+
+  .food-card .card-open-hint {
+    display: none;
+  }
+
+  .food-card .food-badge {
+    top: 0.25rem;
+    left: 0.25rem;
+    padding: 0 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  .food-card .food-body {
+    padding: 0.6rem 0.7rem 0.3rem;
+  }
+
+  .food-grid {
+    gap: 0.7rem;
+  }
+}
