@@ -4,6 +4,7 @@ import { FoodPhoto } from '../FoodCards.tsx'
 import { Field, Problem } from '../forms.tsx'
 import { useValues } from '../useValues.ts'
 import { Reveal } from '../ui/Reveal.tsx'
+import { Icon } from '../ui/Icon.tsx'
 import { change, shrinkPhoto, uploadPhoto, type StockTools } from './stockTools.ts'
 import { useToast } from '../ui/toast.ts'
 
@@ -598,8 +599,8 @@ export function DeleteFood({ tools, item, onDeleted }: { tools: StockTools; item
 
   if (!asking) {
     return (
-      <button type="button" className="secondary" onClick={() => setAsking(true)}>
-        Delete {item.name}
+      <button type="button" className="danger" onClick={() => setAsking(true)}>
+        <Icon name="warning" className="button-icon" /> Delete {item.name}
       </button>
     )
   }

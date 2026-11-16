@@ -125,8 +125,12 @@ function FixRow({
         <span className="muted">{showClock(bag.starts_at)}</span>
         {bag.status === 'picked_up' ? (
           <span>
-            Picked up{bag.picked_up_at && ` at ${showClock(bag.picked_up_at)}`}
-            {bag.picked_up_by && ` by ${bag.picked_up_by}`}
+            {/* A fix made on a later day is when the fix was made, not when the student came
+                (UX review B7, 15 Nov). Both times are St. John's time, so the first 10
+                characters are the date there. */}
+            {bag.picked_up_at && bag.picked_up_at.slice(0, 10) !== bag.starts_at.slice(0, 10)
+              ? `Fixed to picked up${bag.picked_up_by ? ` by ${bag.picked_up_by}` : ''}, ${showDayAndClock(bag.picked_up_at)}`
+              : `Picked up${bag.picked_up_at ? ` at ${showClock(bag.picked_up_at)}` : ''}${bag.picked_up_by ? ` by ${bag.picked_up_by}` : ''}`}
           </span>
         ) : (
           <span className="pack-state">No-show</span>

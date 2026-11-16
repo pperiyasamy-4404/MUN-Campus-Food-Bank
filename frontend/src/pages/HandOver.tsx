@@ -71,7 +71,8 @@ export function HandOver() {
   const { page } = load
 
   // Which step is lit up: find the bag, check the card, handed over.
-  const step = done ? 3 : bag ? 2 : 1
+  // Done: every step gets its tick (UX review, 15 Nov).
+  const step = done ? 4 : bag ? 2 : 1
   const wide = !done && bag !== null && bag.short > 0
 
   return (

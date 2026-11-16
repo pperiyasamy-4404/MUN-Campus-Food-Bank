@@ -18,6 +18,9 @@ export type PickupDay = {
   booking_status: BookingStatus
   seconds_until_booking_opens: number // by the server's clock: the countdown starts here (13 Nov)
   closed_reason: string | null
+  // Pickup hours: walk-ins are served then, even once booking is over (UX review B9, 15 Nov).
+  pickup_starts_at: string
+  pickup_ends_at: string
   slots: Slot[]
 }
 
@@ -267,6 +270,11 @@ export type QueueBag = {
   packing_by: string | null
   packing_since: string | null
   packing_is_you: boolean
+  // Handed over at the counter: when, and by whom (UX review B1, 15 Nov).
+  picked_up_at: string | null
+  picked_up_by: string | null
+  // Still to pack, and its pickup time has come: the student may be at the counter already.
+  late: boolean
 }
 
 /** Who is packing a bag, from POST /api/packing/bags/{id}/start. */
@@ -440,6 +448,7 @@ export type DaysPage = {
   days: CoordinatorDay[] // not over yet, from today
   pickup_weekdays: number[] // 1 is Monday
   close_until: string // the furthest date that can be closed
+  today: string // in St. John's, by the server's clock (UX review, 15 Nov)
 }
 
 export type ClosedDay = {

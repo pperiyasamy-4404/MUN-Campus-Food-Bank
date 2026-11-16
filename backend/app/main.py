@@ -2,11 +2,13 @@ import logging
 import re
 import traceback
 from contextlib import asynccontextmanager
+from typing import get_args
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from pydantic_core.core_schema import ErrorType
 
 from app.config import config
 from app.door import WaitAtTheDoor
@@ -93,8 +95,43 @@ def form_problem(request: Request, problem: RequestValidationError) -> JSONRespo
     number or password would come straight back in the error. This one keeps
     only where the problem is and what it is (P10).
     """
-    errors = [{"loc": list(error["loc"]), "msg": error["msg"], "type": error["type"]} for error in problem.errors()]
+    errors = [{"loc": list(error["loc"]), "msg": plain_words(error), "type": error["type"]} for error in problem.errors()]
     return JSONResponse({"detail": errors}, status_code=422)
+
+
+# Pydantic's own checks, as opposed to the messages written for each box in the routes.
+PYDANTIC_CHECKS = frozenset(get_args(ErrorType))
+
+
+def plain_words(error: dict) -> str:
+    """The message for one box, in words a volunteer can act on (UX review B4, 15 Nov).
+
+    Messages written for a box (like "Type a number from 0 to 999.") are kept. Pydantic's
+    own, like "Input should be a valid integer, got a number with a fractional part",
+    were written for developers, and reached the page as they were.
+    """
+    kind, limits = error["type"], error.get("ctx") or {}
+    if kind not in PYDANTIC_CHECKS:
+        return error["msg"]
+    if kind == "missing":
+        return "This box is needed."
+    if kind.startswith(("int_", "float_", "decimal_")):
+        return "Type a whole number." if kind.startswith("int_") else "Type a number."
+    if kind in ("greater_than_equal", "greater_than"):
+        return f"Type a number of {limits.get('ge', limits.get('gt'))} or more."
+    if kind in ("less_than_equal", "less_than"):
+        return f"Type a number of {limits.get('le', limits.get('lt'))} or less."
+    if kind == "string_too_short":
+        return "This box is needed." if limits.get("min_length") == 1 else f"Use at least {limits.get('min_length')} characters."
+    if kind == "string_too_long":
+        return f"Use at most {limits.get('max_length')} characters."
+    if kind.startswith(("date_", "datetime_")):
+        return "Type a date."
+    if kind.startswith("time_"):
+        return "Type a time, like 3:30 PM."
+    if kind.startswith("bool_"):
+        return "Choose yes or no."
+    return "Check what's typed in this box."
 
 
 @app.exception_handler(Exception)

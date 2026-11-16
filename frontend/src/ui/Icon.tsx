@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 // here, like the tab icons, so no icon package is needed. Always hidden from
 // screen readers: the words next to them say it.
 
-export type IconName = 'check' | 'info' | 'close' | 'box' | 'calendar' | 'chart' | 'search' | 'copy' | 'wifi-off' | 'expand' | 'clock'
+export type IconName = 'check' | 'info' | 'close' | 'box' | 'calendar' | 'chart' | 'search' | 'copy' | 'wifi-off' | 'expand' | 'clock' | 'warning'
 
 const SHAPES: Record<IconName, ReactNode> = {
   check: (
@@ -58,6 +58,13 @@ const SHAPES: Record<IconName, ReactNode> = {
     </>
   ),
   expand: <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />,
+  // On buttons that can't easily be undone: Switch off, Close this day, Delete (UX review, 15 Nov).
+  warning: (
+    <>
+      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      <path d="M12 9v4M12 17h.01" />
+    </>
+  ),
 }
 
 export function Icon({ name, className }: { name: IconName; className?: string }) {

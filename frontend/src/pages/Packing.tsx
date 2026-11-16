@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import type { PackingQueue, QueueBag } from '../api.ts'
 import { useMe } from '../me.ts'
 import { showClock, showDate, showDayAndClock } from '../time.ts'
-import { STATUS_WORDS } from './packingTools.ts'
 import { PageHeading } from '../PageHeading.tsx'
 import { Loading } from '../ui/Loading.tsx'
 import { Empty } from '../ui/Empty.tsx'
@@ -59,7 +58,10 @@ export function Packing() {
     )
   }
   const toPack = bags.filter((bag) => bag.status === 'booked')
-  const done = bags.filter((bag) => bag.status !== 'booked')
+  // Bags still on the shelf, apart from the ones that left (UX review B1, 15 Nov): at a
+  // glance, which bags the counter should still have.
+  const onShelf = bags.filter((bag) => bag.status === 'packed')
+  const gone = bags.filter((bag) => bag.status === 'picked_up' || bag.status === 'no_show')
 
   return (
     <div>
@@ -92,11 +94,22 @@ export function Packing() {
         </ul>
       )}
 
-      {done.length > 0 && (
+      {onShelf.length > 0 && (
         <>
-          <h2>Packed ({done.length})</h2>
+          <h2>Packed, on the shelf ({onShelf.length})</h2>
           <ul className="bag-list">
-            {done.map((bag) => (
+            {onShelf.map((bag) => (
+              <BagRow key={bag.id} bag={bag} action="Open" />
+            ))}
+          </ul>
+        </>
+      )}
+
+      {gone.length > 0 && (
+        <>
+          <h2>Picked up ({gone.filter((bag) => bag.status === 'picked_up').length})</h2>
+          <ul className="bag-list bag-list-gone">
+            {gone.map((bag) => (
               <BagRow key={bag.id} bag={bag} action="Open" />
             ))}
           </ul>
@@ -135,9 +148,10 @@ function BagRow({ bag, action }: { bag: QueueBag; action: string }) {
       <span className="bag-about">
         <span>
           {bag.things} {bag.things === 1 ? 'thing' : 'things'}
-          {bag.status !== 'booked' && ` · ${STATUS_WORDS[bag.status] ?? bag.status}`}
-          {bag.packed_by && bag.packed_at && ` by ${bag.packed_by} at ${showClock(bag.packed_at)}`}
+          {bagNews(bag) && ` · ${bagNews(bag)}`}
         </span>
+        {/* Its time has come and it isn't packed: the student may be waiting (UX review, 15 Nov). */}
+        {bag.late && <span className="tag late-tag">Late: pickup was {showClock(bag.starts_at)}</span>}
         {/* Someone opened it to pack it, so nobody else starts on it too (decided 12 Nov). */}
         {bag.packing_by && bag.packing_since && (
           <span className="packing-now">
@@ -154,4 +168,20 @@ function BagRow({ bag, action }: { bag: QueueBag; action: string }) {
       </Link>
     </li>
   )
+}
+
+/**
+ * What has happened to a bag, in words. Each with its own time: before 15 Nov a picked-up
+ * bag said "Picked up by Sam at 12:30 p.m.", which was when Sam packed it (UX review B1).
+ */
+function bagNews(bag: QueueBag): string {
+  const packed = bag.packed_by && bag.packed_at ? `packed by ${bag.packed_by} at ${showClock(bag.packed_at)}` : 'not packed'
+  if (bag.status === 'packed') return `Packed by ${bag.packed_by} at ${showClock(bag.packed_at!)}`
+  if (bag.status === 'picked_up') {
+    const when = bag.picked_up_at ? ` at ${showClock(bag.picked_up_at)}` : ''
+    const who = bag.picked_up_by ? ` by ${bag.picked_up_by}` : ''
+    return `Picked up${when}${who} (${packed})`
+  }
+  if (bag.status === 'no_show') return `No-show (${packed})`
+  return ''
 }

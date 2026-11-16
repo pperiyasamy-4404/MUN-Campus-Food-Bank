@@ -230,7 +230,7 @@ def hand_over(details: HandOver, staff: CurrentStaff, db: DB, now: Now) -> Hande
     return HandedOver(
         code=booking.code,
         picked_up_at=to_newfoundland(booking.picked_up_at),
-        next_pickup_on=booking_rules.next_pickup_allowed_on(db, student, food_bank_settings(db)),
+        next_pickup_on=booking_rules.next_pickup_day(db, student, food_bank_settings(db)),
     )
 
 

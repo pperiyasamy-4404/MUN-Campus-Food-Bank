@@ -218,3 +218,27 @@ def test_days_with_no_bags_are_not_coming_up(client, setup, db_with_sample_week)
     make_pickup_day(db_with_sample_week, MONDAY + timedelta(days=3))
 
     assert client.get("/api/packing").json()["coming_up"] == []
+
+
+def test_a_picked_up_bag_shows_when_and_by_whom_it_was_handed_over(client, db, setup):
+    """UX review B1 (15 Nov): the queue said "Picked up by Sam at 12:30", the packing time."""
+    bag = setup["bag"]
+    assert client.post(f"/api/packing/bags/{bag.id}/packed", json={}).status_code == 200
+    alex = make_staff(db, "Alex")
+    bag.status, bag.picked_up_at, bag.picked_up_by_staff_id = "picked_up", PACKING + timedelta(hours=3, minutes=40), alex.id
+    db.flush()
+
+    [queued] = client.get("/api/packing").json()["bags"]
+
+    assert (queued["status"], queued["packed_by"], queued["packed_at"]) == ("picked_up", "Sam", "2026-11-09T12:30:00-03:30")
+    assert (queued["picked_up_by"], queued["picked_up_at"]) == ("Alex", "2026-11-09T16:10:00-03:30")
+    assert queued["late"] is False
+
+
+def test_a_bag_still_to_pack_is_late_once_its_pickup_time_comes(client, setup):
+    """UX review (15 Nov): the student may be at the counter already."""
+    assert client.get("/api/packing").json()["bags"][0]["late"] is False  # 12:30, pickup at 3:30
+
+    stop_the_clock_at(datetime(2026, 11, 9, 19, 5, tzinfo=UTC))  # 3:35 pm
+
+    assert client.get("/api/packing").json()["bags"][0]["late"] is True

@@ -130,18 +130,29 @@ export function StudentCodes({ issued, onIssued }: { issued: IssuedCode | null; 
  * A student's new setup code, with what to tell them. Here, and on the Walk-in page
  * after a first visit (review S-3), so the volunteer doesn't type the number again.
  */
-export function StudentCodeBox({ issued, onDone }: { issued: IssuedCode; onDone: () => void }) {
+export function StudentCodeBox({
+  issued,
+  justMade = false,
+  onDone,
+}: {
+  issued: IssuedCode
+  // The Walk-in page made the account a moment ago (UX review B3, 15 Nov): it has no
+  // password yet, though the server, which made it first, calls it existing.
+  justMade?: boolean
+  onDone: () => void
+}) {
+  const firstCode = issued.new_account || justMade
   return (
     <SetupCodeBox
-      title={issued.new_account ? 'New account made' : 'New setup code for an existing account'}
+      title={firstCode ? 'New account made' : 'New setup code for an existing account'}
       code={issued}
       onDone={onDone}
     >
-      {!issued.new_account && <p>Their old password keeps working until they use this code.</p>}
+      {!firstCode && <p>Their old password keeps working until they use this code.</p>}
       {issued.next_pickup_on && (
         <p className="notice">
-          From their last pickup, they can't get food again until {showDate(issued.next_pickup_on)}. Tell them
-          booking will wait until then.
+          Because of their last pickup, they can get food again from {showDate(issued.next_pickup_on)}. Tell them
+          they can book that day or later.
         </p>
       )}
       <div className="tell">

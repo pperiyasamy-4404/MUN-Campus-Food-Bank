@@ -516,6 +516,8 @@ class QueueBag:
     packed_by: str | None
     # Who opened it to pack it, while it's still to pack (problem 7).
     packing_by: str | None = None
+    # Who handed it over at the counter (UX review B1, 15 Nov).
+    picked_up_by: str | None = None
 
 
 def queue(db: Session, day: PickupDay) -> list[QueueBag]:
@@ -546,7 +548,7 @@ def queue(db: Session, day: PickupDay) -> list[QueueBag]:
     packer_ids = {
         staff_id
         for booking, _ in rows
-        for staff_id in (booking.packed_by_staff_id, booking.packing_by_staff_id)
+        for staff_id in (booking.packed_by_staff_id, booking.packing_by_staff_id, booking.picked_up_by_staff_id)
         if staff_id
     }
     packers = dict(db.execute(select(Staff.id, Staff.username).where(Staff.id.in_(packer_ids))).all())
@@ -559,6 +561,7 @@ def queue(db: Session, day: PickupDay) -> list[QueueBag]:
             ran_out=ran_out[booking.id] if booking.status == "booked" else [],
             packed_by=packers.get(booking.packed_by_staff_id),
             packing_by=packers.get(booking.packing_by_staff_id) if booking.status == "booked" else None,
+            picked_up_by=packers.get(booking.picked_up_by_staff_id),
         )
         for booking, starts_at in rows
     ]

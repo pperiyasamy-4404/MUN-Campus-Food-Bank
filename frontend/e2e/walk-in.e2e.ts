@@ -17,6 +17,8 @@ test('a first walk-in is served and gets a setup code', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Walk-in recorded' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Give them a setup code now' }).click()
-  await expect(page.getByText('New setup code for an existing account')).toBeVisible()
+  // The account was made by the walk-in a moment ago and has no password: it's new (UX review B3, 15 Nov).
+  await expect(page.getByText('New account made')).toBeVisible()
+  await expect(page.getByText('Their old password keeps working')).toHaveCount(0)
   await expect(page.locator('.code-box .code')).toHaveText(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/)
 })

@@ -196,7 +196,7 @@ def test_the_pickup_gap_counts_calendar_days(db, monday, last_pickup, allowed):
     if allowed:
         rules.hold_slot(db, student, slots_of(db, monday)[0].id, OPEN)
     else:
-        with pytest.raises(Problem, match="Your next pickup can be on Tuesday, November 10 or later."):
+        with pytest.raises(Problem, match="You can book again from Thursday, November 12."):
             rules.hold_slot(db, student, slots_of(db, monday)[0].id, OPEN)
 
 
@@ -778,3 +778,18 @@ def test_an_extra_is_one_of_each(db, monday, food):
     refusal = refused(db, Problem, lambda: rules.book(db, student, [Choice(food["rice"].id), Choice(food["bread"].id, 2)], [], OPEN))
 
     assert refusal.message == "One Bread only: extras are one of each."
+
+
+def test_the_next_pickup_day_is_a_real_pickup_day(db_with_sample_week):
+    """UX review B2 (15 Nov): the words name a day with pickups (Mondays and Thursdays
+    here), never a Wednesday, and skip a closed day."""
+    db = db_with_sample_week
+    wednesday = date(2026, 11, 11)
+    thursday = make_pickup_day(db, date(2026, 11, 12))
+
+    assert rules.first_pickup_day_from(db, wednesday) == thursday.pickup_date
+    assert rules.first_pickup_day_from(db, thursday.pickup_date) == thursday.pickup_date
+
+    thursday.closed_at, thursday.closed_reason = OPEN, "Snow"
+    db.flush()
+    assert rules.first_pickup_day_from(db, wednesday) == date(2026, 11, 16)  # Monday, not made yet

@@ -39,6 +39,9 @@ class PickupDayOut(BaseModel):
     # own clock, which may be wrong (13 Nov).
     seconds_until_booking_opens: int
     closed_reason: str | None
+    # Pickup hours: walk-ins are served then, even once booking is over (UX review B9, 15 Nov).
+    pickup_starts_at: datetime
+    pickup_ends_at: datetime
     slots: list[SlotOut]
 
 
@@ -59,6 +62,8 @@ def upcoming_pickup_days(db: DB, now: Now) -> list[PickupDayOut]:
             booking_status=booking_status(day, now),
             seconds_until_booking_opens=max(0, int((day.booking_opens_at - now).total_seconds())),
             closed_reason=day.closed_reason,
+            pickup_starts_at=day.pickup_starts_at.astimezone(NEWFOUNDLAND),
+            pickup_ends_at=day.pickup_ends_at.astimezone(NEWFOUNDLAND),
             slots=read.slots_by_day[day.id],
         )
         for day in read.days
@@ -88,6 +93,8 @@ class _Day:
     booking_closes_at: datetime
     closed_at: datetime | None
     closed_reason: str | None
+    pickup_starts_at: datetime
+    pickup_ends_at: datetime
 
 
 @dataclass(frozen=True)
@@ -152,7 +159,16 @@ def _read_now(db: Session, now: datetime, today: date) -> _Read:
         today=today,
         read_at=_seconds(),
         days=[
-            _Day(day.id, day.pickup_date, day.booking_opens_at, day.booking_closes_at, day.closed_at, day.closed_reason)
+            _Day(
+                day.id,
+                day.pickup_date,
+                day.booking_opens_at,
+                day.booking_closes_at,
+                day.closed_at,
+                day.closed_reason,
+                day.pickup_starts_at,
+                day.pickup_ends_at,
+            )
             for day in days
         ],
         slots_by_day=slots_by_day,

@@ -85,7 +85,8 @@ class MyBooking(BaseModel):
     limits: Limits
     booking: BookingOut | None
     hold: HoldOut | None
-    # The first date the pickup gap allows, if there's been a pickup (F1).
+    # The first pickup day the gap allows, if there's been a pickup (F1). A real pickup
+    # day, not a date like a Wednesday with no pickups (UX review B2, 15 Nov).
     next_pickup_allowed_on: date | None
     # Until that day is over. We have no other way to tell them (CONSTRAINTS.md, known issues).
     closed_day: ClosedDay | None
@@ -157,7 +158,7 @@ def my_booking(student: CurrentStudent, db: DB, now: Now) -> MyBooking:
         ),
         booking=booking_out(upcoming, db, now) if upcoming else None,
         hold=hold_out(hold, db, now) if still_bookable(db, student, hold, now) else None,
-        next_pickup_allowed_on=booking_rules.next_pickup_allowed_on(db, student, settings),
+        next_pickup_allowed_on=booking_rules.next_pickup_day(db, student, settings),
         closed_day=closed_day(db, student, now),
         cancelled_days=cancelled_days(db, student, now),
     )

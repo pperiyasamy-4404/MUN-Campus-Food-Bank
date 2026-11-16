@@ -5,6 +5,7 @@ import { Problem } from '../forms.tsx'
 import { useMe } from '../me.ts'
 import { showClock, showDate, showDayAndClock } from '../time.ts'
 import { ChooseFood } from './ChooseFood.tsx'
+import { WalkInsOnly } from '../PickupDayList.tsx'
 import { PageHeading } from '../PageHeading.tsx'
 import { BookingSteps } from '../ui/BookingSteps.tsx'
 import { Empty } from '../ui/Empty.tsx'
@@ -136,6 +137,8 @@ export function Book() {
           onCancelled={() => {
             setJustBooked(false)
             setNotice('Your booking is cancelled. The food and the time went back for someone else.')
+            // The notice is at the top: bring it into view, as after booking (UX review B6, 15 Nov).
+            window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' })
             reload()
           }}
           onLoggedOut={forget}
@@ -181,6 +184,19 @@ export function Book() {
         />
       )}
     </div>
+  )
+}
+
+/**
+ * A day this student can't book because of the pickup gap (F1). Only days that could
+ * otherwise be booked: a closed or finished day says that instead.
+ * Dates like "2026-11-09" compare correctly as text.
+ */
+function tooSoon(day: PickupDay, allowedOn: string | null): boolean {
+  return (
+    allowedOn !== null &&
+    day.pickup_date < allowedOn &&
+    (day.booking_status === 'open' || day.booking_status === 'not_open_yet')
   )
 }
 
@@ -316,11 +332,23 @@ function ChooseTime({
           New days appear a week ahead. Check back soon.
         </Empty>
       )}
+      {/* Once, at the top, for a student inside the pickup gap (UX review B2, 15 Nov). */}
+      {allowedOn !== null && days.some((day) => tooSoon(day, allowedOn)) && (
+        <p className="notice" role="status">
+          <strong>You can book again from {showDate(allowedOn)}.</strong> The days before that are too soon after your
+          last pickup.
+        </p>
+      )}
       {days.map((day) => (
         <article className="card" key={day.pickup_date}>
           <header className="card-header">
             <h2 className="in-card">{showDate(day.pickup_date)}</h2>
-            <span className={`status status-${day.booking_status}`}>{STATUS_TEXT[day.booking_status]}</span>
+            {/* Not a green "Booking open" on a day this student can't book (UX review B2). */}
+            {tooSoon(day, allowedOn) ? (
+              <span className="status status-booking_over">Too soon for you</span>
+            ) : (
+              <span className={`status status-${day.booking_status}`}>{STATUS_TEXT[day.booking_status]}</span>
+            )}
           </header>
           <DayChoices
             day={day}
@@ -358,6 +386,9 @@ function DayChoices({
   onOpened: () => void
 }) {
   if (day.booking_status === 'day_closed') return <p>This day is closed: {day.closed_reason}</p>
+  if (tooSoon(day, allowedOn)) {
+    return <p className="muted">Too soon after your last pickup. You can book again from {showDate(allowedOn!)}.</p>
+  }
   // No full stop after a time: it ends in "p.m." already.
   if (day.booking_status === 'not_open_yet') {
     return (
@@ -369,7 +400,7 @@ function DayChoices({
       />
     )
   }
-  if (day.booking_status === 'booking_over') return <p className="muted">Booking for this day is over.</p>
+  if (day.booking_status === 'booking_over') return <WalkInsOnly day={day} />
   // Said before any tap, instead of times that would only be refused (S6, 13 Nov).
   if (cancelled !== null) {
     return (
@@ -378,10 +409,6 @@ function DayChoices({
         it can't be booked again. You can book a later day.
       </p>
     )
-  }
-  // Dates like "2026-11-09" compare correctly as text.
-  if (allowedOn !== null && day.pickup_date < allowedOn) {
-    return <p className="muted">Your next pickup can be on {showDate(allowedOn)} or later.</p>
   }
   return (
     <>
@@ -615,7 +642,7 @@ function YourBooking({
             You can cancel until {showDayAndClock(booking.cancel_until)}
           </p>
           <button type="button" className="danger" onClick={() => setAskingToCancel(true)}>
-            Cancel this booking
+            <Icon name="warning" className="button-icon" /> Cancel this booking
           </button>
         </>
       ) : (

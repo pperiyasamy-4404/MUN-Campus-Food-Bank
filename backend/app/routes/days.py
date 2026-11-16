@@ -48,6 +48,8 @@ class DaysPage(BaseModel):
     pickup_weekdays: list[int]
     # The furthest date that can be closed.
     close_until: date
+    # Today in St. John's, by the server's clock: the page marks today's card (UX review, 15 Nov).
+    today: date
 
 
 def day_row(db: DB, day: PickupDay, counts: dict[str, int], now: datetime) -> DayRow:
@@ -96,6 +98,7 @@ def days_page(coordinator: CurrentCoordinator, db: DB, now: Now) -> DaysPage:
         days=[day_row(db, day, counts[day.id], now) for day in days],
         pickup_weekdays=list(db.scalars(select(PickupHours.weekday).order_by(PickupHours.weekday))),
         close_until=now.astimezone(NEWFOUNDLAND).date() + day_changes.FURTHEST_AHEAD,
+        today=now.astimezone(NEWFOUNDLAND).date(),
     )
 
 

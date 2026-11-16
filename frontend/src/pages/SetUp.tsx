@@ -40,7 +40,10 @@ function SetUp({ who }: { who: 'student' | 'staff' }) {
       <WelcomeSplash
         words={welcome.words}
         sub={welcome.sub}
-        onDone={() => navigate(welcome.to, { state: welcome.to === '/book' ? location.state : undefined })}
+        // replace: the Back button skips the setup page (UX review B5, 15 Nov).
+        onDone={() =>
+          navigate(welcome.to, { replace: true, state: welcome.to === '/book' ? location.state : undefined })
+        }
       />
     )
   }

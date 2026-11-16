@@ -116,17 +116,24 @@ def test_a_volunteer_saves_a_count(client, db, sam):
     assert counted["variety"]["counted_at"] == "2026-11-08T14:30:00-03:30"
 
 
-@pytest.mark.parametrize("on_shelf", [-1, 1000, "lots"])
-def test_a_count_must_be_a_sensible_number(client, db, sam, on_shelf):
+@pytest.mark.parametrize(
+    "on_shelf, message",
+    [
+        (-1, "Type a number from 0 to 999."),
+        (1000, "Type a number from 0 to 999."),
+        # UX review B4 (15 Nov): was "Input should be a valid integer, got a number with a fractional part".
+        (2.5, "Type a whole number."),
+        ("lots", "Type a whole number."),
+    ],
+)
+def test_a_count_must_be_a_sensible_number(client, db, sam, on_shelf, message):
     oats = make_variety(db, stock=3)
 
     response = client.post(f"/api/varieties/{oats.id}/count", json={"on_shelf": on_shelf})
 
     assert response.status_code == 422
     [problem] = response.json()["detail"]
-    assert problem["loc"] == ["body", "on_shelf"]
-    if on_shelf != "lots":
-        assert problem["msg"] == "Type a number from 0 to 999."
+    assert (problem["loc"], problem["msg"]) == (["body", "on_shelf"], message)
 
 
 # ---------- adding food (any staff) ----------

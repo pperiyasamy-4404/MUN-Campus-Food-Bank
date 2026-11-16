@@ -366,7 +366,7 @@ def test_a_first_visit_walk_in_gets_an_account(db, monday, food, sam):
     assert recorded.new_account is True
     student = db.scalar(select(Student).where(Student.id_hash == id_hash(ID_NUMBER)))
     assert student.last_pickup_on == MONDAY
-    assert recorded.next_pickup_on == date(2026, 12, 9)
+    assert recorded.next_pickup_on == date(2026, 12, 10)  # the first pickup day from Wednesday 9
     assert (food["rice"].stock, food["lentils"].stock, food["eggs"].stock) == (4, 4, 4)
     assert db.scalar(select(func.count()).select_from(CounterItem).where(CounterItem.walk_in_id == recorded.walk_in.id)) == 3
     actions = db.scalars(select(AuditLog.action).where(AuditLog.student_id == student.id).order_by(AuditLog.id)).all()
@@ -383,7 +383,7 @@ def test_a_walk_in_within_30_days_is_refused(db, monday, food, sam):
         db, Problem, lambda: counter.record_walk_in(db, ID_NUMBER, [Choice(food["rice"].id)], [], False, sam, COUNTER)
     )
 
-    assert (checked.can_serve, checked.why_not) == (False, "Not yet. Their next pickup can be on Sunday, November 29 or later.")
+    assert (checked.can_serve, checked.why_not) == (False, "Not yet. Their next pickup can be on Monday, November 30.")
     assert problem.message == checked.why_not
 
 
@@ -397,7 +397,7 @@ def test_a_first_walk_in_soon_after_the_old_system_is_refused(db, monday, food, 
     )
 
     assert (checked.can_serve, checked.new_account) == (False, True)
-    assert checked.why_not == "Not yet. Their next pickup can be on Sunday, November 29 or later."
+    assert checked.why_not == "Not yet. Their next pickup can be on Monday, November 30."
     assert problem.message == checked.why_not
 
 
@@ -416,7 +416,7 @@ def test_a_second_walk_in_the_same_day_is_refused(db, monday, food, sam):
 
     checked = counter.check_walk_in(db, ID_NUMBER, COUNTER)
 
-    assert checked.why_not == "Not yet. Their next pickup can be on Wednesday, December 9 or later."
+    assert checked.why_not == "Not yet. Their next pickup can be on Thursday, December 10."
 
 
 def test_a_walk_in_who_booked_today_gets_their_bag_instead(db, monday, food, sam):
@@ -492,7 +492,7 @@ def test_after_a_walk_in_booking_online_waits_30_days(db, monday, food, sam):
 
     problem = refused(db, Problem, lambda: booking_rules.hold_slot(db, student, first_slot.id, COUNTER))
 
-    assert problem.message == "Your next pickup can be on Wednesday, December 9 or later."
+    assert problem.message == "You can book again from Thursday, December 10."
 
 
 # ---------- at the same moment ----------
@@ -604,7 +604,7 @@ def test_a_walk_in_and_an_online_booking_at_the_same_moment(engine, world):
     results = at_the_same_moment(engine, walk_in, book)
 
     assert isinstance(results["second"], Problem)
-    assert results["second"].message.startswith("Your next pickup can be on")
+    assert results["second"].message.startswith("You can book again from")
     with Session(engine) as check:
         assert check.scalar(select(func.count()).select_from(Booking).where(Booking.pickup_day_id.in_(world["days"]))) == 0
 

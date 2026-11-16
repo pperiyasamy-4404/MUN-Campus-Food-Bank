@@ -29,7 +29,7 @@ export function MeProvider({ children }: { children: ReactNode }) {
   // Logged out: a food list kept in this tab goes too, so the next person never sees it (review S-1).
   const forget = useCallback(() => {
     forgetDraft()
-    setMe({ state: 'ready', me: null })
+    setMe((old) => ({ state: 'ready', me: null, ranOut: old.state === 'ready' && old.me !== null }))
   }, [])
   const logOut = useCallback(async () => {
     await send('/api/logout')

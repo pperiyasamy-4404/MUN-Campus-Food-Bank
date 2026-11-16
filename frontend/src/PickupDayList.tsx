@@ -48,6 +48,9 @@ function PickupDayCard({ day }: { day: PickupDay }) {
       </header>
       {day.closed_reason !== null ? (
         <p>This day is closed: {day.closed_reason}</p>
+      ) : day.booking_status === 'booking_over' ? (
+        // No "Free" times on a day nobody can book any more (UX review B9, 15 Nov).
+        <WalkInsOnly day={day} />
       ) : (
         <>
           {/* No full stop at the end: the time already ends in one ("12:00 p.m."). */}
@@ -66,6 +69,16 @@ function PickupDayCard({ day }: { day: PickupDay }) {
         </>
       )}
     </article>
+  )
+}
+
+/** A day whose booking is over: no times, only when walk-ins are served. */
+export function WalkInsOnly({ day }: { day: PickupDay }) {
+  return (
+    <p className="muted">
+      Booking for this day is over. Without a booking, you can come as a walk-in from {showClock(day.pickup_starts_at)}{' '}
+      to {showClock(day.pickup_ends_at)}
+    </p>
   )
 }
 

@@ -111,3 +111,42 @@
 .item-totals li:last-child {
   border-bottom: none;
 }
+
+/* Settings: the Save button at the bottom, and once something has changed it stays
+   in view at the bottom of the screen, with a line saying so (UX review, 15 Nov).
+   The page is 3,300 px long on a phone. */
+.save-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+}
+
+.save-bar .problem {
+  flex-basis: 100%;
+}
+
+.save-bar-unsaved {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 0.75rem 1rem;
+  margin-inline: -1rem;
+  background: var(--bg-page);
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-soft);
+}
+
+.save-bar-note {
+  font-weight: 600;
+}
+
+/* "Today" next to today's date on Pickup days. */
+.today-tag {
+  margin-inline-start: 0.6rem;
+  vertical-align: middle;
+  background: var(--accent-line);
+  color: var(--header-text);
+  font-weight: 600;
+}

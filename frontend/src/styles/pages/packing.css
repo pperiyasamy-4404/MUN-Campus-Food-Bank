@@ -191,3 +191,18 @@
   border-top: 1px solid var(--border-subtle);
   border-left: 4px solid var(--alert-warning-accent);
 }
+
+/* "Late: pickup was 3:50 p.m.", on a bag still to pack once its time has come (UX review, 15 Nov). */
+.late-tag {
+  background: var(--color-gold);
+  color: var(--text-primary);
+  font-weight: 600;
+  align-self: flex-start;
+  margin-top: 0.2rem;
+}
+
+/* Bags that left: a grey row, so the ones still on the shelf stand out (UX review B1).
+   A background, not see-through text, so the words keep their contrast. */
+.bag-list-gone .bag-row {
+  background: var(--bg-surface);
+}

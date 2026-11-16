@@ -4,8 +4,10 @@ import { Field, Problem } from '../forms.tsx'
 import { useMe } from '../me.ts'
 import { showClock, showDate, showDayAndClock } from '../time.ts'
 import { CoordinatorNav } from './CoordinatorParts.tsx'
-import { count, forTimeBox, sayWeekdays, todayInStJohns, useStaffData } from './coordinatorTools.ts'
+import { count, forTimeBox, sayWeekdays, useStaffData } from './coordinatorTools.ts'
 import { PageHeading } from '../PageHeading.tsx'
+import { ConfirmDialog } from '../ui/ConfirmDialog.tsx'
+import { Icon } from '../ui/Icon.tsx'
 import { Loading } from '../ui/Loading.tsx'
 
 // The coordinator's pickup days: close a day for a holiday, bad weather or the
@@ -50,7 +52,7 @@ export function ManageDays() {
       )}
       {page.days.length === 0 && <p className="muted">No pickup days are coming up.</p>}
       {page.days.map((day) => (
-        <DayCard key={day.pickup_date} day={day} onChanged={changed} onLoggedOut={forget} />
+        <DayCard key={day.pickup_date} day={day} today={page.today} onChanged={changed} onLoggedOut={forget} />
       ))}
       <CloseLater page={page} onChanged={changed} onLoggedOut={forget} />
     </div>
@@ -59,10 +61,12 @@ export function ManageDays() {
 
 function DayCard({
   day,
+  today,
   onChanged,
   onLoggedOut,
 }: {
   day: CoordinatorDay
+  today: string
   onChanged: (message: string) => void
   onLoggedOut: () => void
 }) {
@@ -91,7 +95,10 @@ function DayCard({
   return (
     <article className="card">
       <header className="card-header">
-        <h2 className="in-card">{showDate(day.pickup_date)}</h2>
+        <h2 className="in-card">
+          {showDate(day.pickup_date)}
+          {day.pickup_date === today && <span className="tag today-tag">Today</span>}
+        </h2>
         <span className={`status status-${day.booking_status}`}>{STATUS_TEXT[day.booking_status]}</span>
       </header>
       {closed && (
@@ -128,7 +135,7 @@ function DayCard({
         <p className="actions">
           {!day.why_not_close && (
             <button type="button" className="danger" onClick={() => setOpen('close')}>
-              Close this day
+              <Icon name="warning" className="button-icon" /> Close this day
             </button>
           )}
           {!day.why_not_move && (
@@ -162,11 +169,18 @@ function CloseForm({
 }) {
   const [reason, setReason] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
+  const [reasonError, setReasonError] = useState<string | undefined>(undefined)
   const [sending, setSending] = useState(false)
 
   async function close(event: FormEvent) {
     event.preventDefault()
     setProblem(null)
+    // The app's own red message, not the browser's bubble (UX review B10, 15 Nov).
+    if (reason.trim() === '') {
+      setReasonError(NEED_A_REASON)
+      return setProblem('Please fix the boxes marked in red.')
+    }
+    setReasonError(undefined)
     setSending(true)
     const answer = await send<ClosedDay>(`/api/coordinator/days/${day.pickup_date}/close`, { reason })
     setSending(false)
@@ -176,13 +190,14 @@ function CloseForm({
   }
 
   return (
-    <form className="undo-box card" onSubmit={close}>
+    <form className="undo-box card" onSubmit={close} noValidate>
       <Field
         label="Why is it closed?"
         hint="Students see this, like “Snow storm” or “Christmas break”. Don't put anyone's name in it."
         value={reason}
         onChange={setReason}
         maxLength={200}
+        error={reasonError}
         required
       />
       {day.booked > 0 ? (
@@ -262,7 +277,8 @@ function MoveForm({
     if (answer.ok) {
       const moved = answer.data
       return onMoved(
-        `Booking for ${showDate(day.pickup_date)} now opens ${showDayAndClock(moved.booking_opens_at)} and closes ${showDayAndClock(moved.booking_closes_at)}.`,
+        // No full stop after the time: it ends in "a.m." or "p.m." already (UX review B11, 15 Nov).
+        `Booking for ${showDate(day.pickup_date)} now opens ${showDayAndClock(moved.booking_opens_at)} and closes ${showDayAndClock(moved.booking_closes_at)}`,
       )
     }
     if (answer.status === 401) return onLoggedOut()
@@ -271,7 +287,7 @@ function MoveForm({
   }
 
   return (
-    <form className="undo-box card" onSubmit={move}>
+    <form className="undo-box card" onSubmit={move} noValidate>
       <p>
         For this day only. The settings, and the other days, stay as they are. Bookings already made stay. Times are St.
         John's time.
@@ -327,7 +343,10 @@ function CloseLater({
   const [last, setLast] = useState('')
   const [reason, setReason] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
+  const [fields, setFields] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
+  // "Close 4 pickup days? This cancels 37 bookings": asked before anything is closed (UX review, 15 Nov).
+  const [checking, setChecking] = useState(false)
   // Empty last date: just the first one.
   const until = last || first
   // Bookings on days already made in the range: closing cancels them.
@@ -337,12 +356,28 @@ function CloseLater({
   const booked = inRange.reduce((sum, day) => sum + day.booked, 0)
   const packed = inRange.reduce((sum, day) => sum + day.packed, 0)
 
-  async function close(event: FormEvent) {
+  /** The boxes checked here, with the app's own red messages (UX review B10, 15 Nov). */
+  function check(event: FormEvent) {
     event.preventDefault()
+    const wrong: Record<string, string> = {}
+    if (first === '') wrong.first = 'Choose the first date.'
+    else if (first < page.today) wrong.first = 'Choose today or a later date.'
+    else if (first > page.close_until) wrong.first = `Choose a date up to ${showDate(page.close_until)}.`
+    if (last !== '' && first !== '' && last < first) wrong.last = "The last date can't be before the first."
+    else if (last > page.close_until) wrong.last = `Choose a date up to ${showDate(page.close_until)}.`
+    if (reason.trim() === '') wrong.reason = NEED_A_REASON
+    setFields(wrong)
+    if (Object.keys(wrong).length > 0) return setProblem('Please fix the boxes marked in red.')
+    setProblem(null)
+    setChecking(true)
+  }
+
+  async function close() {
     setProblem(null)
     setSending(true)
     const answer = await send<ClosedRange>('/api/coordinator/days/close-range', { first, last: until, reason })
     setSending(false)
+    setChecking(false)
     if (answer.ok) {
       setFirst('')
       setLast('')
@@ -350,8 +385,11 @@ function CloseLater({
       return onChanged(closedRangeMessage(answer.data))
     }
     if (answer.status === 401) return onLoggedOut()
-    setProblem(answer.fields.first || answer.fields.last ? 'Enter both dates.' : answer.message)
+    setFields(answer.fields)
+    setProblem(answer.message)
   }
+
+  const days = pickupDaysBetween(page, first, until)
 
   return (
     <section className="card">
@@ -361,14 +399,15 @@ function CloseLater({
         pickups are on {sayWeekdays(page.pickup_weekdays)}. Dates further ahead are closed now, and stay closed when
         their time comes. Days already closed are left as they are.
       </p>
-      <form className="narrow" onSubmit={close}>
+      <form className="narrow" onSubmit={check} noValidate>
         <Field
           label="First date"
           type="date"
           value={first}
           onChange={setFirst}
-          min={todayInStJohns()}
+          min={page.today}
           max={page.close_until}
+          error={fields.first}
           required
         />
         <Field
@@ -377,8 +416,9 @@ function CloseLater({
           type="date"
           value={last}
           onChange={setLast}
-          min={first || todayInStJohns()}
+          min={first || page.today}
           max={page.close_until}
+          error={fields.last}
         />
         <Field
           label="Why is it closed?"
@@ -386,6 +426,7 @@ function CloseLater({
           value={reason}
           onChange={setReason}
           maxLength={200}
+          error={fields.reason}
           required
         />
         {booked > 0 && (
@@ -399,10 +440,61 @@ function CloseLater({
           </p>
         )}
         <Problem message={problem} />
-        <button type="submit" className="danger" disabled={sending || first === ''} aria-busy={sending}>
-          {sending ? 'Closing...' : last && last !== first ? 'Close those dates' : 'Close that date'}
+        <button type="submit" className="danger" disabled={sending} aria-busy={sending}>
+          <Icon name="warning" className="button-icon" /> {last && last !== first ? 'Close those dates' : 'Close that date'}
         </button>
       </form>
+      {checking && (
+        <ConfirmDialog
+          title={days === 1 ? `Close ${showDate(first)}?` : `Close ${days} pickup days?`}
+          yes={sending ? 'Closing...' : days === 1 ? 'Close it' : `Close ${days} days`}
+          danger
+          busy={sending}
+          onYes={close}
+          onNo={() => setChecking(false)}
+        >
+          <p>
+            {days === 0
+              ? `There are no pickup days from ${showDate(first)} to ${showDate(until)}, so nothing will close.`
+              : days === 1
+                ? `Students will see “${reason.trim()}”.`
+                : `Every pickup day from ${showDate(first)} to ${showDate(until)}. Students will see “${reason.trim()}”.`}
+          </p>
+          {booked > 0 ? (
+            <p>
+              <strong>
+                This cancels {count(booked, 'booking')}
+                {packed > 0 && `, ${packed} of them packed`}.
+              </strong>{' '}
+              A day that cancelled bookings can't be opened again.
+            </p>
+          ) : (
+            days > 0 && <p>Nobody has booked those days yet, so they can be opened again later.</p>
+          )}
+        </ConfirmDialog>
+      )}
     </section>
   )
+}
+
+const NEED_A_REASON = 'Type why it is closed. Students see it.'
+
+/**
+ * How many pickup days closing first..until would close: days already made that
+ * can still be closed, and later dates on a pickup weekday (S7).
+ */
+function pickupDaysBetween(page: DaysPage, first: string, until: string): number {
+  if (first === '' || until < first) return 0
+  const made = new Map(page.days.map((day) => [day.pickup_date, day]))
+  const lastMade = page.days.length > 0 ? page.days[page.days.length - 1].pickup_date : page.today
+  let howMany = 0
+  // Noon UTC, so the date never slips.
+  for (const on = new Date(`${first}T12:00:00Z`); ; on.setUTCDate(on.getUTCDate() + 1)) {
+    const date = on.toISOString().slice(0, 10)
+    if (date > until) break
+    const day = made.get(date)
+    const weekday = on.getUTCDay() || 7 // 1 is Monday, 7 is Sunday
+    if (day ? day.why_not_close === null : date > lastMade && page.pickup_weekdays.includes(weekday)) howMany += 1
+  }
+  return howMany
 }

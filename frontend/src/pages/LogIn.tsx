@@ -32,7 +32,10 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
   const [sending, setSending] = useState(false)
   // After a good password: the welcome screen, then the person's page (13 Nov).
   const [welcome, setWelcome] = useState<{ words: string; sub: string; to: string } | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
   const student = who === 'student'
+  // Sent here because the login ran out on a page (UX review B8, 15 Nov).
+  const loggedOut = ranOut(location.state)
 
   // Before the "already logged in" check: by now they are logged in, and the welcome comes first.
   if (welcome !== null) {
@@ -40,7 +43,10 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
       <WelcomeSplash
         words={welcome.words}
         sub={welcome.sub}
-        onDone={() => navigate(welcome.to, { state: welcome.to === '/book' ? location.state : undefined })}
+        // replace: the Back button skips the login page (UX review B5, 15 Nov).
+        onDone={() =>
+          navigate(welcome.to, { replace: true, state: welcome.to === '/book' ? location.state : undefined })
+        }
       />
     )
   }
@@ -50,6 +56,17 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
 
   async function logIn(event: FormEvent) {
     event.preventDefault()
+    // Both boxes marked, not only the first (UX review, 15 Nov).
+    const nameBox = student ? 'id_number' : 'username'
+    const empty = {
+      ...(values.name.trim() === '' && { [nameBox]: student ? 'Type your ID number.' : 'Type your username.' }),
+      ...(values.password === '' && { password: 'Type your password.' }),
+    }
+    if (Object.keys(empty).length > 0) {
+      setProblem('Please fix the boxes marked in red.')
+      setFields(empty)
+      return
+    }
     setSending(true)
     const answer = await send<Me>(
       student ? '/api/student/login' : '/api/staff/login',
@@ -69,7 +86,7 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
         ? {
             words: `Welcome back, ${account.username}`,
             sub: account.role === 'coordinator' ? 'Opening the counter. The Coordinator tab is up top.' : 'Opening the counter',
-            to: '/counter',
+            to: loggedOut?.from?.startsWith('/') ? loggedOut.from : '/counter',
           }
         : {
             words: 'Welcome back',
@@ -103,6 +120,11 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
             Staff
           </NavLink>
         </nav>
+        {loggedOut && problem === null && (
+          <p className="notice" role="status">
+            You were logged out, so please log in again.
+          </p>
+        )}
         <form onSubmit={logIn} noValidate>
           <Problem message={problem} />
           {student ? (
@@ -129,13 +151,18 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
           )}
           <Field
             label="Password"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             value={values.password}
             onChange={set('password')}
             error={fields.password}
             required
           />
+          {/* Passphrases are easy to mistype on a phone (UX review, 15 Nov). */}
+          <label className="check">
+            <input type="checkbox" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} />
+            Show the password
+          </label>
           <button type="submit" className="auth-submit" disabled={sending} aria-busy={sending}>
             {sending ? 'Checking...' : 'Log in'}
           </button>
@@ -167,4 +194,11 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
       </section>
     </div>
   )
+}
+
+/** The login ran out on a page: where that page was, for staff to go back to. */
+function ranOut(state: unknown): { from?: string } | null {
+  if (typeof state !== 'object' || state === null || !('loggedOut' in state)) return null
+  const from = (state as { from?: unknown }).from
+  return { from: typeof from === 'string' ? from : undefined }
 }

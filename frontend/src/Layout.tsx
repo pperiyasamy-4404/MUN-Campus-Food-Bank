@@ -1,6 +1,7 @@
 import { useState, ViewTransition, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useMe } from './me.ts'
+import { PageHeading } from './PageHeading.tsx'
 import logoMark from './assets/logo-mark-white.png'
 import { useOnline } from './ui/hooks.ts'
 import { LineIcon, type LineShape } from './ui/LineIcon.tsx'
@@ -164,12 +165,20 @@ function Tab({ to, end = false, shape, children }: { to: string; end?: boolean; 
   )
 }
 
+/**
+ * Why the login page is showing, when a login ran out on a page (UX review B8, 15 Nov):
+ * it says so, and staff go back to the page they were on.
+ */
+function loggedOutState(ranOut: boolean | undefined, from?: string) {
+  return ranOut ? { loggedOut: true, from } : undefined
+}
+
 /** Only a logged-in student sees what's inside. Anyone else is sent to the student login page. */
 export function StudentOnly({ children }: { children: ReactNode }) {
   const { me } = useMe()
   if (me.state === 'loading') return <Loading label="Checking who's logged in" />
   if (me.state === 'failed') return null
-  if (me.me?.kind !== 'student') return <Navigate to="/login" replace />
+  if (me.me?.kind !== 'student') return <Navigate to="/login" replace state={loggedOutState(me.ranOut)} />
   return children
 }
 
@@ -181,11 +190,23 @@ export function StudentOnly({ children }: { children: ReactNode }) {
  */
 export function StaffOnly({ coordinator = false, children }: { coordinator?: boolean; children: ReactNode }) {
   const { me } = useMe()
+  const location = useLocation()
   if (me.state === 'loading') return <Loading label="Checking who's logged in" />
   if (me.state === 'failed') return null
-  if (me.me?.kind !== 'staff') return <Navigate to="/staff/login" replace />
+  if (me.me?.kind !== 'staff') return <Navigate to="/staff/login" replace state={loggedOutState(me.ranOut, location.pathname)} />
   if (coordinator && me.me.role !== 'coordinator') {
-    return <p className="problem">Only a coordinator can see this page.</p>
+    // A heading and a way back, not one bare line (UX review B12, 15 Nov).
+    return (
+      <div>
+        <PageHeading>For coordinators only</PageHeading>
+        <p className="problem">Only a coordinator can see this page. Ask a coordinator if you need something here.</p>
+        <p>
+          <Link className="button" to="/counter">
+            Back to the counter
+          </Link>
+        </p>
+      </div>
+    )
   }
   return children
 }

@@ -159,7 +159,7 @@ def give_student_setup_code(card: StudentCard, staff: CurrentStaff, db: DB, now:
         raise RequestValidationError(
             [{"loc": ("body", "old_system_pickup_on"), "msg": question.message, "type": "old_system"}]
         ) from None
-    next_pickup_on = booking_rules.next_pickup_allowed_on(db, issued.student, food_bank_settings(db))
+    next_pickup_on = booking_rules.next_pickup_day(db, issued.student, food_bank_settings(db))
     db.commit()
     out = setup_code_out(issued)
     today = now.astimezone(NEWFOUNDLAND).date()

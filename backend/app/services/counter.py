@@ -371,7 +371,7 @@ def _why_not_walk_in(
         _after_old_system(old_system_pickup_on, settings),
     )
     if allowed_on is not None and day.pickup_date < allowed_on:
-        return f"Not yet. Their next pickup can be on {say_day(allowed_on)} or later.", None
+        return f"Not yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}.", None
     upcoming = booking_rules.upcoming_booking(db, student)
     if upcoming is not None and upcoming.pickup_day_id == day.id:
         slot = db.get(Slot, upcoming.slot_id)
@@ -408,7 +408,7 @@ def check_walk_in(db: Session, id_number: str, now: datetime, old_system_pickup_
     if student is None:
         allowed_on = _after_old_system(old_system_pickup_on, settings)
         if allowed_on is not None and day.pickup_date < allowed_on:
-            why_not = f"Not yet. Their next pickup can be on {say_day(allowed_on)} or later."
+            why_not = f"Not yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}."
             return WalkInCheck(can_serve=False, why_not=why_not, new_account=True)
         return WalkInCheck(can_serve=True, why_not=None, new_account=True)
     reason, upcoming = _why_not_walk_in(db, student, day, settings, old_system_pickup_on)
@@ -507,7 +507,7 @@ def record_walk_in(
     count_pickup(student, day)
     db.add(AuditLog(at=now, staff_id=staff.id, action="recorded_walk_in", student_id=student.id))
     db.flush()
-    next_pickup_on = booking_rules.next_pickup_allowed_on(db, student, settings)
+    next_pickup_on = booking_rules.next_pickup_day(db, student, settings)
     return RecordedWalkIn(walk_in=walk_in, new_account=new_account, cancelled=upcoming, next_pickup_on=next_pickup_on)
 
 

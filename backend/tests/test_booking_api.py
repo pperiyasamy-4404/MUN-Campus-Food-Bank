@@ -144,7 +144,7 @@ def test_no_cancelled_days_before_any_cancelling(client, db, setup):
 def test_the_gap_shows_on_the_booking_page(client, db, setup):
     setup["student"].last_pickup_on = MONDAY - timedelta(days=10)
 
-    assert mine(client)["next_pickup_allowed_on"] == "2026-11-29"
+    assert mine(client)["next_pickup_allowed_on"] == "2026-11-30"  # Sunday 29 has no pickups (UX review B2)
 
 
 def test_a_hold_that_ran_out_is_gone(client, db, setup):

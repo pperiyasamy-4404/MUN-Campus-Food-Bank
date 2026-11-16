@@ -94,7 +94,8 @@ export function WalkIn() {
   const { page } = load
 
   // Which step is lit up: check the card, choose the food, recorded.
-  const step = done ? 3 : checked?.can_serve ? 2 : 1
+  // Done: every step gets its tick, "Record it" too (UX review, 15 Nov).
+  const step = done ? 4 : checked?.can_serve ? 2 : 1
   const choosing = !done && checked !== null && checked.can_serve
 
   return (
@@ -109,7 +110,7 @@ export function WalkIn() {
       {!page.walk_ins_open && <p className="notice">{page.walk_ins_why_not}</p>}
 
       {done && issued ? (
-        <StudentCodeBox issued={issued} onDone={nextStudent} />
+        <StudentCodeBox issued={issued} justMade={done?.new_account} onDone={nextStudent} />
       ) : done ? (
         <DeskDone title="Walk-in recorded">
           <p>

@@ -7,6 +7,7 @@ import { CoordinatorNav } from './CoordinatorParts.tsx'
 import { useStaffData, WEEKDAYS } from './coordinatorTools.ts'
 import { PageHeading } from '../PageHeading.tsx'
 import { Loading } from '../ui/Loading.tsx'
+import { useLeaveWarning } from '../ui/useLeaveWarning.tsx'
 
 // The food bank's numbers and weekly pickup hours (R3). Some are used straight
 // away. The ones that make pickup days are copied onto each day when it's
@@ -56,6 +57,9 @@ function SettingsForm({ page: first, onLoggedOut }: { page: SettingsPage; onLogg
   const [fields, setFields] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
   const [saved, setSaved] = useState(false)
+  // Changed and not saved yet: the Save bar stays in view, and leaving asks first (UX review, 15 Nov).
+  const unsaved = JSON.stringify(form) !== JSON.stringify(startingForm(page.settings))
+  const leaveWarning = useLeaveWarning(unsaved)
 
   const set = (name: keyof Omit<Form, 'hours' | 'no_shows_count'>) => (value: string) =>
     setForm((old) => ({ ...old, [name]: value }))
@@ -117,7 +121,8 @@ function SettingsForm({ page: first, onLoggedOut }: { page: SettingsPage; onLogg
   )
 
   return (
-    <form onSubmit={save}>
+    // noValidate: the server's red messages under each box, not the browser's bubbles (UX review B10, 15 Nov).
+    <form onSubmit={save} noValidate>
       <p className="lead">
         Times are St. John's time. Every change is logged with your name.
         {page.changed_at && page.changed_by && (
@@ -128,7 +133,7 @@ function SettingsForm({ page: first, onLoggedOut }: { page: SettingsPage; onLogg
         <div className="done-box" role="status">
           Saved. New pickup days will use these.
           {page.capacity_changed_on && page.capacity_changed_on.length > 0 && (
-            <> Students per slot also changed on {page.capacity_changed_on.map(showDate).join('; ')}.</>
+            <> Students per time also changed on {page.capacity_changed_on.map(showDate).join('; ')}.</>
           )}
         </div>
       )}
@@ -140,7 +145,7 @@ function SettingsForm({ page: first, onLoggedOut }: { page: SettingsPage; onLogg
             Copied onto each pickup day when it's made, {page.days_ahead} days ahead. Days already made keep their
             times
             {page.days_made.length > 0 && <>: {page.days_made.map(showDate).join('; ')}</>}. To change one of those,
-            move its booking times or close it on the Pickup days page. Students per slot is different: it also
+            move its booking times or close it on the Pickup days page. Students per time is different: it also
             changes on those days, until their booking opens.
           </>
         }
@@ -189,18 +194,18 @@ function SettingsForm({ page: first, onLoggedOut }: { page: SettingsPage; onLogg
           {clock('booking_opens_time', 'Booking opens at')}
           {clock('booking_closes_time', 'Booking closes at', 'On the pickup day. Packing starts then.')}
           {clock('no_show_time', 'No-shows at', 'After pickup ends. Unpicked bags become no-shows.')}
-          {number('slot_minutes', 'Slot length, minutes')}
-          {number('slot_capacity', 'Students per slot', "Also on days already made, until their booking opens.")}
+          {number('slot_minutes', 'Each pickup time, minutes', 'Like 10: times at 3:30, 3:40, 3:50...')}
+          {number('slot_capacity', 'Students per time', 'Also on days already made, until their booking opens.')}
         </div>
       </Group>
 
       <Group title="Used straight away" about="These apply to the next booking, pickup or login.">
         <div className="settings-grid">
           {number('pickup_gap_days', 'Pickup gap, days', 'Days between one pickup and the next.')}
-          {number('hold_minutes', 'Time to choose food, minutes', 'How long a slot is held while a student chooses.')}
+          {number('hold_minutes', 'Time to choose food, minutes', 'How long a time is kept while a student chooses.')}
           {number('item_limit', 'Things per booking')}
-          {number('max_per_item', 'Most of one item', 'Counting all its kinds together.')}
-          {number('substitute_limit', 'Substitutes per booking')}
+          {number('max_per_item', 'Most of one food', 'Counting all its varieties together.')}
+          {number('substitute_limit', 'Backups per booking')}
           {number('setup_code_days', 'Setup codes last, days')}
           {number('login_tries', 'Wrong password tries')}
           {number('login_window_minutes', '...in this many minutes')}
@@ -224,10 +229,14 @@ function SettingsForm({ page: first, onLoggedOut }: { page: SettingsPage; onLogg
         </div>
       </Group>
 
-      <Problem message={problem} />
-      <button type="submit" disabled={sending} aria-busy={sending}>
-        {sending ? 'Saving...' : 'Save the settings'}
-      </button>
+      <div className={unsaved ? 'save-bar save-bar-unsaved' : 'save-bar'}>
+        <Problem message={problem} />
+        {unsaved && <span className="save-bar-note">You have changes that aren't saved.</span>}
+        <button type="submit" disabled={sending} aria-busy={sending}>
+          {sending ? 'Saving...' : 'Save the settings'}
+        </button>
+      </div>
+      {leaveWarning}
     </form>
   )
 }

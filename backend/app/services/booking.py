@@ -22,7 +22,19 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db import refused_by
-from app.models import Booking, BookingItem, BookingSubstitute, Hold, Item, PickupDay, Settings, Slot, Student, Variety
+from app.models import (
+    Booking,
+    BookingItem,
+    BookingSubstitute,
+    Hold,
+    Item,
+    PickupDay,
+    PickupHours,
+    Settings,
+    Slot,
+    Student,
+    Variety,
+)
 from app.services import locks
 from app.problems import NotFound, Problem
 from app.services.pickup_days import booking_status, say_day, say_moment
@@ -91,6 +103,36 @@ def next_pickup_allowed_on(db: Session, student: Student, settings: Settings) ->
     return None if last is None else last + timedelta(days=settings.pickup_gap_days)
 
 
+def first_pickup_day_from(db: Session, on: date) -> date:
+    """The first date on or after `on` that has pickups, for the words students and volunteers read.
+
+    UX review B2 (15 Nov): "Your next pickup can be on Wednesday, December 16" named a
+    day with no pickups, and a student might come in on a Wednesday. A day already made
+    counts if it isn't closed. A date not made yet counts if its weekday has pickup hours.
+    Only the words change: the rule still compares with next_pickup_allowed_on (F1).
+    """
+    made = {
+        day.pickup_date: day.closed_at is None
+        for day in db.scalars(select(PickupDay).where(PickupDay.pickup_date >= on, PickupDay.pickup_date < on + LOOK_AHEAD))
+    }
+    weekdays = set(db.scalars(select(PickupHours.weekday)))
+    for ahead in range(LOOK_AHEAD.days):
+        day = on + timedelta(days=ahead)
+        if made.get(day, day not in made and day.isoweekday() in weekdays):
+            return day
+    return on
+
+
+# Far enough to pass a few weeks of closed days (like the winter break).
+LOOK_AHEAD = timedelta(days=60)
+
+
+def next_pickup_day(db: Session, student: Student, settings: Settings) -> date | None:
+    """The first real pickup day the gap allows, or None if there's been no pickup."""
+    allowed_on = next_pickup_allowed_on(db, student, settings)
+    return None if allowed_on is None else first_pickup_day_from(db, allowed_on)
+
+
 def upcoming_booking(db: Session, student: Student) -> Booking | None:
     return db.scalar(select(Booking).where(Booking.student_id == student.id, Booking.status.in_(UPCOMING)))
 
@@ -125,7 +167,7 @@ def why_not(db: Session, student: Student, day: PickupDay, settings: Settings, n
 
     allowed_on = next_pickup_allowed_on(db, student, settings)
     if allowed_on is not None and day.pickup_date < allowed_on:  # F1
-        return f"Your next pickup can be on {say_day(allowed_on)} or later."
+        return f"You can book again from {say_day(first_pickup_day_from(db, allowed_on))}."
     return None
 
 

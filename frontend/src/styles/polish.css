@@ -528,6 +528,21 @@ dialog.confirm-dialog::backdrop {
   }
 }
 
+/* In an "Are you sure?" box, the Yes of something that can't be undone is the strong,
+   filled button, so it's clear which one does it (UX review, 15 Nov). Outside a box,
+   a danger button stays quiet: white, with a grey edge and a warning sign. */
+.confirm-actions button.danger:not(:disabled) {
+  background: var(--action-primary-bg);
+  border-color: var(--action-primary-bg);
+  color: var(--action-primary-text);
+}
+
+.confirm-actions button.danger:hover:not(:disabled) {
+  background: var(--action-primary-hover-bg);
+  border-color: var(--action-primary-hover-bg);
+  color: var(--action-primary-text);
+}
+
 /* ---------- the goodbye screen after Log out ---------- */
 
 @keyframes wave {

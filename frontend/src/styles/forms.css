@@ -158,6 +158,22 @@ button.chosen-button:hover:not(:disabled) {
   border-color: var(--action-primary-bg);
 }
 
+/* Things that can't easily be undone (Switch off, Close this day, Delete) look different
+   from safe buttons next to them (UX review, 15 Nov): a grey edge, not claret, and a
+   warning sign in front. Still no red, and still claret words, so it reads as ours. */
+button.danger {
+  border-color: var(--text-secondary);
+}
+
+button.danger:hover:not(:disabled) {
+  border-color: var(--text-secondary);
+}
+
+/* A gap before a danger button in a row of buttons, so it isn't pressed by mistake. */
+.row-actions button.danger {
+  margin-inline-start: 0.75rem;
+}
+
 /* Disabled, whatever kind of button it is: grey, and it says it can't be pressed. */
 button.secondary:disabled,
 button.danger:disabled,

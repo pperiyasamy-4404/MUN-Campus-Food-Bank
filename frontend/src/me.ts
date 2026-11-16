@@ -9,7 +9,9 @@ import type { Me } from './api.ts'
 export type MeState =
   | { state: 'loading' }
   | { state: 'failed' }
-  | { state: 'ready'; me: Me | null }
+  // ranOut: the server said "Please log in." while someone was using a page, so the
+  // login page can say why they're there (UX review B8, 15 Nov).
+  | { state: 'ready'; me: Me | null; ranOut?: boolean }
 
 export type MeTools = {
   me: MeState

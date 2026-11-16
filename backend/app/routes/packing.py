@@ -48,6 +48,11 @@ class QueueBag(BaseModel):
     packing_by: str | None
     packing_since: datetime | None
     packing_is_you: bool
+    # Handed over at the counter: when, and by whom (UX review B1, 15 Nov).
+    picked_up_at: datetime | None = None
+    picked_up_by: str | None = None
+    # Still to pack, and its pickup time has come: the student may be at the counter already.
+    late: bool = False
 
 
 class ComingDay(BaseModel):
@@ -70,7 +75,7 @@ class PackingQueue(BaseModel):
 DAYS_AHEAD = 2
 
 
-def _queue_bags(db, day: PickupDay, staff: Staff) -> list[QueueBag]:
+def _queue_bags(db, day: PickupDay, staff: Staff, now: datetime) -> list[QueueBag]:
     return [
         QueueBag(
             id=bag.booking.id,
@@ -84,12 +89,15 @@ def _queue_bags(db, day: PickupDay, staff: Staff) -> list[QueueBag]:
             packing_by=bag.packing_by,
             packing_since=to_newfoundland(bag.booking.packing_started_at) if bag.packing_by else None,
             packing_is_you=bag.packing_by is not None and bag.booking.packing_by_staff_id == staff.id,
+            picked_up_at=to_newfoundland(bag.booking.picked_up_at),
+            picked_up_by=bag.picked_up_by,
+            late=bag.booking.status == "booked" and bag.starts_at <= now,
         )
         for bag in packing.queue(db, day)
     ]
 
 
-def _coming_up(db, after: PickupDay, staff: Staff) -> list[ComingDay]:
+def _coming_up(db, after: PickupDay, staff: Staff, now: datetime) -> list[ComingDay]:
     later = db.scalars(
         select(PickupDay)
         .where(PickupDay.pickup_date > after.pickup_date, PickupDay.closed_at.is_(None))
@@ -100,7 +108,7 @@ def _coming_up(db, after: PickupDay, staff: Staff) -> list[ComingDay]:
         ComingDay(
             pickup_date=day.pickup_date,
             packing_starts_at=to_newfoundland(day.booking_closes_at),
-            bags=_queue_bags(db, day, staff),
+            bags=_queue_bags(db, day, staff, now),
         )
         for day in later
     ]
@@ -122,8 +130,8 @@ def packing_queue(staff: CurrentStaff, db: DB, now: Now) -> PackingQueue:
             can_pack=why_not is None,
             why_not=why_not,
         ),
-        bags=_queue_bags(db, day, staff),
-        coming_up=_coming_up(db, day, staff),
+        bags=_queue_bags(db, day, staff, now),
+        coming_up=_coming_up(db, day, staff, now),
     )
 
 
