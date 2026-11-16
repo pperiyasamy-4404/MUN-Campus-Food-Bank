@@ -394,7 +394,16 @@ def _latest(*dates: date | None) -> date | None:
     return max((d for d in dates if d is not None), default=None)
 
 
-def check_walk_in(db: Session, id_number: str, now: datetime, old_system_pickup_on: date | None = None) -> WalkInCheck:
+NEW_CARD_QUESTION = 'This card is new here. Choose their last pickup in the old system, or tick "No pickup in the old system".'
+
+
+def check_walk_in(
+    db: Session,
+    id_number: str,
+    now: datetime,
+    old_system_pickup_on: date | None = None,
+    old_system_answered: bool = True,
+) -> WalkInCheck:
     """Can this card be served as a walk-in now? Saves nothing.
 
     old_system_pickup_on: their last pickup in the food bank's old system, from
@@ -405,6 +414,10 @@ def check_walk_in(db: Session, id_number: str, now: datetime, old_system_pickup_
     day = _open_for_walk_ins(db, now)
     accounts.check_old_system_pickup(old_system_pickup_on, now)
     student = db.scalar(select(Student).where(Student.id_hash == id_hash(id_number)))
+    if student is None and not old_system_answered:
+        # A card new here: the old records are the only way to know its last pickup.
+        # A card with an account isn't asked: its pickups here count (15 Nov, Prakash).
+        raise accounts.OldSystemQuestion(NEW_CARD_QUESTION)
     if student is None:
         allowed_on = _after_old_system(old_system_pickup_on, settings)
         if allowed_on is not None and day.pickup_date < allowed_on:
@@ -435,6 +448,7 @@ def record_walk_in(
     staff: Staff,
     now: datetime,
     old_system_pickup_on: date | None = None,
+    old_system_answered: bool = True,
 ) -> RecordedWalkIn:
     """A walk-in took this food from the shelf, in one transaction (W1, W4).
 
@@ -454,6 +468,9 @@ def record_walk_in(
     day = _open_for_walk_ins(db, now)
 
     # 1.
+    # A card new here can't be recorded without its old-system answer (15 Nov).
+    if not old_system_answered and db.scalar(select(Student.id).where(Student.id_hash == id_hash(id_number))) is None:
+        raise accounts.OldSystemQuestion(NEW_CARD_QUESTION)
     # Locked. Two counters typing the same new card at once: the second uses the
     # first's new account, then finds today's walk-in and is refused (21.5).
     student, new_account = accounts.find_or_make_student(db, id_hash(id_number), staff, now, lock=True)

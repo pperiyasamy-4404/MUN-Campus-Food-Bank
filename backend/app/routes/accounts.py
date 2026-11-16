@@ -8,7 +8,7 @@ from datetime import date, datetime
 
 from fastapi import APIRouter
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, ValidationInfo, field_validator
 from pydantic_core import PydanticCustomError
 from sqlalchemy import func, select
 
@@ -26,40 +26,16 @@ router = APIRouter(prefix="/api")
 # ---------- what comes in ----------
 
 
-class OldSystemAnswer(BaseModel):
-    """Their last pickup in the food bank's old system, from the old records (decided 12 Nov).
+class OldSystemIfNew(BaseModel):
+    """The old-system answer, asked only for a card new here (review S-4, 14 Nov).
 
-    The volunteer must answer, so it can't be forgotten: a date, or "No pickup
-    in the old system". Without it, a student fed the old way on 12 November
-    could get a second bag here a week later.
+    The page sends none at first. If the card has no account here, the answer is a
+    form problem under the old-system box (OldSystemQuestion), and the page shows
+    the question. A card with an account answered when it was made, and its own
+    pickups here count, so nobody looks it up again. Setup codes since 14 Nov,
+    walk-ins since 15 Nov (Prakash).
     """
 
-    # Ticked: they've never had food the old way, or not that the records show.
-    never_in_old_system: bool = False
-    old_system_pickup_on: date | None = Field(default=None, validate_default=True)
-
-    @field_validator("old_system_pickup_on")
-    @classmethod
-    def _answered(cls, on: date | None, info: ValidationInfo) -> date | None:
-        never = info.data.get("never_in_old_system", False)
-        if on is None and not never:
-            raise PydanticCustomError(
-                "old_system", 'Choose their last pickup in the old system, or tick "No pickup in the old system".'
-            )
-        if on is not None and never:
-            raise PydanticCustomError("old_system", "Choose a date or tick the box, not both.")
-        return on
-
-
-class StudentCard(BaseModel):
-    """The number on the MUN card the volunteer has just checked.
-
-    The old-system answer is asked only for a new card (review S-4, 14 Nov): the
-    page sends none at first, and if the card is new, the answer says so under
-    that box. A card with an account answered when it was made.
-    """
-
-    id_number: IdNumber
     never_in_old_system: bool = False
     old_system_pickup_on: date | None = None
 
@@ -73,6 +49,17 @@ class StudentCard(BaseModel):
     @property
     def answered_old_system(self) -> bool:
         return self.never_in_old_system or self.old_system_pickup_on is not None
+
+
+def old_system_question(question: accounts.OldSystemQuestion) -> RequestValidationError:
+    """The same form problem as any other, under the old-system box, so the page shows it there."""
+    return RequestValidationError([{"loc": ("body", "old_system_pickup_on"), "msg": question.message, "type": "old_system"}])
+
+
+class StudentCard(OldSystemIfNew):
+    """The number on the MUN card the volunteer has just checked, for a setup code."""
+
+    id_number: IdNumber
     # "My flatmate knows my password": end every login of the account now (review X5d).
     log_out_everywhere: bool = False
 
@@ -155,10 +142,7 @@ def give_student_setup_code(card: StudentCard, staff: CurrentStaff, db: DB, now:
             old_system_answered=card.answered_old_system,
         )
     except accounts.OldSystemQuestion as question:
-        # The same form problem as any other, under the old-system box, so the page shows it there.
-        raise RequestValidationError(
-            [{"loc": ("body", "old_system_pickup_on"), "msg": question.message, "type": "old_system"}]
-        ) from None
+        raise old_system_question(question) from None
     next_pickup_on = booking_rules.next_pickup_day(db, issued.student, food_bank_settings(db))
     db.commit()
     out = setup_code_out(issued)

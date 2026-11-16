@@ -232,3 +232,30 @@ def test_finding_by_card_waits_for_the_counter_to_open(client, setup):
     response = client.post("/api/counter/find-by-card", json={"id_number": ID_NUMBER})
 
     assert response.status_code == 400
+
+
+# ---------- the old-system question, only for a card new here (15 Nov, Prakash) ----------
+
+
+def test_a_card_with_an_account_is_not_asked_about_the_old_system(client, setup):
+    """Its pickups here count, and it answered when its account was made."""
+    checked = client.post("/api/walk-ins/check", json={"id_number": ID_NUMBER})
+
+    assert checked.status_code == 200
+    assert checked.json()["new_account"] is False
+
+
+def test_a_card_new_here_is_asked_about_the_old_system(client, setup):
+    question = 'This card is new here. Choose their last pickup in the old system, or tick "No pickup in the old system".'
+
+    checked = client.post("/api/walk-ins/check", json={"id_number": OTHER_ID_NUMBER})
+    recorded = client.post(
+        "/api/walk-ins", json={"id_number": OTHER_ID_NUMBER, "food": [{"variety_id": setup["food"]["quick oats"].id}]}
+    )
+
+    for response in (checked, recorded):
+        assert response.status_code == 422
+        assert response.json()["detail"] == [{"loc": ["body", "old_system_pickup_on"], "msg": question, "type": "old_system"}]
+    # Nothing was made: the next try, with the answer, is still a new account.
+    answered = client.post("/api/walk-ins/check", json={"id_number": OTHER_ID_NUMBER, "never_in_old_system": True})
+    assert answered.json()["new_account"] is True

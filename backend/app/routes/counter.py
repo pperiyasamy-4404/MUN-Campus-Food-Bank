@@ -12,7 +12,8 @@ from sqlalchemy import select
 
 from app.deps import DB, CurrentStaff, Now
 from app.models import AuditLog, Booking, CounterItem, Item, PickupDay, Slot, Staff, Student, Variety
-from app.routes.accounts import OldSystemAnswer
+from app.routes.accounts import OldSystemIfNew, old_system_question
+from app.services import accounts
 from app.security.inputs import IdNumber
 from app.services import booking as booking_rules
 from app.services import counter, packing
@@ -237,8 +238,8 @@ def hand_over(details: HandOver, staff: CurrentStaff, db: DB, now: Now) -> Hande
 # ---------- walk-ins ----------
 
 
-class Card(OldSystemAnswer):
-    # With their last pickup in the old system, or "none" (decided 12 Nov).
+class Card(OldSystemIfNew):
+    # Their last pickup in the old system, or "none", only for a card new here (15 Nov).
     id_number: IdNumber
 
 
@@ -260,7 +261,16 @@ class WalkInCheckOut(BaseModel):
 def check_a_walk_in(details: Card, staff: CurrentStaff, db: DB, now: Now) -> WalkInCheckOut:
     """Can this card be served now? Saves nothing but a line saying someone looked (review X3b)."""
     looked_up(db, staff, "checked_walk_in", now)
-    checked = counter.check_walk_in(db, details.id_number.get_secret_value(), now, details.old_system_pickup_on)
+    try:
+        checked = counter.check_walk_in(
+            db,
+            details.id_number.get_secret_value(),
+            now,
+            details.old_system_pickup_on,
+            old_system_answered=details.answered_old_system,
+        )
+    except accounts.OldSystemQuestion as question:
+        raise old_system_question(question) from None
     return WalkInCheckOut(
         can_serve=checked.can_serve,
         why_not=checked.why_not,
@@ -269,7 +279,7 @@ def check_a_walk_in(details: Card, staff: CurrentStaff, db: DB, now: Now) -> Wal
     )
 
 
-class WalkInIn(OldSystemAnswer):
+class WalkInIn(OldSystemIfNew):
     id_number: IdNumber
     food: list[ChoiceIn] = Field(default=[], max_length=100)
     extras: list[int] = Field(default=[], max_length=100)
@@ -288,16 +298,20 @@ class WalkInDone(BaseModel):
 
 @router.post("/walk-ins", status_code=201)
 def record_a_walk_in(details: WalkInIn, staff: CurrentStaff, db: DB, now: Now) -> WalkInDone:
-    recorded = counter.record_walk_in(
-        db,
-        details.id_number.get_secret_value(),
-        [Choice(choice.variety_id, choice.quantity) for choice in details.food],
-        details.extras,
-        details.cancel_booking,
-        staff,
-        now,
-        old_system_pickup_on=details.old_system_pickup_on,
-    )
+    try:
+        recorded = counter.record_walk_in(
+            db,
+            details.id_number.get_secret_value(),
+            [Choice(choice.variety_id, choice.quantity) for choice in details.food],
+            details.extras,
+            details.cancel_booking,
+            staff,
+            now,
+            old_system_pickup_on=details.old_system_pickup_on,
+            old_system_answered=details.answered_old_system,
+        )
+    except accounts.OldSystemQuestion as question:
+        raise old_system_question(question) from None
     db.commit()
     cancelled = None
     if recorded.cancelled is not None:

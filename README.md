@@ -8,7 +8,7 @@ A booking system for a university campus food bank. Students book a pickup time 
 
 It was built for the Campus Food Bank at Memorial University of Newfoundland (MUN) in St. John's. **It is a working prototype with made-up data.** It's an independent project, not an official MUN or Campus Food Bank system, and real students don't use it yet.
 
-**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (667 tests) · Vitest (63 page tests) · Playwright (6 browser tests) · GitHub Actions
+**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (669 tests) · Vitest (63 page tests) · Playwright (7 browser tests) · GitHub Actions
 
 <p>
   <img src="docs/screenshots/2-choose-food.png" alt="A student choosing food: cards with photos, dietary tags and stock badges, a 10-minute hold countdown, and a Book button" width="68%">
@@ -234,7 +234,7 @@ cd backend
 .venv\Scripts\python -m pytest
 ```
 
-667 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
+669 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
 
 - **every rule** in CONSTRAINTS.md, through the service functions and through the HTTP API
 - **database rules:** a bad row is refused by the database itself, and the test checks the name of the constraint that refused it
@@ -253,7 +253,7 @@ cd frontend
 npm test
 ```
 
-And 6 browser tests (Playwright) use the real pages on a fresh demo, by themselves: a student books, a volunteer packs a bag and hands it over, a volunteer checks the shelf and adds and edits food on Stock, a first walk-in gets a setup code, the coordinator closes a day, and the coordinator adds a volunteer on the Accounts tab:
+And 7 browser tests (Playwright) use the real pages on a fresh demo, by themselves: a student books, a volunteer packs a bag and hands it over, a volunteer checks the shelf and adds and edits food on Stock, a first walk-in gets a setup code, the coordinator closes a day, and the coordinator adds a volunteer on the Accounts tab:
 
 ```powershell
 cd frontend

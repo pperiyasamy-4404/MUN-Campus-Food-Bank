@@ -13,6 +13,7 @@ import { ExtrasPicker, ShelfPicker } from './CounterParts.tsx'
 import { asChoices, total, useCounterPage, type Chosen } from './counterTools.ts'
 import { DeskCard, DeskDone } from '../ui/DeskCard.tsx'
 import { Loading } from '../ui/Loading.tsx'
+import { Reveal } from '../ui/Reveal.tsx'
 import { StudentCodeBox } from './SetupCode.tsx'
 
 // A walk-in (W1, W3, W4): a student served without a booking, in their own line.
@@ -29,6 +30,10 @@ export function WalkIn() {
   const load = useCounterPage(version, forget)
   const { values, set, clear } = useValues({ id_number: '', again: '' })
   const [oldSystem, setOldSystem] = useState<OldSystem>(NO_OLD_SYSTEM_ANSWER)
+  // The old-system question, only for a card new here (15 Nov, Prakash). A student who
+  // booked online or came before has an account, and their pickups here count, so
+  // nobody looks them up in the old records. The server says when it's needed.
+  const [askOldSystem, setAskOldSystem] = useState(false)
   const [checked, setChecked] = useState<WalkInCheck | null>(null)
   const [done, setDone] = useState<WalkInDone | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -48,7 +53,7 @@ export function WalkIn() {
       setFields({ again: "The two numbers aren't the same. Check the card again." })
       return
     }
-    const notAnswered = oldSystemProblem(oldSystem)
+    const notAnswered = askOldSystem ? oldSystemProblem(oldSystem) : null
     if (notAnswered) {
       setProblem('Please fix the boxes marked in red.')
       setFields({ old_system_pickup_on: notAnswered })
@@ -57,11 +62,17 @@ export function WalkIn() {
     setSending(true)
     const answer = await send<WalkInCheck>('/api/walk-ins/check', {
       id_number: values.id_number,
-      ...oldSystemAnswer(oldSystem),
+      ...(askOldSystem ? oldSystemAnswer(oldSystem) : {}),
     })
     setSending(false)
     if (answer.ok) return setChecked(answer.data)
     if (answer.status === 401) return forget()
+    // A new card isn't a mistake: the question opens with a calm note, like Setup code,
+    // and red only if they check again without answering.
+    if ('old_system_pickup_on' in answer.fields && !askOldSystem) {
+      setAskOldSystem(true)
+      return
+    }
     setProblem(answer.message)
     setFields(answer.fields)
   }
@@ -70,6 +81,7 @@ export function WalkIn() {
     // The number leaves the screen, and the shelf is asked for again.
     clear()
     setOldSystem(NO_OLD_SYSTEM_ANSWER)
+    setAskOldSystem(false)
     setChecked(null)
     setDone(null)
     setIssued(null)
@@ -144,16 +156,25 @@ export function WalkIn() {
             hint="Type it from the card itself. No card, no food: a student who lost it gets a new MUN card first."
             inputMode="numeric"
             value={values.id_number}
-            onChange={set('id_number')}
+            onChange={(value) => {
+              // Another card: whether it's new here is asked again.
+              set('id_number')(value)
+              setAskOldSystem(false)
+            }}
             error={fields.id_number}
           />
           <Field label="Re-enter ID number" inputMode="numeric" value={values.again} onChange={set('again')} error={fields.again} />
-          <OldSystemPickup
-            answer={oldSystem}
-            onChange={setOldSystem}
-            error={fields.old_system_pickup_on}
-            today={todayInNewfoundland()}
-          />
+          {askOldSystem && (
+            <Reveal>
+              <p className="notice gentle-note">This card is new here: one more question.</p>
+              <OldSystemPickup
+                answer={oldSystem}
+                onChange={setOldSystem}
+                error={fields.old_system_pickup_on}
+                today={todayInNewfoundland()}
+              />
+            </Reveal>
+          )}
           <button type="submit" className="auth-submit" disabled={sending || !page.walk_ins_open} aria-busy={sending}>
             {sending ? 'Checking...' : 'Check the card'}
           </button>
@@ -171,7 +192,7 @@ export function WalkIn() {
       ) : (
         <TakeFood
           idNumber={values.id_number}
-          oldSystem={oldSystem}
+          oldSystem={askOldSystem ? oldSystem : null}
           checked={checked}
           page={page}
           onDone={setDone}
@@ -193,7 +214,8 @@ function TakeFood({
   onLoggedOut,
 }: {
   idNumber: string
-  oldSystem: OldSystem
+  // Only for a card new here: null when it wasn't asked.
+  oldSystem: OldSystem | null
   checked: WalkInCheck
   page: CounterPage
   onDone: (done: WalkInDone) => void
@@ -212,7 +234,7 @@ function TakeFood({
     setSending(true)
     const answer = await send<WalkInDone>('/api/walk-ins', {
       id_number: idNumber,
-      ...oldSystemAnswer(oldSystem),
+      ...(oldSystem ? oldSystemAnswer(oldSystem) : {}),
       food: asChoices(food),
       extras: Object.values(extras),
       cancel_booking: cancelBooking,
