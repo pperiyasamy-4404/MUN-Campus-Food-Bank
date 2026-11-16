@@ -16,13 +16,20 @@ What it does:
    walk-ins are all open, so every page has something on it.
 4. Serves the website (frontend/dist) and the server together on port 8000.
 
-The story it sets up (one password for everyone, printed at the start):
-- Last Monday is over: student 202300004 picked up, 202300006 didn't come.
-- Today, Thursday: 202300001's bag (with a white bread) is packed and ready to hand over, 202300002's
-  was packed one item short, and 202300003's still has to be packed (with a
-  booked extra, a dozen eggs).
-- Next Monday: Alex opened booking early, so 202300005 can book right now.
-- Alex is the coordinator and Sam a volunteer.
+The story it sets up (16 Nov: everything the pages can show, for a demo video):
+- Staff: Admin (coordinator, Admin123) and Staff (volunteer, Staff123). Jordan has a
+  setup code and no password yet; Riley left and is switched off.
+- Every student's password is Student123.
+- Last Monday is over: three picked up, 202300006 didn't come (fixable on Fix a pickup).
+- Today, Thursday 4 pm, ten bags from 3:30: two picked up, four packed (one short, with
+  no sunflower oil; one with rice noodles swapped for its backup), and four to pack
+  (the 3:50 one is late and flagged, and Admin is packing one). A first-time walk-in
+  came at 3:40.
+- Stock: some checked this morning, kidney beans out of stock, chickpeas booked out,
+  sunflower oil and rice noodles to check, rice crisps hidden.
+- Next Monday: booking opened early, three students booked, 202300005 can book.
+  The next Thursday opens on Tuesday. The Christmas break is closed ahead.
+- Weekly totals: six made-up past weeks, so the page has numbers (demo only).
 
 Nothing runs the jobs script here, so the 6 pm no-show stays undone unless you
 run it yourself. Stop the demo with Ctrl+C. Run it again for a fresh start.
@@ -30,7 +37,7 @@ run it yourself. Stop the demo with Ctrl+C. Run it again for a fresh start.
 
 import os
 import sys
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from app.config import BACKEND_DIR, config
 
@@ -51,15 +58,16 @@ from sqlalchemy import create_engine, select, text  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.deps import get_now  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Slot, Student, Variety  # noqa: E402
+from app.models import Item, PickupDay, Slot, Student, Variety, WeeklyItemTotal, WeeklyTotal  # noqa: E402
 from app.sample_data import add_sample_data  # noqa: E402
-from app.services import accounts, counter, day_changes, no_shows, packing  # noqa: E402
+from app.services import accounts, counter, day_changes, no_shows, packing, stock  # noqa: E402
 from app.services import booking as booking_rules  # noqa: E402
 from app.services.booking import Choice  # noqa: E402
 from app.services.packing import Missing  # noqa: E402
 from app.services.pickup_days import NEWFOUNDLAND, make_days_ahead, make_pickup_day  # noqa: E402
 
-PASSWORD = "blue kettle on the stove"
+STAFF_PASSWORDS = {"Admin": "Admin123", "Staff": "Staff123"}
+STUDENT_PASSWORD = "Student123"
 FRONTEND = BACKEND_DIR.parent / "frontend" / "dist"
 THURSDAY = 4  # isoweekday
 
@@ -83,65 +91,177 @@ def empty_test_database() -> None:
     command.upgrade(alembic_config, "head")
 
 
+# Six weeks before last Monday's: made-up totals, so Weekly totals has real numbers to
+# show (16 Nov, for the demo video). Demo only: the real page shows only real pickups.
+PAST_WEEKS = [
+    # picked up, walk-ins, no-shows, cancelled, and what went out (item, how many)
+    (41, 9, 3, 6, {"Oats": 22, "Rice": 30, "Pasta": 27, "Canned beans": 25, "Cooking oil": 12, "Bread": 18}),
+    (38, 11, 5, 4, {"Oats": 19, "Rice": 28, "Pasta": 24, "Canned beans": 21, "Cooking oil": 15, "Eggs": 9}),
+    (45, 7, 2, 8, {"Oats": 25, "Rice": 33, "Pasta": 30, "Canned tuna": 20, "Cooking oil": 14, "Bread": 22}),
+    (36, 12, 6, 3, {"Oats": 18, "Rice": 25, "Pasta": 22, "Canned beans": 19, "Coffee": 8, "Eggs": 11}),
+    (43, 8, 4, 5, {"Oats": 24, "Rice": 31, "Pasta": 29, "Canned chicken": 12, "Cooking oil": 16, "Bread": 20}),
+    (47, 10, 3, 7, {"Oats": 26, "Rice": 35, "Pasta": 31, "Canned beans": 27, "Jam": 13, "Eggs": 10}),
+]
+
+
 def fill(now: datetime) -> dict[str, str]:
     """Everything in the story above. Returns the codes of today's bags, by ID number."""
     thursday = now.astimezone(NEWFOUNDLAND).date()
     last_monday = thursday - timedelta(days=3)
     week_ago = now - timedelta(days=7)
 
+    def at(day: date, hour: int, minute: int = 0) -> datetime:
+        """A time on a day, in St. John's."""
+        return datetime.combine(day, time(hour, minute), tzinfo=NEWFOUNDLAND)
+
     with SessionLocal.begin() as db:
         add_sample_data(db, week_ago)
-        issued = accounts.set_up_first_coordinator(db, "Alex", week_ago)
-        alex = accounts.set_staff_password(db, "Alex", issued.code, PASSWORD, None, week_ago)
-        sam, issued = accounts.add_volunteer(db, "Sam", alex, week_ago)
-        accounts.set_staff_password(db, "Sam", issued.code, PASSWORD, None, week_ago)
+
+        # Staff: Admin the coordinator, Staff a volunteer, Jordan still to choose a
+        # password, and Riley switched off after leaving.
+        issued = accounts.set_up_first_coordinator(db, "Admin", week_ago)
+        admin = accounts.set_staff_password(db, "Admin", issued.code, STAFF_PASSWORDS["Admin"], None, week_ago)
+        staff, issued = accounts.add_volunteer(db, "Staff", admin, week_ago)
+        accounts.set_staff_password(db, "Staff", issued.code, STAFF_PASSWORDS["Staff"], None, week_ago)
+        riley, issued = accounts.add_volunteer(db, "Riley", admin, week_ago)
+        accounts.set_staff_password(db, "Riley", issued.code, "Riley-pass-123", None, week_ago)
+        accounts.switch_off_volunteer(db, riley, admin, now - timedelta(days=2))
+        accounts.add_volunteer(db, "Jordan", admin, now - timedelta(hours=20))
+
         variety = {v.name: v.id for v in db.scalars(select(Variety))}
 
         def student(id_number: str) -> Student:
-            """A student whose ID card Sam checked a week ago (R1)."""
-            issued = accounts.give_student_setup_code(db, id_number, sam, week_ago)
-            return accounts.set_student_password(db, id_number, issued.code, PASSWORD, None, week_ago)
+            """A student whose ID card Staff checked a week ago (R1)."""
+            issued = accounts.give_student_setup_code(db, id_number, staff, week_ago)
+            return accounts.set_student_password(db, id_number, issued.code, STUDENT_PASSWORD, None, week_ago)
 
-        def book(who: Student, day, food: list[str], substitutes: tuple[str, ...] = ()):
+        def book(who: Student, day, food: list[str], substitutes: tuple[str, ...] = (), when: datetime | None = None):
             """Book the first free slot, 5 minutes after booking opened."""
             free = db.scalars(
                 select(Slot).where(Slot.pickup_day_id == day.id, Slot.booked_count == 0).order_by(Slot.starts_at)
             ).first()
-            when = day.booking_opens_at + timedelta(minutes=5)
+            when = when or day.booking_opens_at + timedelta(minutes=5)
             booking_rules.hold_slot(db, who, free.id, when)
             return booking_rules.book(db, who, [Choice(variety[n]) for n in food], [variety[n] for n in substitutes], when)
 
-        # Last Monday, over: one picked up, one didn't come.
+        def pack(bag, by, when, missing: tuple[str, ...] = ()):
+            """Pack a bag, with any food not on the shelf, using the backups the plan picks."""
+            gone = [Missing(variety[name]) for name in missing]
+            plan = packing.plan(db, bag.id, gone, [], when)
+            packing.pack(db, bag.id, gone, [], plan.refill.used, by, when)
+
+        # Last Monday, over: three picked up, one didn't come (it can be fixed on Fix a pickup).
         monday = make_pickup_day(db, last_monday)
         came = book(student("202300004"), monday, ["Smooth peanut butter", "Brown rice"])
         stayed_away = book(student("202300006"), monday, ["Corn flakes"])
-        for bag in (came, stayed_away):
-            packing.pack(db, bag.id, [], [], [], sam, monday.booking_closes_at + timedelta(minutes=10))
-        counter.hand_over(db, came.code, "202300004", [], [], sam, monday.pickup_starts_at + timedelta(minutes=5))
+        others = [
+            book(student("202300018"), monday, ["Quick oats", "Spaghetti", "Green peas"]),
+            book(student("202300019"), monday, ["White rice", "Black beans", "Strawberry jam"]),
+        ]
+        for bag in (came, stayed_away, *others):
+            pack(bag, staff, monday.booking_closes_at + timedelta(minutes=10))
+        for minutes, (bag, id_number) in enumerate([(came, "202300004"), (others[0], "202300018"), (others[1], "202300019")]):
+            counter.hand_over(db, bag.code, id_number, [], [], staff, monday.pickup_starts_at + timedelta(minutes=5 + 20 * minutes))
         no_shows.mark_no_show(db, stayed_away.id, monday.no_show_at)
 
-        # Today: one bag ready, one packed short, one still to pack.
+        # Today, Thursday at 4 pm: ten bags, one 10-minute time each from 3:30.
         today = make_pickup_day(db, thursday)
-        ready = book(student("202300001"), today, ["Quick oats", "Spaghetti", "Chunk chicken", "Corn flakes", "White bread"], ("White rice",))
+        early = book(student("202300007"), today, ["Bran flakes", "White rice", "Kidney beans", "Tomato and basil"])
+        early2 = book(
+            student("202300008"),
+            today,
+            ["Toasted oat rings", "Spaghetti", "Diced tomatoes", "Instant coffee", "Whole wheat bread"],
+        )
+        late = book(student("202300009"), today, ["Strawberry jam", "Ramen cups (vegetable)", "Whole kernel corn", "Sunflower oil"])
+        ready = book(
+            student("202300001"),
+            today,
+            ["Quick oats", "Spaghetti", "Chunk chicken", "Corn flakes", "White bread"],
+            ("White rice",),
+        )
         short = book(student("202300002"), today, ["Steel-cut oats", "Sunflower oil", "Tuna in water"])
         to_pack = book(student("202300003"), today, ["Gluten-free pasta", "Vegetable oil", "Dozen eggs"], ("White rice",))
-        packing.pack(db, ready.id, [], [], [], sam, today.booking_closes_at + timedelta(minutes=30))
-        packing.pack(db, short.id, [Missing(variety["Sunflower oil"])], [], [], sam, today.booking_closes_at + timedelta(minutes=35))
+        packed = book(student("202300010"), today, ["Raspberry jam", "Brown rice", "Green peas", "Tuna in water"], ("Black beans",))
+        swapped = book(
+            student("202300011"),
+            today,
+            ["Rice noodles", "Corn flakes", "Beans in tomato sauce", "Chickpeas (canned)"],
+            ("White rice",),
+        )
+        being_packed = book(student("202300012"), today, ["Quick oats", "Smooth peanut butter", "Black beans"])
+        last = book(student("202300013"), today, ["Chunk chicken", "Gluten-free cereal", "Diced tomatoes", "Potato chips"])
 
-        # The coming week, as the jobs script would make it, with Monday's booking opened early (S9).
+        # Packing since booking closed at noon.
+        for minutes, bag in enumerate([early, early2, ready, packed]):
+            pack(bag, staff, at(thursday, 12, 15 + 5 * minutes))
+        # No sunflower oil on the shelf: this bag goes one short, and the 3:50 bag, still to
+        # pack, gets the "ran out" flag. Rice noodles gone too: White rice, the backup, goes in.
+        pack(short, staff, at(thursday, 12, 40), missing=("Sunflower oil",))
+        pack(swapped, admin, at(thursday, 12, 50), missing=("Rice noodles",))
+        packing.start_packing(db, being_packed.id, admin, now - timedelta(minutes=4))
+        # Handed over already.
+        counter.hand_over(db, early.code, "202300007", [], [], staff, at(thursday, 15, 34))
+        counter.hand_over(db, early2.code, "202300008", [], [], admin, at(thursday, 15, 46))
+
+        # A first-time walk-in at 3:40, with no pickup in the old system.
+        counter.record_walk_in(
+            db,
+            "202300014",
+            [Choice(variety["Whole kernel corn"]), Choice(variety["Raspberry jam"])],
+            [],
+            False,
+            staff,
+            at(thursday, 15, 40),
+        )
+
+        # The shelf check before booking opens: some counted, some just marked.
+        for name in ("Quick oats", "Corn flakes", "Spaghetti", "White rice"):
+            stock.no_number(db, variety[name], False, staff, at(thursday, 11, 0))
+        stock.no_number(db, variety["Bran flakes"], True, staff, at(thursday, 11, 5))
+        stock.count_shelf(db, variety["Instant coffee"], 9, staff, at(thursday, 11, 10))
+        stock.count_shelf(db, variety["Kidney beans"], 0, staff, at(thursday, 11, 15))
+        # No longer donated: hidden from students, kept for old records.
+        stock.show(db, variety["Rice crisps"], False)
+
+        # The coming week, as the jobs script would make it, with Monday's booking opened
+        # early (S9), and three students already booked for it.
         next_monday = thursday + timedelta(days=4)
         make_days_ahead(db, now)
-        day_changes.move_booking_times(
-            db,
-            next_monday,
-            now - timedelta(minutes=5),
-            datetime.combine(next_monday, time(12, 0), tzinfo=NEWFOUNDLAND),
-            alex,
-            now - timedelta(minutes=5),
-        )
-        student("202300005")  # no booking yet
+        opened = now - timedelta(minutes=30)
+        day_changes.move_booking_times(db, next_monday, opened, at(next_monday, 12), admin, opened)
+        monday_next = db.scalar(select(PickupDay).where(PickupDay.pickup_date == next_monday))
+        for id_number, food in [
+            ("202300015", ["Corn flakes", "Spaghetti", "Green peas"]),
+            ("202300016", ["Quick oats", "White rice", "Diced tomatoes", "Strawberry jam"]),
+            ("202300017", ["Bran flakes", "Vegetable oil"]),
+        ]:
+            book(student(id_number), monday_next, food, when=now - timedelta(minutes=20))
+        student("202300005")  # no booking yet: can book Monday
 
-        return {"202300001": ready.code, "202300002": short.code, "202300003": to_pack.code}
+        # The Christmas break, closed ahead of time (S7).
+        christmas = date(thursday.year, 12, 21)
+        if christmas <= thursday + timedelta(days=7):
+            christmas = thursday + timedelta(days=28)
+        for ahead in range(4):
+            on = christmas + timedelta(days=ahead)
+            if on.isoweekday() in (1, 4):
+                day_changes.close_day(db, on, "Christmas break", admin, now - timedelta(days=1))
+
+        # Past weeks' totals (see PAST_WEEKS).
+        items = {item.name: item.id for item in db.scalars(select(Item))}
+        for weeks_back, (picked_up, walk_ins, no_show_count, cancelled, given) in enumerate(PAST_WEEKS, start=1):
+            week = last_monday - timedelta(days=7 * weeks_back)
+            db.add(WeeklyTotal(week_starts_on=week, picked_up=picked_up, walk_ins=walk_ins, no_shows=no_show_count, cancelled=cancelled))
+            db.flush()
+            for name, how_many in given.items():
+                db.add(WeeklyItemTotal(week_starts_on=week, item_id=items[name], given_out=how_many))
+
+        return {
+            "202300001": ready.code,
+            "202300002": short.code,
+            "202300003": to_pack.code,
+            "202300009": late.code,
+        }
 
 
 def serve_the_website() -> None:
@@ -181,14 +301,16 @@ def main() -> None:
 
     print()
     print(f"The demo clock says {start:%A %d %B}, 4:00 pm in St. John's, and runs on from there.")
-    print(f"Password for every account: {PASSWORD}")
-    print("  Alex        coordinator")
-    print("  Sam         volunteer (packing, counter, setup codes)")
-    print(f"  202300001   student, bag ready to hand over (code {codes['202300001']})")
-    print(f"  202300002   student, bag packed one item short (code {codes['202300002']})")
-    print(f"  202300003   student, bag still to pack (code {codes['202300003']})")
-    print("  202300005   student, can book next Monday")
-    print("  202300004   student, picked up last Monday (so can't book for 30 days)")
+    print("  Admin       coordinator, password Admin123")
+    print("  Staff       volunteer, password Staff123")
+    print(f"Every student's password: {STUDENT_PASSWORD}")
+    print(f"  202300001   bag packed, ready to hand over (code {codes['202300001']})")
+    print(f"  202300002   bag packed one item short: they choose from the shelf (code {codes['202300002']})")
+    print(f"  202300003   bag still to pack (code {codes['202300003']})")
+    print(f"  202300009   bag still to pack, late, with food that ran out (code {codes['202300009']})")
+    print("  202300005   can book next Monday")
+    print("  202300004   picked up last Monday, so can't book (or walk in) for 30 days")
+    print("  202399999   any new number: a first walk-in, asked about the old system")
     print()
     print(f"Open http://localhost:{port}   (Ctrl+C stops it)")
 

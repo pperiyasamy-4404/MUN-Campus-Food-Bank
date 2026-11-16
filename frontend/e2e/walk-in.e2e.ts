@@ -4,7 +4,7 @@ import { logInStaff } from './helpers.ts'
 // A first-time walk-in: the card is checked, they take something from the shelf,
 // and they get a setup code straight away to book online next time (review S-3).
 test('a first walk-in is served and gets a setup code', async ({ page }) => {
-  await logInStaff(page, 'Sam')
+  await logInStaff(page, 'Staff')
   await page.goto('/walk-in')
   await page.getByLabel('ID number on their MUN card').fill('202399801')
   await page.getByLabel('Re-enter ID number').fill('202399801')
@@ -31,7 +31,7 @@ test('a first walk-in is served and gets a setup code', async ({ page }) => {
 // A student with an account here (they picked up last Monday): no old-system question,
 // since their pickups here count, and the 30 days are worked out at once (15 Nov).
 test('a walk-in with an account here is not asked about the old system', async ({ page }) => {
-  await logInStaff(page, 'Sam')
+  await logInStaff(page, 'Staff')
   await page.goto('/walk-in')
   await page.getByLabel('ID number on their MUN card').fill('202300004')
   await page.getByLabel('Re-enter ID number').fill('202300004')

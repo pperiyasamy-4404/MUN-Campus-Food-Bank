@@ -4,7 +4,7 @@ import { logInStaff } from './helpers.ts'
 // The coordinator closes the last pickup day on the list (snow), and anyone
 // looking at the pickup days sees it closed, with the reason.
 test('the coordinator closes a day and everyone sees why', async ({ page, browser }) => {
-  await logInStaff(page, 'Alex')
+  await logInStaff(page, 'Admin')
   await page.goto('/coordinator')
   const last = page.locator('article.card', { has: page.getByRole('button', { name: 'Close this day' }) }).last()
   const date = (await last.getByRole('heading').innerText()).trim()

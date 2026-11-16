@@ -150,15 +150,15 @@ cd ../backend
 
 Then open http://localhost:8000. The demo empties the **test** database and fills it with a pickup afternoon. The server's clock is set to the next Thursday at 4 pm, St. John's time, so packing, the counter and booking all have something on them. The working database is never touched.
 
-Every account's password is `blue kettle on the stove`.
+Staff log in on the Staff tab: `Admin` (coordinator, password `Admin123`) and `Staff` (volunteer, `Staff123`). Every student's password is `Student123`. The demo prints each bag's code when it starts.
 
 | Log in as | Who | What to try |
 |---|---|---|
-| `Alex` (Staff tab) | coordinator | Close a day, settings, weekly totals, staff |
-| `Sam` (Staff tab) | volunteer | Pack the bag still to pack, then hand over 202300001's bag with card `202300001` (the demo prints each bag's code when it starts) |
+| `Admin` | coordinator | Pickup days (today, an early-opened Monday, the Christmas break closed), weekly totals, settings, staff accounts |
+| `Staff` | volunteer | Packing (ten bags: late, flagged, being packed, packed, picked up), hand over 202300001's bag, the short bag of 202300002, walk-ins, Stock |
 | `202300005` | student | Book next Monday |
-| `202300001` | student | See a packed booking and its code |
-| `202300004` | student | Picked up last Monday, so can't book again for 30 days |
+| `202300001` | student | A packed bag, "waiting for you" |
+| `202300004` | student | Picked up last Monday, so can't book (or walk in) for 30 days |
 
 Press Ctrl+C to stop it. Run it again for a fresh start.
 

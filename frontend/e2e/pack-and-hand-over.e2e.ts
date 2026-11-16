@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test'
 import { logInStaff } from './helpers.ts'
 
-// A volunteer packs the bag still to pack (student 202300003's), with one thing
-// out of stock, then hands it over at the counter, checking the MUN card.
+// A volunteer packs student 202300003's bag (the 4:20 one, still to pack), with one
+// thing out of stock, then hands it over at the counter, checking the MUN card.
 test('a volunteer packs a bag and hands it over at the counter', async ({ page }) => {
-  await logInStaff(page, 'Sam')
+  await logInStaff(page, 'Staff')
   await page.goto('/packing')
-  const row = page.locator('li.bag-row', { has: page.getByRole('link', { name: /Pack bag/ }) }).first()
+  const row = page.locator('li.bag-row', { hasText: '4:20 p.m.' })
   const code = (await row.locator('.bag-code').innerText()).trim()
   await row.getByRole('link').click()
 

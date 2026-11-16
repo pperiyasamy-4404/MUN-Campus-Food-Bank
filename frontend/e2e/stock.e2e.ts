@@ -10,7 +10,7 @@ const PHOTO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'backend
 // and finds it under Hidden, moves it to Canned, and deletes it.
 test('a volunteer checks the shelf, and adds, edits and deletes food on the Food list', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 }) // a laptop, where Stock is mostly used
-  await logInStaff(page, 'Sam')
+  await logInStaff(page, 'Staff')
   await page.goto('/stock')
 
   // Check the shelf: count one food, mark another In stock.
@@ -21,10 +21,11 @@ test('a volunteer checks the shelf, and adds, edits and deletes food on the Food
   await expect(chicken.getByRole('status')).toContainText('Counted:')
   await expect(chicken.locator('.due-badge')).toHaveCount(0) // counted now, so nothing to check
 
-  const crisps = page.locator('li.check-row', { hasText: 'Rice crisps' })
-  await crisps.getByRole('button', { name: 'In stock' }).click()
-  await expect(crisps.getByRole('status')).toHaveText('Saved: in stock.')
-  await expect(crisps.getByRole('button', { name: 'In stock' })).toHaveAttribute('aria-pressed', 'true')
+  // Brown rice was Few left (rice crisps, the old example, is hidden in the demo since 16 Nov).
+  const rice = page.locator('li.check-row', { hasText: 'Brown rice' })
+  await rice.getByRole('button', { name: 'In stock' }).click()
+  await expect(rice.getByRole('status')).toHaveText('Saved: in stock.')
+  await expect(rice.getByRole('button', { name: 'In stock' })).toHaveAttribute('aria-pressed', 'true')
 
   // Search keeps only what fits.
   const search = page.getByPlaceholder('Search food, for example oats')
