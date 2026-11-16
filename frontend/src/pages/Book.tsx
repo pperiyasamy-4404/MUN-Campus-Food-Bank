@@ -598,7 +598,7 @@ function YourBooking({
         <p>Say this code at the counter, and bring your MUN card: the volunteer checks it before handing over your bag.</p>
         {/* Where to go (UX review, 15 Nov: a first-time booker had to guess). */}
         <p className="where-to-go">
-          <strong>Where:</strong> {FOOD_BANK.room}, {FOOD_BANK.where.charAt(0).toLowerCase() + FOOD_BANK.where.slice(1)}.
+          <strong>Where:</strong> {FOOD_BANK.room} ({FOOD_BANK.detail.toLowerCase()})
         </p>
         {/* A file for the student's own calendar, made on the phone (review S-5c, 14 Nov). */}
         <button type="button" className="secondary" onClick={addToCalendar}>
