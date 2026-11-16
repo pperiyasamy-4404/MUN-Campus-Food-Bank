@@ -6,6 +6,9 @@ import { useValues } from '../useValues.ts'
 import { Reveal } from '../ui/Reveal.tsx'
 import { Icon } from '../ui/Icon.tsx'
 import { change, shrinkPhoto, uploadPhoto, type StockTools } from './stockTools.ts'
+
+// The longest name the server takes, for food, varieties and categories (routes/stock.py NAME_MAX).
+const NAME_MAX = 60
 import { useToast } from '../ui/toast.ts'
 
 // The forms on the Stock page's Food list tab (rebuilt 15 Nov from Prakash's walk-through:
@@ -292,6 +295,7 @@ export function AddFood({
             value={values.name}
             onChange={set('name')}
             error={fields.name}
+            maxLength={NAME_MAX}
             required
           />
           <Field
@@ -300,10 +304,11 @@ export function AddFood({
             value={values.variety}
             onChange={set('variety')}
             error={fields['first_variety.name']}
+            maxLength={NAME_MAX}
             required
           />
         </div>
-        <p className="hint">Is the item already on the list? Open it with Edit and add a variety there instead.</p>
+        <p className="hint">Is the item already on the list? Click its card on the Food list and add a variety there instead.</p>
 
         <TagChecks tools={tools} chosen={tagIds} onChange={setTagIds} />
         <StockChoice
@@ -368,7 +373,16 @@ export function AddVariety({ tools, item }: { tools: StockTools; item: StockItem
     <form className="inline-form" onSubmit={add} noValidate autoComplete="off">
       <h4>New variety of {item.name}</h4>
       <Problem message={problem} />
-      <Field label="Variety" hint="For example, Steel-cut oats." value={values.name} onChange={set('name')} error={fields.name} autoFocus required />
+      <Field
+        label="Variety"
+        hint="For example, Steel-cut oats."
+        value={values.name}
+        onChange={set('name')}
+        error={fields.name}
+        maxLength={NAME_MAX}
+        autoFocus
+        required
+      />
       <TagChecks tools={tools} chosen={tagIds} onChange={setTagIds} />
       <StockChoice counted={counted} onCounted={setCounted} onShelf={values.on_shelf} onOnShelf={set('on_shelf')} error={fields.on_shelf} />
       <p className="actions">
@@ -408,7 +422,20 @@ export function NameBox({ tools, path, current, label }: { tools: StockTools; pa
       <label htmlFor={box} className="visually-hidden">
         {label}
       </label>
-      <input id={box} value={name} onChange={(event) => setName(event.target.value)} aria-invalid={problem ? true : undefined} />
+      {/* 60 characters at most, as the server says, with a count as it gets near (UX review, 15 Nov:
+          the limit only showed after pressing Save). */}
+      <input
+        id={box}
+        value={name}
+        maxLength={NAME_MAX}
+        onChange={(event) => setName(event.target.value)}
+        aria-invalid={problem ? true : undefined}
+      />
+      {name.length > NAME_MAX - 15 && (
+        <span className="muted name-count">
+          {name.length}/{NAME_MAX}
+        </span>
+      )}
       {changed && (
         <>
           <button type="submit" className="secondary" disabled={saving}>
@@ -645,7 +672,14 @@ export function Rename({ tools, path, current }: { tools: StockTools; path: stri
 
   return (
     <form className="rename" onSubmit={save}>
-      <Field label={`New name for ${current}`} value={name} onChange={setName} error={problem ?? undefined} autoFocus />
+      <Field
+        label={`New name for ${current}`}
+        value={name}
+        onChange={setName}
+        error={problem ?? undefined}
+        maxLength={NAME_MAX}
+        autoFocus
+      />
       <p className="actions">
         <button type="submit" className="secondary">
           Save name

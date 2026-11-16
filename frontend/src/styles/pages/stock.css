@@ -129,7 +129,7 @@ h3.check-category-title {
   border-radius: 999px;
   background: var(--status-limited-bg);
   border: 1px solid var(--status-limited-edge);
-  font-size: 0.8rem;
+  font-size: 0.875rem; /* 14 px, the smallest text in the app (UX review, 15 Nov) */
   font-weight: 700;
   vertical-align: 0.1em;
 }
@@ -331,7 +331,7 @@ button.stock-card:hover:not(:disabled) {
 
 .stock-card-category {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.875rem; /* 14 px, the smallest text in the app (UX review, 15 Nov) */
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -498,9 +498,16 @@ p.variety-editor-show {
   margin: 0;
 }
 
+/* Wide enough for a long variety name, like "Chickpeas in water, no salt added" (UX review, 15 Nov). */
 .name-box input {
-  width: min(20rem, 100%);
+  flex: 1 1 18rem;
+  width: auto;
+  max-width: 32rem;
   margin: 0;
+}
+
+.name-count {
+  font-size: 0.875rem;
 }
 
 .name-box .field-error {
@@ -724,5 +731,18 @@ p.confirm-delete {
 
 .confirm-delete-food p {
   flex-basis: 100%;
+  margin: 0;
+}
+
+/* A search on Stock that finds nothing: one line and a way back (UX review, 15 Nov). */
+.no-match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1.5rem 0;
+}
+
+.no-match p {
   margin: 0;
 }

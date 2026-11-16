@@ -1084,3 +1084,19 @@ Checked: 665 server tests (5 new or changed for B1, B2 and B4, and the old sente
 Not done, as Prakash chose: the staff tabs keep their order, and staff still land on Counter.
 
 Checked: 63 page tests (4 new), the 6 browser tests (the close-a-day one now opens the folded closed day on the home page), page heights and axe (no problems) on the demo in Edge at 375 and 1366 pixels.
+
+## 2026-11-15 (late night): the UX review, batches 3 and 4, page details and accessibility
+
+**Your booking says where the bag is.** At 4 pm, a student whose time was 3:30 saw their code and food, but not that the bag was ready or that they could still come. The server now sends one line by its own clock (the phone's may be wrong): "Your bag is being packed." once booking closes, "Your bag is packed and waiting for you." once it's packed, then "Your time was 3:30 p.m., and you can still come until 7:30 p.m.", and "Pickup hours ended at 7:30 p.m." (`bag_news` in routes/booking.py, with a test). **"If you can't come, please tell the food bank" is gone**: the site gives no way to tell them. It now says what really happens: "you don't need to do anything: your food goes back on the shelf for others", and whether a missed pickup counts for the 30 days (the `no_shows_count` setting). Not done yet: where to go (building, room) and the food bank's contact, which need the food bank's own details.
+
+**Stock.** The Add food hint pointed at an Edit button that no longer exists; it now says to click the food's card. On Check the shelf, food nobody counts said "In stock" twice (a badge and the ticked button); the badge is gone, and counted food still says "4 can be booked". A search that finds nothing says "No food matches 'zzz'." once, with Clear the search, instead of "Nothing here." under each section. Name boxes are wider, stop at 60 characters (the server's limit, which before only showed after Save), and count the last 15.
+
+**Accounts.** "Log them out everywhere now" is hidden once "This card is new here" shows: a new card has nothing to log out of.
+
+**Weekly totals on a phone** are one small card per week, each number with its label, instead of a table cut off on the right.
+
+**The focus ring in the header was claret on claret, but only on the built site.** The reviewer was right, and reading the CSS didn't show why: header.css gives `.top a:focus-visible` a white ring. When the CSS is built, the packer merges forms.css's focus rule for inputs, buttons, links and the file box into one `:is(...)`, and an `:is()` is as strong as its strongest part, the file box's `label:focus-within:has(input[type=file])`. That beat the header's rule, so the dev server looked right and the real site didn't. The header's rule and the toast's (white on dark too) now have three classes. Checked in Edge on the built site: every header link and Log out has a white ring.
+
+**Smaller accessibility fixes.** On a short screen (under 500 px high, like a laptop at 200% zoom) the hold bar scrolls away with the page, so the two sticky bars no longer cover about 40% of the screen; the slim Book bar stays. The food's name, which opens its card, is 44 px tall like every other button (it was 28). The smallest text is 14 px (the Check badge and the category over a food card were 12.8). The Stock tab is read as "Check the shelf, 9 to check", not "Check the shelf9 to check".
+
+Checked: 666 server tests, 63 page tests, the 6 browser tests, and axe (clean) on Your booking, Choose your food at 200% zoom, Check the shelf, a search with no match, a food's window, a new card on Accounts and Weekly totals on a phone.

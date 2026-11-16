@@ -1194,3 +1194,22 @@ button.backup-add:hover:not(:disabled) {
   background: var(--bg-page);
   box-shadow: var(--shadow-raised);
 }
+
+/* ---------- short screens, like a laptop at 200% zoom (UX review, 15 Nov) ----------
+   With both bars stuck to the screen, the hold bar (91 px) and the Book bar covered
+   about 40% of a 384-pixel-high screen on Choose your food. On a short screen the
+   hold bar scrolls away with the page; the slim Book bar still stays. */
+@media (height < 500px) {
+  .hold-bar {
+    position: static;
+  }
+}
+
+/* The food's name, which opens its card, is a full 44 px to tap, like every other
+   button (UX review, 15 Nov: it was 28 px; the photo opens it too). */
+button.card-open-title {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-align: left;
+}

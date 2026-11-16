@@ -208,7 +208,7 @@ button.category-link:hover:not(:disabled) {
     top: 0.25rem;
     left: 0.25rem;
     padding: 0 0.3rem;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
   }
 
   .food-card .food-body {

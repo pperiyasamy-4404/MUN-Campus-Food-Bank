@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.models import Category, Item, PickupDay, Slot, Variety
+from app.models import Booking, Category, Item, PickupDay, Slot, Variety
 from app.services.pickup_days import make_pickup_day
 from tests.helpers import MONDAY, add, log_in, make_staff, make_student, stop_the_clock_at
 
@@ -190,3 +190,26 @@ def test_a_day_closed_while_holding_goes_back_to_the_times(client, db, setup):
     assert response.status_code == 410
     assert response.json() == {"detail": "Monday, November 9 is closed: Snow storm"}
     assert mine(client)["hold"] is None
+
+
+def test_the_booking_page_says_where_the_bag_is(client, db, setup):
+    """UX review (15 Nov): at 4 pm a student saw their code, but not that the bag was ready."""
+    client.post("/api/holds", json={"slot_id": setup["slots"][0].id})
+    client.post("/api/bookings", json={"items": [{"variety_id": setup["rice"].id}], "substitutes": []})
+    assert (mine(client)["booking"]["news"], mine(client)["booking"]["if_you_cant_come"]) == (None, None)
+
+    stop_the_clock_at(datetime(2026, 11, 9, 16, 0, tzinfo=UTC))  # Monday 12:30 pm: booking closed
+    booking = mine(client)["booking"]
+    assert booking["news"] == "Your bag is being packed."
+    assert booking["if_you_cant_come"].startswith("If you can't come, you don't need to do anything")
+
+    bag = db.scalars(select(Booking).where(Booking.code == booking["code"])).one()
+    bag.status, bag.packed_at, bag.packed_by_staff_id = "packed", datetime(2026, 11, 9, 16, 0, tzinfo=UTC), make_staff(db).id
+    db.flush()
+    stop_the_clock_at(datetime(2026, 11, 9, 19, 30, tzinfo=UTC))  # 4:00 pm, the time was 3:30
+    assert mine(client)["booking"]["news"] == (
+        "Your bag is packed and waiting for you. Your time was 3:30 p.m., and you can still come until 5:30 p.m."
+    )
+
+    stop_the_clock_at(datetime(2026, 11, 9, 21, 30, tzinfo=UTC))  # 6:00 pm
+    assert mine(client)["booking"]["news"] == "Pickup hours ended at 5:30 p.m."

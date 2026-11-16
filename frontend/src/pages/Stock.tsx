@@ -69,12 +69,17 @@ export function Stock() {
 
       <div className="stock-bar">
         <div className="desk-switch stock-tabs" role="group" aria-label="What you're doing">
-          <button type="button" aria-pressed={tab === 'check'} onClick={() => show('check')}>
+          {/* The name says the count with a pause, not "Check the shelf9 to check" (UX review, 15 Nov). */}
+          <button
+            type="button"
+            aria-pressed={tab === 'check'}
+            aria-label={toCheck > 0 ? `Check the shelf, ${toCheck} to check` : undefined}
+            onClick={() => show('check')}
+          >
             Check the shelf
             {toCheck > 0 && (
-              <span className="due-count">
+              <span className="due-count" aria-hidden="true">
                 {toCheck}
-                <span className="visually-hidden"> to check</span>
               </span>
             )}
           </button>
@@ -97,9 +102,9 @@ export function Stock() {
       </div>
 
       {tab === 'check' ? (
-        <CheckShelf page={page} tools={tools} search={search} />
+        <CheckShelf page={page} tools={tools} search={search} onClearSearch={() => setSearch('')} />
       ) : (
-        <FoodListTab page={page} tools={tools} search={search} />
+        <FoodListTab page={page} tools={tools} search={search} onClearSearch={() => setSearch('')} />
       )}
     </div>
   )

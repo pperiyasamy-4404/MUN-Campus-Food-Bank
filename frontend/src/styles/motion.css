@@ -439,7 +439,9 @@ dialog.food-dialog::backdrop {
   color: var(--toast-text);
 }
 
-.toast button:focus-visible {
+/* Three classes strong, like the header's (see header.css): the built CSS's merged focus
+   rule would otherwise win, and the ring would be claret on the dark toast. */
+.toasts .toast button:focus-visible {
   outline: 2px solid var(--focus-ring-on-dark);
 }
 

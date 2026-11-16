@@ -114,10 +114,13 @@ export function StudentCodes({ issued, onIssued }: { issued: IssuedCode | null; 
           />
           </Reveal>
         )}
-        <label className="check">
-          <input type="checkbox" checked={logOutEverywhere} onChange={(event) => setLogOutEverywhere(event.target.checked)} />
-          Log them out everywhere now (if someone else knows their password)
-        </label>
+        {/* A card new here has no account to log out of (UX review, 15 Nov). */}
+        {!askOldSystem && (
+          <label className="check">
+            <input type="checkbox" checked={logOutEverywhere} onChange={(event) => setLogOutEverywhere(event.target.checked)} />
+            Log them out everywhere now (if someone else knows their password)
+          </label>
+        )}
         <button type="submit" className="auth-submit" disabled={sending} aria-busy={sending}>
           {sending ? 'Giving a code...' : 'Give a setup code'}
         </button>

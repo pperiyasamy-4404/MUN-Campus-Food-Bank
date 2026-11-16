@@ -120,9 +120,13 @@
   font-weight: 700;
 }
 
-/* On claret, a claret focus ring wouldn't show: white instead. */
-.top a:focus-visible,
-.top button:focus-visible {
+/* On claret, a claret focus ring wouldn't show: white instead.
+   Three classes strong (UX review, 15 Nov): the built CSS merges forms.css's focus rule
+   into one :is(...), which takes the strength of its strongest part (the file box's
+   label:focus-within:has(...)), and that beat ".top a:focus-visible". So on the built
+   site the ring in the header was claret on claret, while the dev server looked fine. */
+.top .top-inner a:focus-visible,
+.top .top-inner button:focus-visible {
   outline-color: var(--focus-ring-on-dark);
 }
 

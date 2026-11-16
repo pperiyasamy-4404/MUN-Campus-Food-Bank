@@ -14,13 +14,24 @@ import {
   VarietyEditor,
 } from './StockForms.tsx'
 import { pickFood, type StockTools } from './stockTools.ts'
+import { NoFoodMatches } from './StockCheck.tsx'
 
 // The Stock page's "Food list" tab (15 Nov, Prakash's choice): photo cards, one per
 // food, under their category (Breakfast, Canned...), like the students' booking page.
 // Click a card to edit that food in a window of its own: its photo, name, category,
 // and each variety's name, tags and Hide.
 
-export function FoodListTab({ page, tools, search }: { page: StockPage; tools: StockTools; search: string }) {
+export function FoodListTab({
+  page,
+  tools,
+  search,
+  onClearSearch,
+}: {
+  page: StockPage
+  tools: StockTools
+  search: string
+  onClearSearch: () => void
+}) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<number | null>(null)
   // In use | Hidden (15 Nov, Prakash): hidden food on its own, so the cards show only food in use.
@@ -66,14 +77,19 @@ export function FoodListTab({ page, tools, search }: { page: StockPage; tools: S
         </p>
       )}
 
-      <CardGrid title="Food to book" categories={food} onEdit={setEditing} searching={search !== '' || showing === 'hidden'} />
-      <CardGrid
-        title="Extras"
-        about="Booked on top of the 13 things, one of each. Students don't see an extra with none left."
-        categories={extras}
-        onEdit={setEditing}
-        searching={search !== '' || showing === 'hidden'}
-      />
+      {food.length + extras.length === 0 && search.trim() !== '' ? (
+        <NoFoodMatches search={search} onClear={onClearSearch} />
+      ) : (
+        <>
+          <CardGrid title="Food to book" categories={food} onEdit={setEditing} />
+          <CardGrid
+            title="Extras"
+            about="Booked on top of the 13 things, one of each. Students don't see an extra with none left."
+            categories={extras}
+            onEdit={setEditing}
+          />
+        </>
+      )}
 
       {empty.length > 0 && search === '' && showing === 'in use' && (
         <section className="empty-categories">
@@ -101,20 +117,17 @@ function CardGrid({
   about,
   categories,
   onEdit,
-  searching,
 }: {
   title: string
   about?: string
   categories: StockCategory[]
   onEdit: (itemId: number) => void
-  searching: boolean
 }) {
-  if (categories.length === 0 && !searching) return null
+  if (categories.length === 0) return null
   return (
     <section className="food-list-section">
       <h2>{title}</h2>
       {about && <p className="muted">{about}</p>}
-      {categories.length === 0 && <p className="muted">Nothing here.</p>}
       {categories.map((category) => (
         <div className="card-category" key={category.id}>
           <h3 className="check-category-title">{category.name}</h3>

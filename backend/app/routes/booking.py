@@ -13,7 +13,7 @@ from sqlalchemy import select
 from app.deps import DB, CurrentStudent, Now
 from app.models import Booking, BookingItem, BookingSubstitute, Hold, Item, PickupDay, Slot, Student, Variety
 from app.services import booking as booking_rules
-from app.services.pickup_days import NEWFOUNDLAND
+from app.services.pickup_days import NEWFOUNDLAND, say_clock
 from app.services.settings import food_bank_settings
 
 router = APIRouter(prefix="/api")
@@ -66,6 +66,12 @@ class BookingOut(BaseModel):
     can_cancel: bool
     items: list[FoodLine]
     substitutes: list[SubstituteLine]
+    # Where the bag is now, in words, like "Your bag is packed and waiting for you."
+    # None while booking is still open (UX review, 15 Nov).
+    news: str | None = None
+    # What happens if they can't come, once cancelling has closed (UX review, 15 Nov:
+    # "please tell the food bank" gave them no way to).
+    if_you_cant_come: str | None = None
 
 
 class ClosedDay(BaseModel):
@@ -108,6 +114,33 @@ def hold_out(hold: Hold, db: DB, now: datetime) -> HoldOut:
     )
 
 
+def bag_news(booking: Booking, day: PickupDay, slot: Slot, now: datetime) -> str | None:
+    """Where the student's bag is now, by the server's clock. None while booking is open.
+
+    UX review (15 Nov): at 4 pm, a student whose time was 3:30 saw their code and food,
+    but not that the bag was ready, or that they could still come.
+    """
+    if booking.status not in booking_rules.UPCOMING or now < day.booking_closes_at:
+        return None
+    ready = "Your bag is packed and waiting for you." if booking.status == "packed" else "Your bag is being packed."
+    if now < slot.starts_at:
+        return ready
+    if now < day.pickup_ends_at:
+        # No full stop after a time: it ends in "p.m." already.
+        return f"{ready} Your time was {say_clock(slot.starts_at)}, and you can still come until {say_clock(day.pickup_ends_at)}"
+    return f"Pickup hours ended at {say_clock(day.pickup_ends_at)}"
+
+
+def if_you_cant_come(settings) -> str:
+    """What happens to a bag nobody picks up, and whether it counts for the pickup gap (F1)."""
+    counts = (
+        f" A missed pickup counts like a pickup, so you'd wait {settings.pickup_gap_days} days to book again."
+        if settings.no_shows_count
+        else " A missed pickup doesn't count against you."
+    )
+    return f"If you can't come, you don't need to do anything: your food goes back on the shelf for others.{counts}"
+
+
 def booking_out(booking: Booking, db: DB, now: datetime) -> BookingOut:
     slot = db.get(Slot, booking.slot_id)
     day = db.get(PickupDay, booking.pickup_day_id)
@@ -139,6 +172,8 @@ def booking_out(booking: Booking, db: DB, now: datetime) -> BookingOut:
             for variety, item, quantity, is_extra in items
         ],
         substitutes=[SubstituteLine(rank=rank, variety=variety, item=item) for rank, variety, item in substitutes],
+        news=bag_news(booking, day, slot, now),
+        if_you_cant_come=None if now < day.booking_closes_at else if_you_cant_come(food_bank_settings(db)),
     )
 
 

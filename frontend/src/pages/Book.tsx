@@ -577,6 +577,12 @@ function YourBooking({
       ) : (
         <PageHeading>Your booking</PageHeading>
       )}
+      {/* Where the bag is now, by the server's clock (UX review, 15 Nov). */}
+      {booking.news && (
+        <p className="notice booking-news" role="status">
+          {booking.news}
+        </p>
+      )}
       <section className="code-box">
         <h2>Your code</h2>
         <div className="code-copy">
@@ -650,7 +656,11 @@ function YourBooking({
           </button>
         </>
       ) : (
-        <p>Cancelling has closed, because the bags are being packed. If you can't come, please tell the food bank.</p>
+        // Before 15 Nov: "please tell the food bank", with no way to (UX review).
+        <p>
+          Cancelling has closed, because the bags are being packed.{' '}
+          {booking.if_you_cant_come ?? "If you can't come, your food goes back on the shelf for others."}
+        </p>
       )}
       {askingToCancel && (
         <CancelBooking

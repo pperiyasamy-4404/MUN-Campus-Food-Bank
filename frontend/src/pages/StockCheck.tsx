@@ -7,7 +7,17 @@ import { change, needsCounting, pickFood, type StockTools } from './stockTools.t
 // Category headings (Breakfast, Canned...), and under each one box per food (Cereal,
 // Jam...), each with only its own varieties: what it is, its stock now, when it was last checked, and four buttons. Nothing else: names, photos and tags are on the Food list tab.
 
-export function CheckShelf({ page, tools, search }: { page: StockPage; tools: StockTools; search: string }) {
+export function CheckShelf({
+  page,
+  tools,
+  search,
+  onClearSearch,
+}: {
+  page: StockPage
+  tools: StockTools
+  search: string
+  onClearSearch: () => void
+}) {
   const [onlyToCheck, setOnlyToCheck] = useState(false)
   const picking = { search, withHidden: false, onlyToCheck, lastPickupEndedAt: page.last_pickup_ended_at }
   const food = pickFood(page.categories, { ...picking, isExtra: false })
@@ -36,9 +46,30 @@ export function CheckShelf({ page, tools, search }: { page: StockPage; tools: St
         )}
       </div>
 
-      <CheckSection title="Food to book" categories={food} page={page} tools={tools} empty={search !== '' || onlyToCheck} />
-      <CheckSection title="Extras" categories={extras} page={page} tools={tools} empty={search !== '' || onlyToCheck} />
+      {food.length + extras.length === 0 && search.trim() !== '' ? (
+        <NoFoodMatches search={search} onClear={onClearSearch} />
+      ) : (
+        <>
+          <CheckSection title="Food to book" categories={food} page={page} tools={tools} />
+          <CheckSection title="Extras" categories={extras} page={page} tools={tools} />
+        </>
+      )}
     </>
+  )
+}
+
+/**
+ * One line when a search finds nothing, with a way back (UX review, 15 Nov: each
+ * section said "Nothing here." on its own, so it said it twice).
+ */
+export function NoFoodMatches({ search, onClear }: { search: string; onClear: () => void }) {
+  return (
+    <div className="no-match" role="status">
+      <p>No food matches “{search.trim()}”.</p>
+      <button type="button" className="secondary" onClick={onClear}>
+        Clear the search
+      </button>
+    </div>
   )
 }
 
@@ -56,22 +87,20 @@ function CheckSection({
   categories,
   page,
   tools,
-  empty,
 }: {
   title: string
   categories: StockCategory[]
   page: StockPage
   tools: StockTools
-  // Searching or showing only some: say "nothing here" rather than hide the section.
-  empty: boolean
 }) {
-  if (categories.length === 0 && !empty) return null
+  // A section with nothing in it is left out; when nothing at all matches a search,
+  // the page says so once (NoFoodMatches).
+  if (categories.length === 0) return null
   // Each category (Breakfast, Canned, Cooking...), and in it one box per food, with
   // only that food's varieties: all the cereals together, all the canned food together (15 Nov, Prakash).
   return (
     <section className="check-section">
       <h2>{title}</h2>
-      {categories.length === 0 && <p className="muted">Nothing here.</p>}
       {categories.map((category) => (
         <div className="check-category" key={category.id}>
           <h3 className="check-category-title">{category.name}</h3>
@@ -275,9 +304,9 @@ function CheckRow({
 function StockNow({ variety }: { variety: StockVariety }) {
   return (
     <>
-      {variety.stock === null ? (
-        <span className={variety.few_left ? 'stock-few' : 'stock-left'}>{variety.few_left ? 'Few left' : 'In stock'}</span>
-      ) : variety.stock === 0 ? (
+      {/* In stock and Few left aren't said here: the ticked button next to it says it
+          already (UX review, 15 Nov: every row said "In stock" twice). */}
+      {variety.stock === null ? null : variety.stock === 0 ? (
         <span className="stock-out">Out of stock</span>
       ) : (
         <span>

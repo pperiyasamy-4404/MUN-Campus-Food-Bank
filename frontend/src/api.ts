@@ -242,6 +242,10 @@ export type BookingDetails = {
   can_cancel: boolean
   items: { variety: string; item: string; quantity: number; is_extra: boolean }[]
   substitutes: { rank: number; variety: string; item: string }[]
+  // Where the bag is now, like "Your bag is packed and waiting for you." null while booking is open.
+  news: string | null
+  // What happens if they can't come, once cancelling has closed.
+  if_you_cant_come: string | null
 }
 
 export type MyBooking = {

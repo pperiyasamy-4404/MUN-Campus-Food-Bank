@@ -49,19 +49,20 @@ export function Totals() {
               {weeks.map((week) => (
                 <tr key={week.week_starts_on}>
                   <th scope="row">{showDate(week.week_starts_on)}</th>
-                  <td>
+                  {/* data-label: on a phone each week is a card, and each number says what it is (UX review, 15 Nov). */}
+                  <td data-label="Bags picked up">
                     <Count value={week.picked_up} />
                   </td>
-                  <td>
+                  <td data-label="Walk-ins">
                     <Count value={week.walk_ins} />
                   </td>
-                  <td>
+                  <td data-label="No-shows">
                     <Count value={week.no_shows} />
                   </td>
-                  <td>
+                  <td data-label="Cancelled">
                     <Count value={week.cancelled} />
                   </td>
-                  <td>
+                  <td data-label="Food given out">
                     {week.items.length === 0 ? (
                       <span className="muted">Nothing</span>
                     ) : (
