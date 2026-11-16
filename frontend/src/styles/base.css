@@ -30,6 +30,11 @@ main {
   max-width: 66rem;
   margin: 1.5rem auto 4rem;
   padding: 0 1rem;
+  /* At least a screen tall, so the footer always starts below the first screen. While a
+     page loads it's short for a moment, and the footer jumped up into view, then down
+     again (15 Nov, Prakash). dvh: a phone's own screen height, with its address bar. */
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 h1 {
