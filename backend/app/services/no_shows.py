@@ -24,14 +24,12 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, Booking, CounterItem, PickupDay, Slot, Staff, Student, Variety, WalkIn
-from app.services import locks
 from app.problems import NotFound, Problem
-from app.services import packing
+from app.services import locks, packing
 from app.services.booking import UPCOMING
 from app.services.counter import count_pickup
 from app.services.pickup_days import say_clock, say_day
 from app.services.settings import food_bank_settings
-
 
 # A fix moves a bag between these two, one way or the other (B2, B6).
 FIXABLE = ("no_show", "picked_up")

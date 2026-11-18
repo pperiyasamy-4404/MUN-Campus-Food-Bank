@@ -38,9 +38,9 @@ import subprocess
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from collections import Counter, defaultdict
-from dataclasses import dataclass, field
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from datetime import time as clock
 
@@ -59,9 +59,9 @@ from app.db import SessionLocal, engine  # noqa: E402
 from app.jobs import run_jobs  # noqa: E402
 from app.models import PickupDay, Settings, Staff, Student, Variety  # noqa: E402
 from app.sample_data import add_sample_data  # noqa: E402
-from app.services.photos import add_sample_photos  # noqa: E402
 from app.security.keyed_hash import id_hash  # noqa: E402
 from app.security.passwords import hash_password  # noqa: E402
+from app.services.photos import add_sample_photos  # noqa: E402
 from app.services.pickup_days import NEWFOUNDLAND, make_pickup_day  # noqa: E402
 
 PORT = 8077
@@ -779,7 +779,7 @@ async def staff_log_in(names: list[str], stats: Stats) -> list[Person]:
     people = [Person(name, new_client()) for name in names]
     answers = await asyncio.gather(*(call(stats, p.client, "POST", "/api/staff/login", "staff log in",
                                           {"username": p.name, "password": PASSWORD}) for p in people))  # fmt: skip
-    for person, answer in zip(people, answers):
+    for person, answer in zip(people, answers, strict=True):
         if answer is None or answer.status_code != 200:
             bug(f"{person.name} couldn't log in: {'no answer' if answer is None else f'{answer.status_code} {answer.text[:200]}'}")
     return people

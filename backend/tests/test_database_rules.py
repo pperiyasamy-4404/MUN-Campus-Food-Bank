@@ -38,8 +38,8 @@ from app.models import (
 )
 from app.security.passwords import hash_password
 from tests.helpers import (
-    TEST_SETTINGS,
     MONDAY,
+    TEST_SETTINGS,
     add,
     make_booking,
     make_day,
@@ -49,8 +49,8 @@ from tests.helpers import (
     make_student,
     make_variety,
     new_hash,
-    wait_until_someone_is_waiting_for_a_lock,
     refused_by,
+    wait_until_someone_is_waiting_for_a_lock,
 )
 
 NOW = datetime(2026, 11, 8, 21, 0, tzinfo=UTC)

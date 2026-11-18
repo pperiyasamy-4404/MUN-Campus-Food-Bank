@@ -27,7 +27,7 @@ from app.models import (
     WeeklyTotal,
 )
 from app.services.pickup_days import make_days_ahead, make_pickup_day
-from tests.helpers import MONDAY, THURSDAY, TEST_SETTINGS
+from tests.helpers import MONDAY, TEST_SETTINGS, THURSDAY
 
 MONDAY_MORNING = datetime(2026, 11, 9, 13, 0, tzinfo=UTC)  # Monday 9 November 2026, 9:30 am in St. John's
 

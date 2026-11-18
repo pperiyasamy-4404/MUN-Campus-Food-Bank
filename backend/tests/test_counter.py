@@ -18,7 +18,6 @@ from sqlalchemy.orm import Session
 from app.models import (
     AuditLog,
     Booking,
-    BookingItem,
     Category,
     CounterItem,
     Hold,
@@ -41,10 +40,10 @@ from app.services.counter import AlreadyPickedUp, BookingToCancel, NotPackedYet
 from app.services.packing import Missing
 from app.services.pickup_days import make_pickup_day
 from tests.helpers import (
-    TEST_SETTINGS,
     ID_NUMBER,
     MONDAY,
     OTHER_ID_NUMBER,
+    TEST_SETTINGS,
     THURSDAY,
     add,
     make_staff,

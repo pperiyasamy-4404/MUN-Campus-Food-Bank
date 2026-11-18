@@ -141,12 +141,12 @@ def _run(engine: Engine, now: datetime, report: Report) -> None:
 
     # 2. One transaction per booking.
     for booking_id in find(lambda db: no_shows.due_no_shows(db, now)):
-        if job("No-shows", lambda db: no_shows.mark_no_show(db, booking_id, now)) is not None:
+        if job("No-shows", lambda db, booking_id=booking_id: no_shows.mark_no_show(db, booking_id, now)) is not None:
             report.no_shows += 1
 
     # 3. One transaction per day.
     for day_id in find(lambda db: retention.days_past_retention(db, now)):
-        if job("Deleting old booking details", lambda db: retention.save_totals_and_delete(db, day_id)) is not None:
+        if job("Deleting old booking details", lambda db, day_id=day_id: retention.save_totals_and_delete(db, day_id)) is not None:
             report.days_deleted += 1
 
     # 4.
@@ -154,7 +154,7 @@ def _run(engine: Engine, now: datetime, report: Report) -> None:
 
     # 5. One transaction per account.
     for student_id in find(lambda db: retention.quiet_accounts(db, now)):
-        if job("Deleting quiet accounts", lambda db: retention.delete_account(db, student_id, now)):
+        if job("Deleting quiet accounts", lambda db, student_id=student_id: retention.delete_account(db, student_id, now)):
             report.accounts_deleted += 1
 
     # 6.

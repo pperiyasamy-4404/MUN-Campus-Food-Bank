@@ -13,8 +13,8 @@ from app.deps import DB, CurrentStaff, Now
 from app.models import Booking, PickupDay, Slot, Staff
 from app.services import packing
 from app.services.packing import Missing
-from app.services.refill import Outcome
 from app.services.pickup_days import to_newfoundland
+from app.services.refill import Outcome
 
 router = APIRouter(prefix="/api")
 

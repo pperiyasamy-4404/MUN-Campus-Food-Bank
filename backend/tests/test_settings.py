@@ -14,7 +14,7 @@ from app.problems import Problem
 from app.services import settings as rules
 from app.services.pickup_days import make_pickup_day
 from app.services.settings import WeeklyHours
-from tests.helpers import MONDAY, THURSDAY, coordinator, log_in, make_staff, stop_the_clock_at, TEST_SETTINGS
+from tests.helpers import MONDAY, TEST_SETTINGS, THURSDAY, coordinator, log_in, make_staff, stop_the_clock_at
 
 NOW = datetime(2026, 11, 8, 19, 30, tzinfo=UTC)  # Sunday 4 pm
 SAMPLE_HOURS = [WeeklyHours(1, time(15, 30), time(17, 30)), WeeklyHours(4, time(15, 30), time(17, 30))]

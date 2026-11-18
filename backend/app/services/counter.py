@@ -36,10 +36,9 @@ from app.models import (
     Variety,
     WalkIn,
 )
-from app.services import locks
 from app.problems import NotFound, Problem
 from app.security.keyed_hash import id_hash
-from app.services import accounts, packing
+from app.services import accounts, locks, packing
 from app.services import booking as booking_rules
 from app.services.booking import Choice, TimeTaken
 from app.services.pickup_days import NEWFOUNDLAND, say_clock, say_day

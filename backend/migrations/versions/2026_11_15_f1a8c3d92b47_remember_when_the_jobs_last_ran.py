@@ -7,17 +7,16 @@ Create Date: 2026-11-15 03:00:00.000000
 Review H4a: /api/health says when the jobs script last finished, so an uptime
 monitor can raise the alarm if the jobs stop running.
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = 'f1a8c3d92b47'
-down_revision: Union[str, Sequence[str], None] = 'e3b9c1f47a20'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = 'e3b9c1f47a20'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

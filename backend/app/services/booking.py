@@ -35,8 +35,8 @@ from app.models import (
     Student,
     Variety,
 )
-from app.services import locks
 from app.problems import NotFound, Problem
+from app.services import locks
 from app.services.pickup_days import booking_status, say_day, say_moment
 from app.services.settings import food_bank_settings
 

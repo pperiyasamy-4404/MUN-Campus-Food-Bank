@@ -20,8 +20,8 @@ from sqlalchemy.orm import Session
 
 from app.db import refused_by
 from app.models import Booking, BookingItem, Category, Item, Staff, Tag, Variety, VarietyTag
-from app.services import locks
 from app.problems import NameTaken, NotFound, Problem
+from app.services import locks
 
 # A typo like 1000 instead of 10 is refused, rather than letting 1000 students book it.
 MOST_ON_A_SHELF = 999

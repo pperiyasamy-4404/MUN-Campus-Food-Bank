@@ -13,10 +13,9 @@ from sqlalchemy import select
 from app.deps import DB, CurrentStaff, Now
 from app.models import AuditLog, Booking, CounterItem, Item, PickupDay, Slot, Staff, Student, Variety
 from app.routes.accounts import OldSystemIfNew, old_system_question
-from app.services import accounts
 from app.security.inputs import IdNumber
+from app.services import accounts, counter, packing
 from app.services import booking as booking_rules
-from app.services import counter, packing
 from app.services.booking import Choice
 from app.services.photos import photo_urls
 from app.services.pickup_days import to_newfoundland

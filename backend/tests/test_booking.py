@@ -7,11 +7,11 @@ The web side is in test_booking_api.py.
 
 import re
 import threading
-from time import sleep
 from datetime import UTC, date, datetime, timedelta
+from time import sleep
 
 import pytest
-from sqlalchemy import delete, func, insert, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -33,7 +33,7 @@ from app.services import booking as rules
 from app.services import locks
 from app.services.booking import AlreadyBooked, Choice, TimeTaken
 from app.services.pickup_days import make_pickup_day
-from tests.helpers import MONDAY, add, make_staff, make_student, wait_until_someone_is_waiting_for_a_lock, TEST_SETTINGS
+from tests.helpers import MONDAY, TEST_SETTINGS, add, make_staff, make_student, wait_until_someone_is_waiting_for_a_lock
 
 BEFORE_OPEN = datetime(2026, 11, 8, 20, 29, tzinfo=UTC)  # Sunday 4:59 pm
 OPEN = datetime(2026, 11, 8, 21, 0, tzinfo=UTC)  # Sunday 5:30 pm

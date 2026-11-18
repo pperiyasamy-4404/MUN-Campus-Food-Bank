@@ -189,7 +189,7 @@ def fill(now: datetime) -> dict[str, str]:
             ("White rice",),
         )
         being_packed = book(student("202300012"), today, ["Quick oats", "Smooth peanut butter", "Black beans"])
-        last = book(student("202300013"), today, ["Chunk chicken", "Gluten-free cereal", "Diced tomatoes", "Potato chips"])
+        book(student("202300013"), today, ["Chunk chicken", "Gluten-free cereal", "Diced tomatoes", "Potato chips"])
 
         # Packing since booking closed at noon.
         for minutes, bag in enumerate([early, early2, ready, packed]):

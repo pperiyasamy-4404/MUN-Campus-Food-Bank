@@ -21,8 +21,8 @@ from app.services.day_changes import AlreadyClosed
 from app.services.pickup_days import make_days_ahead, make_pickup_day
 from app.services.settings import food_bank_settings
 from tests.helpers import THURSDAY, coordinator, make_student
-from tests.test_booking import at_the_same_moment, world  # noqa: F401 (world is a fixture)
 from tests.test_booking import OPEN as WORLD_OPEN
+from tests.test_booking import at_the_same_moment, world  # noqa: F401 (world is a fixture)
 from tests.test_no_shows import OPEN, PACKING, booked, food, monday, packed, refused, stock  # noqa: F401
 
 SUNDAY_4PM = datetime(2026, 11, 8, 19, 30, tzinfo=UTC)
@@ -109,7 +109,7 @@ def test_a_closed_day_has_no_no_shows(db, monday, food, alex):
 
 def test_the_reason_is_tidied_and_has_to_be_there(db, monday, alex):
     for empty in ["", "   "]:
-        refusal = refused(db, Problem, lambda: day_changes.close_day(db, MONDAY, empty, alex, SUNDAY_4PM))
+        refusal = refused(db, Problem, lambda empty=empty: day_changes.close_day(db, MONDAY, empty, alex, SUNDAY_4PM))
         assert refusal.message == "Say why it's closed. Students see the reason."
     refusal = refused(db, Problem, lambda: day_changes.close_day(db, MONDAY, "x" * 201, alex, SUNDAY_4PM))
     assert refusal.message == "Keep the reason to 200 characters. Students see it."

@@ -31,10 +31,10 @@ from app.services.accounts import (
     WrongDetails,
 )
 from tests.helpers import (
-    TEST_SETTINGS,
     ID_NUMBER,
     OTHER_ID_NUMBER,
     PASSWORD,
+    TEST_SETTINGS,
     coordinator,
     make_staff,
     student_with_password,

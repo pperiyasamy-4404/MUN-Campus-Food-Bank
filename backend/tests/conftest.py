@@ -1,8 +1,8 @@
 import pytest
 from alembic import command
 from alembic.config import Config as AlembicConfig
-from sqlalchemy import create_engine, text
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from app.config import BACKEND_DIR, config
@@ -12,7 +12,6 @@ from app.models import PickupHours
 from app.routes import pickup_days as pickup_days_route
 from app.services import locks, photos
 from tests.helpers import TEST_PICKUP_HOURS, add, make_settings
-
 
 # Every row lock in every test is checked against the one order (review M1,
 # app/services/locks.py): a lock out of order fails the test it happens in.

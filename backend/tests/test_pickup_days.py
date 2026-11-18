@@ -1,4 +1,5 @@
 from datetime import UTC, date, datetime, time, timedelta
+from itertools import pairwise
 
 import pytest
 from sqlalchemy import select
@@ -37,7 +38,7 @@ def test_twelve_ten_minute_slots_from_3_30_to_5_30(db_with_sample_week):
     assert len(slots) == 12
     assert starts[0].time() == time(15, 30)
     assert starts[-1].time() == time(17, 20)
-    assert {later - earlier for earlier, later in zip(starts, starts[1:])} == {timedelta(minutes=10)}
+    assert {later - earlier for earlier, later in pairwise(starts)} == {timedelta(minutes=10)}
     assert {slot.capacity for slot in slots} == {1}
 
 
