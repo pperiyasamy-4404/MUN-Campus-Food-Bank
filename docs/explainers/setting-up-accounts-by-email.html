@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounts by Email</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1f1a1c; --muted: #555056; --line: #e4dfe1; --bg: #faf8f8; --card: #ffffff;
+    --claret: #862633; --claret-bg: #f7e9eb; --on-claret: #ffffff;
+    --green: #2f6b1f; --green-bg: #e3f1d6;
+    --gold: #7a5300; --gold-bg: #fff1cc; --gold-edge: #f0b323;
+    --red: #a1262c; --red-bg: #fbe4e4;
+    --lane-1: #f7e9eb; --lane-2: #eef1f6; --lane-3: #e9f3e3;
+    --soft: #f2eff0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --ink: #ece7e9; --muted: #b9b1b5; --line: #3b3437; --bg: #161214; --card: #211b1e;
+      --claret: #f0a3ae; --claret-bg: #3a1c22; --on-claret: #1d1215;
+      --green: #a9dc8c; --green-bg: #1f3317;
+      --gold: #ffd479; --gold-bg: #3a2c0b; --gold-edge: #d39b1c;
+      --red: #f4a5a8; --red-bg: #3d1517;
+      --lane-1: #2c1a1f; --lane-2: #1d2230; --lane-3: #1c2a18;
+      --soft: #2a2326;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #ece7e9; --muted: #b9b1b5; --line: #3b3437; --bg: #161214; --card: #211b1e;
+    --claret: #f0a3ae; --claret-bg: #3a1c22; --on-claret: #1d1215;
+    --green: #a9dc8c; --green-bg: #1f3317;
+    --gold: #ffd479; --gold-bg: #3a2c0b; --gold-edge: #d39b1c;
+    --red: #f4a5a8; --red-bg: #3d1517;
+    --lane-1: #2c1a1f; --lane-2: #1d2230; --lane-3: #1c2a18;
+    --soft: #2a2326;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 18px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 16px 80px; }
+  .eyebrow { margin: 0; color: var(--claret); font-weight: 700; font-size: .95rem; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 6px 0 12px; }
+  h2 { font-size: 1.5rem; line-height: 1.3; margin: 60px 0 10px; color: var(--claret); }
+  h2::after { content: ""; display: block; width: 48px; height: 4px; margin-top: 8px; background: var(--claret); border-radius: 2px; }
+  h3 { font-size: 1.12rem; margin: 0 0 6px; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 8px 0; padding-left: 24px; }
+  li { margin: 5px 0; }
+  .lead { font-size: 1.12rem; color: var(--muted); }
+  .muted { color: var(--muted); }
+  .small { font-size: .9rem; }
+
+  .proposal { display: inline-block; margin: 6px 0 4px; padding: 3px 12px; border-radius: 999px; background: var(--gold-bg); color: var(--gold); font-weight: 700; font-size: .85rem; border-left: 4px solid var(--gold-edge); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin: 18px 0; }
+  .word { background: var(--soft); border-radius: 12px; padding: 12px 16px; margin: 14px 0; }
+  .word p { margin: 4px 0; }
+  .note { border-left: 4px solid var(--gold-edge); background: var(--gold-bg); padding: 12px 16px; border-radius: 0 12px 12px 0; margin: 16px 0; }
+  .note p { margin: 4px 0; }
+
+  /* ---------- one-sentence summary ---------- */
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 20px 0; }
+  .summary .card { margin: 0; border-top: 4px solid var(--claret); }
+  .summary .big { font-size: 1.05rem; font-weight: 700; margin: 0 0 4px; }
+
+  /* ---------- simple left-to-right flow ---------- */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 16px 0; }
+  .flow .step { flex: 1 1 150px; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 12px; text-align: center; font-weight: 600; font-size: .95rem; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .flow .step .icon { font-size: 1.6rem; line-height: 1; }
+  .flow .arrow { align-self: center; color: var(--muted); font-size: 1.4rem; font-weight: 700; }
+  .flow .step.hard { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+  .flow .step.good { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+  @media (max-width: 640px) {
+    .flow { flex-direction: column; }
+    .flow .arrow { transform: rotate(90deg); }
+  }
+
+  /* ---------- swimlane flowchart ---------- */
+  .swim { width: 100%; height: auto; display: block; margin: 16px 0; }
+  .swim .lane-bg-1 { fill: var(--lane-1); }
+  .swim .lane-bg-2 { fill: var(--lane-2); }
+  .swim .lane-bg-3 { fill: var(--lane-3); }
+  .swim .lane-label { fill: var(--ink); font-weight: 700; font-size: 15px; }
+  .swim .box { fill: var(--card); stroke: var(--claret); stroke-width: 2; }
+  .swim .box-text { fill: var(--ink); font-size: 13.5px; text-anchor: middle; }
+  .swim .num { fill: var(--claret); }
+  .swim .num-text { fill: var(--on-claret); font-weight: 800; font-size: 13px; text-anchor: middle; }
+  .swim .link { fill: none; stroke: var(--muted); stroke-width: 2; }
+  .swim .head { fill: var(--muted); }
+  .steps-v { display: none; list-style: none; padding: 0; margin: 16px 0; counter-reset: s; }
+  .steps-v li { position: relative; background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px 12px 54px; margin: 0 0 22px; }
+  .steps-v li::before { counter-increment: s; content: counter(s); position: absolute; left: 12px; top: 12px; width: 30px; height: 30px; border-radius: 50%; background: var(--claret); color: var(--on-claret); font-weight: 800; display: grid; place-items: center; }
+  .steps-v li:not(:last-child)::after { content: "↓"; position: absolute; left: 50%; bottom: -24px; color: var(--muted); font-weight: 700; }
+  .who { display: inline-block; font-size: .78rem; font-weight: 700; padding: 1px 10px; border-radius: 999px; margin-bottom: 4px; }
+  .who-1 { background: var(--lane-1); color: var(--claret); }
+  .who-2 { background: var(--lane-2); color: var(--ink); }
+  .who-3 { background: var(--lane-3); color: var(--green); }
+  @media (max-width: 720px) {
+    .swim { display: none; }
+    .steps-v { display: block; }
+  }
+
+  /* ---------- the email and the phone ---------- */
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: start; }
+  .email { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgb(0 0 0 / .06); }
+  .email-head { background: var(--soft); padding: 10px 16px; font-size: .88rem; border-bottom: 1px solid var(--line); }
+  .email-head div { margin: 2px 0; }
+  .email-head b { display: inline-block; width: 62px; color: var(--muted); font-weight: 600; }
+  .email-body { padding: 14px 18px 18px; font-size: .95rem; }
+  .email-body p { margin: 8px 0; }
+  .fake-btn { display: inline-block; margin: 6px 0; padding: 8px 20px; border-radius: 999px; background: var(--claret); color: var(--on-claret); font-weight: 700; }
+  .callouts { list-style: none; padding: 0; margin: 12px 0 0; }
+  .callouts li { display: flex; gap: 8px; align-items: baseline; font-size: .92rem; }
+  .callouts li::before { content: "✓"; color: var(--green); font-weight: 800; }
+
+  .phone { max-width: 300px; margin: 0 auto; background: var(--card); border: 10px solid var(--ink); border-radius: 36px; padding: 18px 16px 22px; box-shadow: 0 10px 30px rgb(0 0 0 / .12); }
+  .phone-bar { height: 6px; width: 70px; border-radius: 6px; background: var(--line); margin: -6px auto 14px; }
+  .phone .phone-title { margin: 0 0 10px; color: var(--claret); font-size: 1.15rem; font-weight: 700; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .field { margin: 10px 0; font-size: .85rem; }
+  .field label { display: block; font-weight: 700; }
+  .field .hint { color: var(--muted); font-size: .78rem; }
+  .field .box { margin-top: 4px; height: 36px; border: 1.5px solid var(--line); border-radius: 8px; padding: 6px 10px; color: var(--muted); font-size: .85rem; }
+  .field .box.filled { background: var(--green-bg); border-color: var(--green); color: var(--green); font-weight: 700; }
+  .phone .fake-btn { display: block; text-align: center; margin-top: 14px; }
+
+  /* ---------- what lives where ---------- */
+  .where { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch; margin: 16px 0; }
+  .where .place { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .where .place h3 { display: flex; gap: 8px; align-items: center; }
+  .where .place.fb { border-color: var(--gold-edge); }
+  .where .place.sys { border-color: var(--claret); }
+  .where .wall { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; color: var(--red); font-weight: 800; text-align: center; font-size: .82rem; }
+  .where .wall .x { font-size: 2rem; line-height: 1; }
+  .has, .hasnt { list-style: none; padding: 0; margin: 6px 0; }
+  .has li::before { content: "✓ "; color: var(--green); font-weight: 800; }
+  .hasnt li::before { content: "✗ "; color: var(--red); font-weight: 800; }
+  @media (max-width: 720px) {
+    .where { grid-template-columns: 1fr; }
+    .where .wall { flex-direction: row; }
+  }
+
+  /* ---------- safety cards ---------- */
+  .safety { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 16px 0; }
+  .safety .card { margin: 0; display: flex; gap: 12px; }
+  .safety .ico { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--claret-bg); color: var(--claret); display: grid; place-items: center; font-size: 1.3rem; }
+  .safety p { margin: 2px 0 0; font-size: .95rem; }
+
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: .95rem; border: 1px solid var(--line); margin: 14px 0; }
+  th, td { border-bottom: 1px solid var(--line); padding: 10px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  td.better { color: var(--green); font-weight: 600; }
+
+  .faq { display: grid; gap: 10px; margin: 14px 0; }
+  .faq details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .faq summary { cursor: pointer; font-weight: 700; }
+  .faq details p { margin: 8px 0 0; }
+
+  .questions { counter-reset: q; list-style: none; padding: 0; }
+  .questions li { position: relative; padding: 12px 14px 12px 56px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; }
+  .questions li::before { counter-increment: q; content: "Q" counter(q); position: absolute; left: 12px; top: 12px; font-weight: 800; color: var(--claret); }
+
+  footer { margin-top: 60px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Campus Food Bank booking system</p>
+  <h1>Setting up student accounts by email</h1>
+  <span class="proposal">An idea for discussion: not built yet</span>
+  <p class="lead">
+    Today, a student has to come to the food bank counter once before they can book online. This page explains
+    an idea to skip that first visit: the food bank emails each student a private link, and the student sets up
+    their account on their own phone.
+  </p>
+
+  <div class="summary">
+    <div class="card">
+      <p class="big">For students</p>
+      <p>They can book their first pickup online, without coming in first.</p>
+    </div>
+    <div class="card">
+      <p class="big">For volunteers</p>
+      <p>Less time at the counter giving out setup codes.</p>
+    </div>
+    <div class="card">
+      <p class="big">For privacy</p>
+      <p>The booking system still never keeps students' email addresses.</p>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2>How it works today</h2>
+  <p>To make an account today, the student must come to the counter in person:</p>
+  <div class="flow" role="img" aria-label="Today: the student comes to the counter, a volunteer checks their MUN card and gives a setup code, the student chooses a password, and only then can they book online.">
+    <div class="step hard"><span class="icon" aria-hidden="true">🚶</span>Student comes to the counter</div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="step"><span class="icon" aria-hidden="true">🪪</span>Volunteer checks their MUN card</div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="step"><span class="icon" aria-hidden="true">🔑</span>Volunteer gives a setup code</div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="step"><span class="icon" aria-hidden="true">📱</span>Student chooses a password</div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="step good"><span class="icon" aria-hidden="true">✅</span>Student can book online</div>
+  </div>
+  <p><b>The problem:</b> the very first step is a trip to the food bank. A student who needs food this week may not
+     be able to book online until they have come in once.</p>
+
+  <div class="word">
+    <p><b>Setup code:</b> a short one-time code a volunteer gives a student today. The student types it in once to
+       create their password. It only works once, and stops working after a few days.</p>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2>How it would work with email</h2>
+  <p>The idea: the food bank sends the setup code <b>by email</b>, as a link, instead of handing it over at the
+     counter. Here is who does what:</p>
+
+  <svg class="swim" viewBox="0 0 1000 420" role="img" aria-labelledby="swim-title swim-desc">
+    <title id="swim-title">Setting up accounts by email, step by step</title>
+    <desc id="swim-desc">1. The coordinator pastes a list of student ID numbers into the booking system. 2. The system makes a private setup link for each student. 3. The coordinator emails each student their link. 4. The student opens the link, types their ID number and picks a password. 5. The system checks that the link and the ID number belong together. 6. The student can book a pickup online straight away.</desc>
+    <defs>
+      <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path class="head" d="M0 0 L10 5 L0 10 z"/>
+      </marker>
+    </defs>
+    <!-- lanes -->
+    <rect class="lane-bg-1" x="0" y="20" width="1000" height="120" rx="12"/>
+    <rect class="lane-bg-2" x="0" y="150" width="1000" height="120" rx="12"/>
+    <rect class="lane-bg-3" x="0" y="280" width="1000" height="120" rx="12"/>
+    <text class="lane-label" x="16" y="74">Food bank</text>
+    <text class="lane-label" x="16" y="94">coordinator</text>
+    <text class="lane-label" x="16" y="204">Booking</text>
+    <text class="lane-label" x="16" y="224">system</text>
+    <text class="lane-label" x="16" y="344">Student</text>
+
+    <!-- arrows -->
+    <path class="link" d="M274 80 H283 V210 H290" marker-end="url(#arrowhead)"/>
+    <path class="link" d="M416 210 H425 V80 H432" marker-end="url(#arrowhead)"/>
+    <path class="link" d="M558 80 H567 V340 H574" marker-end="url(#arrowhead)"/>
+    <path class="link" d="M700 340 H709 V210 H716" marker-end="url(#arrowhead)"/>
+    <path class="link" d="M842 210 H851 V340 H858" marker-end="url(#arrowhead)"/>
+
+    <!-- 1 -->
+    <rect class="box" x="150" y="34" width="124" height="92" rx="12"/>
+    <text class="box-text" x="212" y="70">Pastes a list of</text>
+    <text class="box-text" x="212" y="88">student ID</text>
+    <text class="box-text" x="212" y="106">numbers</text>
+    <circle class="num" cx="154" cy="38" r="12"/><text class="num-text" x="154" y="43">1</text>
+    <!-- 2 -->
+    <rect class="box" x="292" y="164" width="124" height="92" rx="12"/>
+    <text class="box-text" x="354" y="200">Makes a private</text>
+    <text class="box-text" x="354" y="218">setup link for</text>
+    <text class="box-text" x="354" y="236">each student</text>
+    <circle class="num" cx="296" cy="168" r="12"/><text class="num-text" x="296" y="173">2</text>
+    <!-- 3 -->
+    <rect class="box" x="434" y="34" width="124" height="92" rx="12"/>
+    <text class="box-text" x="496" y="70">Emails each</text>
+    <text class="box-text" x="496" y="88">student their</text>
+    <text class="box-text" x="496" y="106">own link</text>
+    <circle class="num" cx="438" cy="38" r="12"/><text class="num-text" x="438" y="43">3</text>
+    <!-- 4 -->
+    <rect class="box" x="576" y="294" width="124" height="92" rx="12"/>
+    <text class="box-text" x="638" y="330">Opens the link,</text>
+    <text class="box-text" x="638" y="348">types their ID,</text>
+    <text class="box-text" x="638" y="366">picks a password</text>
+    <circle class="num" cx="580" cy="298" r="12"/><text class="num-text" x="580" y="303">4</text>
+    <!-- 5 -->
+    <rect class="box" x="718" y="164" width="124" height="92" rx="12"/>
+    <text class="box-text" x="780" y="200">Checks the link</text>
+    <text class="box-text" x="780" y="218">and ID number</text>
+    <text class="box-text" x="780" y="236">belong together</text>
+    <circle class="num" cx="722" cy="168" r="12"/><text class="num-text" x="722" y="173">5</text>
+    <!-- 6 -->
+    <rect class="box" x="860" y="294" width="124" height="92" rx="12"/>
+    <text class="box-text" x="922" y="330">Books a pickup</text>
+    <text class="box-text" x="922" y="348">online straight</text>
+    <text class="box-text" x="922" y="366">away</text>
+    <circle class="num" cx="864" cy="298" r="12"/><text class="num-text" x="864" y="303">6</text>
+  </svg>
+
+  <!-- The same steps as a list, for phones (the chart is hidden there). -->
+  <ol class="steps-v">
+    <li><span class="who who-1">Food bank coordinator</span><br>Pastes a list of student ID numbers into the booking system.</li>
+    <li><span class="who who-2">Booking system</span><br>Makes a private setup link for each student, and gives back a spreadsheet: ID number and link.</li>
+    <li><span class="who who-1">Food bank coordinator</span><br>Emails each student their own link, from the food bank's mailbox.</li>
+    <li><span class="who who-3">Student</span><br>Opens the link, types their ID number and picks a password.</li>
+    <li><span class="who who-2">Booking system</span><br>Checks that the link and the ID number belong together.</li>
+    <li><span class="who who-3">Student</span><br>Books a pickup online straight away.</li>
+  </ol>
+
+  <div class="card">
+    <h3>Step 3 in more detail: sending the emails</h3>
+    <p>The coordinator doesn't write hundreds of emails by hand. They use <b>mail merge</b>, which is already built
+       into Outlook and Word.</p>
+    <div class="word">
+      <p><b>Mail merge:</b> you write one email, and Outlook sends a copy to each person on a list, filling in each
+         person's own details. Here, each student gets their own link.</p>
+    </div>
+    <p>The coordinator joins two lists that only the food bank holds:</p>
+    <div class="flow" role="img" aria-label="The food bank's email list and the system's list of setup links are joined in Outlook mail merge, which sends one email to each student.">
+      <div class="step"><span class="icon" aria-hidden="true">📋</span>Food bank's own list:<br>ID number + MUN email</div>
+      <div class="arrow" aria-hidden="true">+</div>
+      <div class="step"><span class="icon" aria-hidden="true">🔗</span>From the booking system:<br>ID number + setup link</div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step"><span class="icon" aria-hidden="true">✉️</span>Outlook mail merge</div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="step good"><span class="icon" aria-hidden="true">📥</span>One email to each student</div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2>What the student would see</h2>
+  <div class="two">
+    <div>
+      <div class="email" role="img" aria-label="A sample email from the Campus Food Bank with a Set up my account button.">
+        <div class="email-head">
+          <div><b>From</b> Campus Food Bank</div>
+          <div><b>To</b> the student's MUN email</div>
+          <div><b>Subject</b> Set up your Campus Food Bank account</div>
+        </div>
+        <div class="email-body">
+          <p>Hi,</p>
+          <p>You can now book your Campus Food Bank pickups online. Tap the button below to set up your account.
+             You'll be asked for your MUN student ID number, and to choose a password.</p>
+          <p><span class="fake-btn">Set up my account</span></p>
+          <p class="muted small">This link works once and stops working after 7 days. If you weren't expecting
+             this email, you can ignore it.</p>
+          <p>Campus Food Bank</p>
+        </div>
+      </div>
+      <ul class="callouts">
+        <li>The email does <b>not</b> include the student's ID number.</li>
+        <li>The link is different for every student.</li>
+        <li>The wording can be anything the food bank likes.</li>
+      </ul>
+    </div>
+
+    <div>
+      <div class="phone" role="img" aria-label="The account setup page on a phone: the setup code is already filled in, and the student types their ID number and a password twice.">
+        <div class="phone-bar"></div>
+        <p class="phone-title">Set up your account</p>
+        <div class="field"><label>Setup code</label><div class="box filled">✓ Filled in from your link</div></div>
+        <div class="field"><label>ID number</label><span class="hint">The 9 digits on your MUN card</span><div class="box">_ _ _ _ _ _ _ _ _</div></div>
+        <div class="field"><label>Choose a password</label><div class="box">••••••••</div></div>
+        <div class="field"><label>Type it again</label><div class="box">••••••••</div></div>
+        <span class="fake-btn">Set up my account</span>
+      </div>
+      <p class="muted small" style="text-align:center">This is the same setup page students use today. The only
+         difference: the setup code is already filled in.</p>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2>Where students' information is kept</h2>
+  <p>The food bank's email list and the booking system stay <b>separate</b>. Email addresses never go into the
+     booking system.</p>
+  <div class="where" role="img" aria-label="The food bank's own files hold the email list. The booking system holds scrambled ID numbers, setup links and bookings, but no emails and no names. Emails never go from one to the other.">
+    <div class="place fb">
+      <h3><span aria-hidden="true">📁</span> The food bank's own files and mailbox</h3>
+      <ul class="has">
+        <li>Students' MUN emails</li>
+        <li>The emails that were sent</li>
+      </ul>
+      <p class="muted small">Exactly as today: the food bank already looks after its own records.</p>
+    </div>
+    <div class="wall"><span class="x" aria-hidden="true">⛔</span>Emails never<br>cross over</div>
+    <div class="place sys">
+      <h3><span aria-hidden="true">💻</span> The booking system</h3>
+      <ul class="has">
+        <li>ID numbers, scrambled so they can't be read back</li>
+        <li>Setup links (each works once)</li>
+        <li>Bookings and pickups</li>
+      </ul>
+      <ul class="hasnt">
+        <li>No email addresses</li>
+        <li>No names or phone numbers</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-top:28px">How we know it's really the student</h3>
+  <div class="safety">
+    <div class="card">
+      <div class="ico" aria-hidden="true">📥</div>
+      <div><b>Only they can open their MUN inbox</b><p>The link reaching the student's own MUN email does the job
+        the MUN card does at the counter today.</p></div>
+    </div>
+    <div class="card">
+      <div class="ico" aria-hidden="true">🔢</div>
+      <div><b>They must also type their ID number</b><p>The email doesn't contain it. A link forwarded to someone
+        else is useless on its own.</p></div>
+    </div>
+    <div class="card">
+      <div class="ico" aria-hidden="true">1️⃣</div>
+      <div><b>Each link works once</b><p>As soon as the student sets their password, the link stops working.</p></div>
+    </div>
+    <div class="card">
+      <div class="ico" aria-hidden="true">⏳</div>
+      <div><b>Links run out</b><p>An unused link stops working after 7 days. The food bank can change that number.</p></div>
+    </div>
+    <div class="card">
+      <div class="ico" aria-hidden="true">🗑️</div>
+      <div><b>The spreadsheet can be deleted after sending</b><p>The list of ID numbers and links is only needed
+        for the mail merge. Afterwards it can be deleted.</p></div>
+    </div>
+    <div class="card">
+      <div class="ico" aria-hidden="true">🧹</div>
+      <div><b>Unused accounts tidy themselves up</b><p>If a student never uses their link, the unused account is
+        deleted automatically after a year, like any account with no pickups.</p></div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2>Today compared with email setup</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th><span class="sr-only">What changes</span></th><th>Today</th><th>With email setup</th></tr></thead>
+      <tbody>
+        <tr><td><b>Before the first online booking</b></td><td>Come to the counter once</td><td class="better">Open an email</td></tr>
+        <tr><td><b>Checking it's really the student</b></td><td>MUN card at the counter</td><td>Their MUN inbox, plus typing their ID number</td></tr>
+        <tr><td><b>Volunteer time</b></td><td>A setup code for every new student</td><td class="better">None for students on the list</td></tr>
+        <tr><td><b>Forgot their password</b></td><td>Come to the counter</td><td class="better">The food bank could email a new link (if wanted)</td></tr>
+        <tr><td><b>Emails kept in the booking system</b></td><td>None</td><td>Still none</td></tr>
+        <tr><td><b>Students not on the list</b></td><td>Counter</td><td>Counter, exactly as today</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2>What if…?</h2>
+  <div class="faq">
+    <details open>
+      <summary>…a student isn't on the food bank's list?</summary>
+      <p>Nothing changes for them. They get a setup code at the counter, exactly as today.</p>
+    </details>
+    <details>
+      <summary>…the link has run out?</summary>
+      <p>The coordinator makes a new link for that one student and sends it, or the student gets a code at the counter.</p>
+    </details>
+    <details>
+      <summary>…the email goes to the wrong person?</summary>
+      <p>The link is useless without the student's ID number, which isn't in the email. And it stops working once
+         used, or after 7 days.</p>
+    </details>
+    <details>
+      <summary>…a student never opens the email?</summary>
+      <p>No harm done. The link runs out, and the unused account is deleted automatically after a year.</p>
+    </details>
+    <details>
+      <summary>…a student already has an account?</summary>
+      <p>The system tells the coordinator which ID numbers already have an account, so they don't need an email.</p>
+    </details>
+    <details>
+      <summary>…the food bank stops using email setup later?</summary>
+      <p>It just stops sending emails. The counter way keeps working the whole time, so nothing breaks.</p>
+    </details>
+  </div>
+
+  <!-- ===================================================== -->
+  <h2>Questions for the food bank</h2>
+  <p>This idea depends on a few things only the food bank can answer:</p>
+  <ol class="questions">
+    <li><b>Do you have a list of students' MUN emails and ID numbers?</b> For example, from how students register
+        with the food bank today. Without a trusted list, this idea doesn't work safely.</li>
+    <li><b>Which mailbox would send the emails?</b> A shared Campus Food Bank address is best, so students
+        recognise it.</li>
+    <li><b>When would you send them?</b> Once at the start of each term, or each time a new student registers?</li>
+    <li><b>Does MUNSU or the university need to approve emails like this?</b></li>
+    <li><b>Should a forgotten password also be fixed by email,</b> or only at the counter as today?</li>
+  </ol>
+
+  <div class="note">
+    <p><b>Not built yet.</b> If the food bank likes the idea and can answer Q1, it takes about a day to build and
+       test. The counter way stays exactly as it is, for anyone not on the list.</p>
+  </div>
+
+  <footer>
+    Prepared by Prakash Periyasamy, MSc Computer Science, Memorial University, as part of a prototype booking system
+    for the Campus Food Bank. The system currently runs on sample data only.
+  </footer>
+</main>
+</body>
+</html>
