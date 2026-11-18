@@ -19,17 +19,16 @@ them, so it can never be the only rule broken, and it's dropped.
 Written by hand: Alembic would add required columns straight away, which fails
 on a table that already has rows, and it doesn't notice new CHECK rules.
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = 'fcb637478c41'
-down_revision: Union[str, Sequence[str], None] = '22ef6889a3d0'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = '22ef6889a3d0'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

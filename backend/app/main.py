@@ -31,8 +31,8 @@ from app.routes import (
     totals,
 )
 from app.routes.photos import KEEP_A_YEAR
-from app.services.photos import memory as photo_memory
 from app.services.accounts import TooManyTries
+from app.services.photos import memory as photo_memory
 
 errors = logging.getLogger("app.errors")
 

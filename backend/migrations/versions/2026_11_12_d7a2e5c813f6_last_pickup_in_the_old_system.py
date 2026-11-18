@@ -9,17 +9,16 @@ the student's last pickup from the food bank's old records. The pickup gap
 counts from it too, so nobody gets a second bag within 30 days while the food
 bank switches over to this system.
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = 'd7a2e5c813f6'
-down_revision: Union[str, Sequence[str], None] = 'c4f19a27d3e5'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = 'c4f19a27d3e5'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

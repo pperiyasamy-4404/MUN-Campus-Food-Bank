@@ -35,7 +35,7 @@ from app.services.booking import Choice
 from app.services.no_shows import CantFix
 from app.services.packing import Missing
 from app.services.pickup_days import make_pickup_day
-from tests.helpers import ID_NUMBER, MONDAY, add, make_day, make_staff, wait_until_someone_is_waiting_for_a_lock, TEST_SETTINGS
+from tests.helpers import ID_NUMBER, MONDAY, TEST_SETTINGS, add, make_day, make_staff, wait_until_someone_is_waiting_for_a_lock
 
 OPEN = datetime(2026, 11, 8, 21, 0, tzinfo=UTC)  # Sunday 5:30 pm: booking for Monday is open
 PACKING = datetime(2026, 11, 9, 16, 0, tzinfo=UTC)  # Monday 12:30 pm

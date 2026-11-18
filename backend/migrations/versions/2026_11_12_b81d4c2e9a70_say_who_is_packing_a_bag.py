@@ -8,17 +8,16 @@ What-could-go-wrong problem 7 (decided 12 Nov): when a volunteer opens a bag
 to pack it, the queue says "Sam is packing", and anyone else who opens it is
 warned first, so two people don't fill two bags for one booking.
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = 'b81d4c2e9a70'
-down_revision: Union[str, Sequence[str], None] = 'a7c3e91f0b24'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = 'a7c3e91f0b24'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

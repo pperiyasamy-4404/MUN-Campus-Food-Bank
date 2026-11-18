@@ -24,7 +24,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 from sqlalchemy import func, select
 
-from app.models import Booking, BookingItem, Category, Item, Slot, Variety
+from app.models import Booking, BookingItem, Category, Item, Slot, Student, Variety
 from app.problems import Problem
 from app.security.keyed_hash import id_hash
 from app.services import booking as booking_rules
@@ -32,7 +32,6 @@ from app.services import counter, day_changes, no_shows, packing
 from app.services.booking import Choice
 from app.services.pickup_days import make_pickup_day
 from tests.helpers import MONDAY, add, make_staff
-from app.models import Student
 
 OPEN = datetime(2026, 11, 8, 21, 0, tzinfo=UTC)  # Sunday 5:30 pm: booking is open
 PACKING = datetime(2026, 11, 9, 16, 0, tzinfo=UTC)  # Monday 12:30 pm

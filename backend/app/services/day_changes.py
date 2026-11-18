@@ -20,9 +20,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, Booking, PickupDay, PickupHours, Staff
-from app.services import locks
 from app.problems import NotFound, Problem
-from app.services import packing
+from app.services import locks, packing
 from app.services.booking import UPCOMING
 from app.services.pickup_days import NEWFOUNDLAND, make_pickup_day, say_day, say_moment
 

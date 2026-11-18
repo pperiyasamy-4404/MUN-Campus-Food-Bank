@@ -8,17 +8,16 @@ Step 9, the coordinator: closing a day (S7) and moving one day's booking
 times (S9) are logged with who did it, like other changes (R4). The log line
 needs to say which day.
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = 'd19b90ad39dc'
-down_revision: Union[str, Sequence[str], None] = '661761c56987'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = '661761c56987'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

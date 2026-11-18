@@ -36,9 +36,9 @@ from app.services import booking as booking_rules
 from app.services import packing, stock
 from app.services.booking import Choice
 from app.services.packing import AlreadyPacked, Missing, NotPacked, PlanChanged
-from app.services.refill import BookedFood, SubstituteFood, refill, sticky_note
 from app.services.pickup_days import make_pickup_day
-from tests.helpers import MONDAY, THURSDAY, add, make_staff, make_student, wait_until_someone_is_waiting_for_a_lock, TEST_SETTINGS
+from app.services.refill import BookedFood, SubstituteFood, refill, sticky_note
+from tests.helpers import MONDAY, TEST_SETTINGS, THURSDAY, add, make_staff, make_student, wait_until_someone_is_waiting_for_a_lock
 
 OPEN = datetime(2026, 11, 8, 21, 0, tzinfo=UTC)  # Sunday 5:30 pm: booking is open
 BEFORE_PACKING = datetime(2026, 11, 9, 15, 29, tzinfo=UTC)  # Monday 11:59 am
@@ -675,7 +675,7 @@ def world(engine):
         db.add_all([sunflower, last_rice])
         db.flush()
         bags = []
-        for code, slot, student in zip(["C2D", "D3F"], slots, students):
+        for code, slot, student in zip(["C2D", "D3F"], slots, students, strict=True):
             bag = Booking(student_id=student.id, pickup_day_id=day.id, slot_id=slot.id, code=code)
             db.add(bag)
             db.flush()

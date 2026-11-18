@@ -19,8 +19,8 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, PickupDay, PickupHours, Settings, Slot, Staff
-from app.services import locks
 from app.problems import Problem
+from app.services import locks
 from app.services.pickup_days import DAYS_AHEAD, say_time
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]

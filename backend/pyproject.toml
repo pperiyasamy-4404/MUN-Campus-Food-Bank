@@ -2,3 +2,26 @@
 # Run pytest from backend/ and it can find the app/ folder.
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff]
+# Ruff checks the Python code for likely mistakes. Run `ruff check .` from backend/;
+# CI runs it on every pull request. It only checks: it doesn't reformat the code.
+target-version = "py314"
+# Imports are sorted but kept on one line up to this length, like the rest of the code.
+line-length = 140
+
+[tool.ruff.lint]
+# The rules are listed, so a newer Ruff can't quietly add more.
+# E and W: Python's style errors and warnings. F: unused or undefined names.
+# B: code that is often a bug. I: imports in order. UP: newer Python syntax.
+select = ["E", "W", "F", "B", "I", "UP"]
+ignore = [
+    "E501",  # Long lines: comments and messages are kept on one line on purpose.
+]
+
+[tool.ruff.lint.per-file-ignores]
+# A pytest fixture imported from another test file looks "redefined" when a test asks for it.
+"tests/**" = ["F811"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]

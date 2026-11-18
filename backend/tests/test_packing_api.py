@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.models import Category, Item, Slot, Student, Variety
+from app.models import Category, Item, Slot, Variety
 from app.services import booking as booking_rules
 from app.services.booking import Choice
 from app.services.pickup_days import make_pickup_day

@@ -36,8 +36,8 @@ from app.models import (
     Staff,
     Variety,
 )
-from app.services import locks
 from app.problems import NotFound, Problem
+from app.services import locks
 from app.services.pickup_days import say_clock, say_day
 from app.services.refill import BookedFood, Refill, SubstituteFood, gone_extras_note, refill, sticky_note
 from app.services.settings import food_bank_settings

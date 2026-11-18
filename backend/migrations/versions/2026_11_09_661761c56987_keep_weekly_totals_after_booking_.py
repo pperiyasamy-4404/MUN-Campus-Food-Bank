@@ -9,17 +9,16 @@ totals are kept (P7). Just before a pickup day's details are deleted, its
 numbers are added to its week here: pickups, walk-ins, no-shows, cancellations,
 and how many of each item went out. Only numbers, nothing about a student.
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = '661761c56987'
-down_revision: Union[str, Sequence[str], None] = 'fcb637478c41'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = 'fcb637478c41'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:

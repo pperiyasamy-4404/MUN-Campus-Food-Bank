@@ -11,17 +11,16 @@ shelf, so every other bag with it is flagged in the packing queue (U7).
 
 Alembic doesn't notice new CHECK rules by itself, so those lines are written by hand.
 """
-from typing import Sequence, Union
+from collections.abc import Sequence
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = 'c250b0a6f9de'
-down_revision: Union[str, Sequence[str], None] = '017e822f0ed9'
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = '017e822f0ed9'
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
