@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the Link2Feed connection works</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --bg: #f8fafc; --card: #ffffff;
+    --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --green: #065f46; --green-bg: #d1fae5;
+    --amber: #92400e; --amber-bg: #fef3c7;
+    --red: #b91c1c; --red-bg: #fee2e2;
+    --slate-bg: #f1f5f9; --suggest-bg: #eff6ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --ink: #e2e8f0; --muted: #a7b3c4; --line: #334155; --bg: #0f172a; --card: #1e293b;
+      --blue: #93c5fd; --blue-bg: #1e3a5f;
+      --green: #6ee7b7; --green-bg: #064e3b;
+      --amber: #fcd34d; --amber-bg: #451a03;
+      --red: #fca5a5; --red-bg: #450a0a;
+      --slate-bg: #273449; --suggest-bg: #172a46;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 960px; margin: 0 auto; padding: 36px 16px 90px; }
+  .eyebrow { margin: 0; color: var(--blue); font-weight: 700; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 4px 0 10px; }
+  h2 { font-size: 1.45rem; line-height: 1.3; margin: 56px 0 12px; padding-top: 18px; border-top: 2px solid var(--line); }
+  h3 { font-size: 1.15rem; line-height: 1.35; margin: 30px 0 6px; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 8px 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  .lead { color: var(--muted); font-size: 1.05rem; }
+  a { color: var(--blue); }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--slate-bg); padding: 1px 5px; border-radius: 5px; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font: 14px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace; margin: 12px 0; }
+  pre code { background: none; padding: 0; font-size: 1em; }
+  pre .c { color: var(--muted); }
+
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: .94rem; border: 1px solid var(--line); margin: 14px 0; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--slate-bg); }
+  td.n { white-space: nowrap; }
+  tr.total td { font-weight: 700; background: var(--slate-bg); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--blue); border-radius: 14px; padding: 14px 20px; margin: 18px 0; }
+  .card.warn { border-left-color: var(--red); }
+  .card p { margin: 6px 0; }
+  .label { display: block; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 14px 0 2px; }
+  .example { background: var(--slate-bg); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .example p { margin: 4px 0; }
+  .options { margin: 6px 0; padding-left: 0; list-style: none; }
+  .options li { background: var(--slate-bg); border-radius: 10px; padding: 8px 14px; margin: 6px 0; }
+  .options b.opt { color: var(--blue); }
+  .suggest { background: var(--suggest-bg); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .suggest p { margin: 4px 0; }
+  .note { border-left: 4px solid var(--amber); background: var(--amber-bg); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; }
+  .note p { margin: 4px 0; }
+
+  .why { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+  .why > div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; }
+  .why h4 { margin: 4px 0; font-size: 1rem; }
+  .why p { margin: 6px 0; font-size: .95rem; }
+
+  .screen { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin: 6px 0; display: grid; grid-template-columns: 180px 1fr; gap: 10px; align-items: baseline; }
+  .screen .when { font-weight: 700; color: var(--muted); font-size: .92rem; }
+  .screen .says { font-style: italic; }
+  @media (max-width: 560px) { .screen { grid-template-columns: 1fr; gap: 2px; } }
+
+  dl.words { margin: 8px 0; }
+  dl.words dt { font-weight: 700; margin-top: 10px; }
+  dl.words dd { margin: 2px 0 0 0; color: var(--muted); }
+
+  /* The pictures keep the same colours in light and dark mode. */
+  .diagram { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 14px 0; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .sources { font-size: .9rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Campus Food Bank · 18 November 2026 · once the food bank has the key</p>
+<h1>How the Link2Feed connection works</h1>
+<p class="lead">Say the board agrees and Link2Feed gives the food bank an API key. This page shows how our system would use it: what happens when a student books, what happens at hand over, how we keep nothing, what code we'd write, and how much work it is. Nothing is built yet.</p>
+
+<div class="note">
+  <p>This follows your answers from today: students type their MUN ID and MCP when they book, our system checks Link2Feed before it lets them book, the volunteer types both again at hand over, and our system saves the visit in Link2Feed. First-time students go in person. Nothing from Link2Feed is kept. The four asks from the meeting are on the <a href="link2feed-and-new-ideas.html">earlier page</a>.</p>
+</div>
+
+<h2>The short answer</h2>
+<ul>
+  <li><b>How:</b> our server asks Link2Feed when a student books, tells Link2Feed at hand over, and forgets the answers straight away.</li>
+  <li><b>How much work:</b> about <b>2 to 3 weeks</b>. That's less than the packing and counter pages took.</li>
+  <li><b>What decides the rest:</b> Link2Feed's manual, not our code. Three things in it can make it more work. They're <a href="#unknowns">near the end</a>.</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="who">Who talks to whom</h2>
+<p><b>Our server</b> is the Python program (FastAPI) that runs our system. The pages on a student's phone and the volunteer's screen only ever talk to our server. Only our server talks to Link2Feed, and only our server has the key.</p>
+
+<div class="diagram" role="img" aria-label="The student's phone and the volunteer's screen both talk to our server. Our server holds the Link2Feed key in its secret settings and is the only one that talks to Link2Feed. The phone and the screen never talk to Link2Feed directly.">
+<svg viewBox="0 0 900 290" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, Segoe UI, sans-serif">
+  <defs>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <!-- never directly -->
+  <path d="M125 50 C 125 8, 775 8, 775 88" fill="none" stroke="#b91c1c" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="450" y="50" font-size="13.5" font-weight="700" fill="#b91c1c" text-anchor="middle">never directly</text>
+
+  <!-- browsers -->
+  <rect x="20" y="50" width="210" height="74" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="125" y="82" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">Student's phone</text>
+  <text x="125" y="104" font-size="13" fill="#475569" text-anchor="middle">books, types the MCP</text>
+  <rect x="20" y="186" width="210" height="74" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="125" y="218" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">Volunteer's screen</text>
+  <text x="125" y="240" font-size="13" fill="#475569" text-anchor="middle">hands over, types the MCP</text>
+
+  <!-- server -->
+  <rect x="330" y="70" width="240" height="200" rx="12" fill="#1d4ed8"/>
+  <text x="450" y="102" font-size="17" font-weight="700" fill="#fff" text-anchor="middle">Our server</text>
+  <text x="450" y="126" font-size="13" fill="#dbeafe" text-anchor="middle">asks, decides, forgets</text>
+  <rect x="360" y="156" width="180" height="84" rx="8" fill="#fef3c7" stroke="#92400e" stroke-width="1.5"/>
+  <text x="450" y="190" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="middle">The Link2Feed key</text>
+  <text x="450" y="212" font-size="12.5" fill="#475569" text-anchor="middle">kept in the secret settings,</text>
+  <text x="450" y="229" font-size="12.5" fill="#475569" text-anchor="middle">never on GitHub</text>
+
+  <!-- link2feed -->
+  <rect x="670" y="90" width="210" height="140" rx="12" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+  <text x="775" y="142" font-size="17" font-weight="700" fill="#0f172a" text-anchor="middle">Link2Feed</text>
+  <text x="775" y="166" font-size="13" fill="#475569" text-anchor="middle">records of every food bank</text>
+  <text x="775" y="185" font-size="13" fill="#475569" text-anchor="middle">in St. John's</text>
+
+  <!-- arrows -->
+  <line x1="233" y1="88" x2="326" y2="118" stroke="#334155" stroke-width="2" marker-start="url(#a1)" marker-end="url(#a1)"/>
+  <line x1="233" y1="223" x2="326" y2="220" stroke="#334155" stroke-width="2" marker-start="url(#a1)" marker-end="url(#a1)"/>
+  <line x1="574" y1="160" x2="666" y2="160" stroke="#334155" stroke-width="2" marker-start="url(#a1)" marker-end="url(#a1)"/>
+  <text x="620" y="150" font-size="12.5" fill="#0f172a" text-anchor="middle">questions</text>
+  <text x="620" y="180" font-size="12.5" fill="#0f172a" text-anchor="middle">with the key</text>
+</svg>
+</div>
+
+<h3>What the food bank gets from Link2Feed</h3>
+<ul class="options">
+  <li><b class="opt">The API key.</b> A long secret password, made for software rather than for a person. It proves to Link2Feed that a question really comes from the campus food bank's system.</li>
+  <li><b class="opt">A test site.</b> A copy of Link2Feed filled with made-up people. We build and try everything there first, so no real person's record is ever touched while we work.</li>
+  <li><b class="opt">The manual.</b> The list of questions our server may ask, and what each answer looks like. Every detail on this page that says "made-up" gets its real name from the manual.</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="question">What one question to Link2Feed looks like</h2>
+<p>Our server and Link2Feed talk the same way your browser talks to a website: our server sends a <b>request</b> to a web address, and Link2Feed sends back an <b>answer</b>. The difference is that both sides are programs, so the answer is plain data, not a page.</p>
+
+<pre><code><span class="c"># Made-up example. The real address and names come from the manual.</span>
+
+<span class="c"># Our server asks:</span>
+POST https://&lt;link2feed address&gt;/clients/search
+Authorization: Bearer &lt;the key&gt;
+{"mcp": "123456789012"}
+
+<span class="c"># Link2Feed answers:</span>
+200 OK
+{"client_id": 4567}</code></pre>
+
+<span class="label">The parts, one by one</span>
+<ul>
+  <li><b>The address</b> (<code>/clients/search</code>) says which question we're asking.</li>
+  <li><b>The Authorization line</b> carries the key. Without it, or with a wrong key, Link2Feed refuses.</li>
+  <li><b>The part in curly brackets</b> is the detail of the question, written as JSON (a simple way to write data that both programs read).</li>
+  <li><b>The number at the start of the answer</b> says how it went. <code>200</code> means "fine, here's your answer". <code>401</code> means "I don't know this key". <code>404</code> means "nobody found". <code>429</code> means "too many questions, slow down". <code>500</code> means "something broke on our side".</li>
+  <li><b>The answer</b> gives back Link2Feed's own number for that person (4567). It's how Link2Feed tells its clients apart.</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="booking">Moment 1: a student books</h2>
+<p>The student logs in, chooses food and a time as today, and now also types their MCP number. Before the bag is booked, our server asks Link2Feed two questions.</p>
+
+<div class="diagram" role="img" aria-label="Booking, step by step. 1: the student's phone sends the MUN ID, MCP, food and time to our server. 2: our server asks Link2Feed who has this MCP; Link2Feed answers client 4567. 3: our server asks if there was any visit since 19 October; Link2Feed answers none. 4: our server decides the student is allowed and books the bag. 5: the phone shows Booked, Tuesday 4 to 6 pm. 6: our server forgets 4567 and the answers.">
+<svg viewBox="0 0 900 490" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, Segoe UI, sans-serif">
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <line x1="140" y1="60" x2="140" y2="482" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 5"/>
+  <line x1="450" y1="60" x2="450" y2="482" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 5"/>
+  <line x1="760" y1="60" x2="760" y2="482" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 5"/>
+
+  <rect x="30" y="14" width="220" height="46" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="140" y="43" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Student's phone</text>
+  <rect x="340" y="14" width="220" height="46" rx="10" fill="#1d4ed8"/>
+  <text x="450" y="43" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">Our server</text>
+  <rect x="650" y="14" width="220" height="46" rx="10" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+  <text x="760" y="43" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Link2Feed</text>
+
+  <text x="295" y="94" font-size="13.5" fill="#0f172a" text-anchor="middle">1. MUN ID + MCP + food + time</text>
+  <line x1="142" y1="104" x2="446" y2="104" stroke="#334155" stroke-width="2" marker-end="url(#a2)"/>
+
+  <text x="605" y="144" font-size="13.5" fill="#0f172a" text-anchor="middle">2. Who has MCP 1234 5678 9012?</text>
+  <line x1="452" y1="154" x2="756" y2="154" stroke="#334155" stroke-width="2" marker-end="url(#a2)"/>
+  <text x="605" y="188" font-size="13.5" font-weight="700" fill="#065f46" text-anchor="middle">client 4567</text>
+  <line x1="758" y1="198" x2="454" y2="198" stroke="#065f46" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a2)"/>
+
+  <text x="605" y="238" font-size="13.5" fill="#0f172a" text-anchor="middle">3. Any visit since 19 October?</text>
+  <line x1="452" y1="248" x2="756" y2="248" stroke="#334155" stroke-width="2" marker-end="url(#a2)"/>
+  <text x="605" y="282" font-size="13.5" font-weight="700" fill="#065f46" text-anchor="middle">none</text>
+  <line x1="758" y1="292" x2="454" y2="292" stroke="#065f46" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a2)"/>
+
+  <rect x="310" y="316" width="280" height="44" rx="10" fill="#fef3c7" stroke="#92400e" stroke-width="1.5"/>
+  <text x="450" y="343" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">4. Allowed, so it books the bag</text>
+
+  <text x="295" y="394" font-size="13.5" fill="#0f172a" text-anchor="middle">5. “Booked! Tuesday 4 to 6 pm”</text>
+  <line x1="448" y1="404" x2="144" y2="404" stroke="#334155" stroke-width="2" marker-end="url(#a2)"/>
+
+  <rect x="310" y="428" width="280" height="44" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="450" y="455" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">6. Forgets 4567 and the answers</text>
+</svg>
+</div>
+
+<p><b>Why 19 October?</b> Today is 18 November, and the gap between pickups is 30 days. The gap is already a setting the coordinator can change (<code>pickup_gap_days</code>), so if the cookbook says 28, it's one number.</p>
+
+<h3>What the student can see</h3>
+<div class="screen"><span class="when">No visit in 30 days</span><span class="says">"Booked! Tuesday 4 to 6 pm. Your code is K3P."</span></div>
+<div class="screen"><span class="when">A visit on 3 November</span><span class="says">"You can book again from 3 December." Nothing is booked, so nothing is packed.</span></div>
+<div class="screen"><span class="when">Link2Feed finds nobody</span><span class="says">"We couldn't find this MCP number. Check it, or come in person for your first visit."</span></div>
+<div class="screen"><span class="when">No answer in 5 seconds</span><span class="says">"We couldn't check right now. Please try again in a few minutes."</span></div>
+<p>The third one covers first-timers (they go in person, as agreed) and typos together. The last one is only for now. What to do when Link2Feed is down is for later, as you said.</p>
+
+<div class="why">
+  <div>
+    <h4>Why ask every time</h4>
+    <p>The answer is always fresh. A student who picked up downtown this morning is caught this afternoon. And nothing is kept, which is your rule.</p>
+  </div>
+  <div>
+    <h4>Why not keep a copy</h4>
+    <p>Another way is to copy Link2Feed's clients into our database every night and check the copy. That's storing their data, and the copy is up to a day old, so this morning's downtown pickup would be missed.</p>
+  </div>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="handover">Moment 2: hand over at the counter</h2>
+<p>The student says their code, the volunteer finds the bag and types the MUN card number, as today. Now the volunteer also types the MCP from the student's card.</p>
+
+<div class="diagram" role="img" aria-label="Hand over, step by step. 1: the volunteer's screen sends the bag code, MUN ID and MCP to our server. 2: our server checks the MUN ID matches the bag, as today. 3: our server asks Link2Feed who has this MCP; Link2Feed answers client 4567. 4: our server tells Link2Feed to save a visit for client 4567, today, at the campus food bank, 16 items; Link2Feed answers saved. 5: the screen shows Handed over. 6: our server forgets the MCP and 4567.">
+<svg viewBox="0 0 900 490" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, Segoe UI, sans-serif">
+  <defs>
+    <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <line x1="140" y1="60" x2="140" y2="482" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 5"/>
+  <line x1="450" y1="60" x2="450" y2="482" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 5"/>
+  <line x1="760" y1="60" x2="760" y2="482" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 5"/>
+
+  <rect x="30" y="14" width="220" height="46" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="140" y="43" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Volunteer's screen</text>
+  <rect x="340" y="14" width="220" height="46" rx="10" fill="#1d4ed8"/>
+  <text x="450" y="43" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">Our server</text>
+  <rect x="650" y="14" width="220" height="46" rx="10" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+  <text x="760" y="43" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle">Link2Feed</text>
+
+  <text x="295" y="94" font-size="13.5" fill="#0f172a" text-anchor="middle">1. Bag K3P + MUN ID + MCP</text>
+  <line x1="142" y1="104" x2="446" y2="104" stroke="#334155" stroke-width="2" marker-end="url(#a3)"/>
+
+  <rect x="300" y="122" width="300" height="42" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="450" y="148" font-size="13.5" fill="#0f172a" text-anchor="middle">2. MUN ID matches the bag (as today)</text>
+
+  <text x="605" y="198" font-size="13.5" fill="#0f172a" text-anchor="middle">3. Who has MCP 1234 5678 9012?</text>
+  <line x1="452" y1="208" x2="756" y2="208" stroke="#334155" stroke-width="2" marker-end="url(#a3)"/>
+  <text x="605" y="240" font-size="13.5" font-weight="700" fill="#065f46" text-anchor="middle">client 4567</text>
+  <line x1="758" y1="250" x2="454" y2="250" stroke="#065f46" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a3)"/>
+
+  <text x="605" y="282" font-size="13.5" fill="#0f172a" text-anchor="middle">4. Save a visit: client 4567,</text>
+  <text x="605" y="299" font-size="13.5" fill="#0f172a" text-anchor="middle">today, campus food bank, 16 items</text>
+  <line x1="452" y1="310" x2="756" y2="310" stroke="#334155" stroke-width="2" marker-end="url(#a3)"/>
+  <text x="605" y="344" font-size="13.5" font-weight="700" fill="#065f46" text-anchor="middle">saved</text>
+  <line x1="758" y1="354" x2="454" y2="354" stroke="#065f46" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a3)"/>
+
+  <text x="295" y="394" font-size="13.5" fill="#0f172a" text-anchor="middle">5. “Handed over”</text>
+  <line x1="448" y1="404" x2="144" y2="404" stroke="#334155" stroke-width="2" marker-end="url(#a3)"/>
+
+  <rect x="310" y="428" width="280" height="44" rx="10" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="450" y="455" font-size="14" font-weight="700" fill="#0f172a" text-anchor="middle">6. Forgets the MCP and 4567</text>
+</svg>
+</div>
+
+<ul>
+  <li><b>Why ask "who has this MCP" again?</b> To save a visit, Link2Feed needs to know whose record it goes on. Our server forgot 4567 right after the booking, because it keeps nothing, so it asks again. It's one quick question.</li>
+  <li><b>What a visit needs</b> (items, weight, household size…) comes from the manual. You can find out early by watching what a volunteer types into Link2Feed for one visit today. Those boxes are what our server has to send.</li>
+  <li><b>Afterwards our database keeps</b> what it keeps today: bag K3P was picked up. No MCP, no Link2Feed number.</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="forget">Keeping nothing: where a number could get left behind</h2>
+<p>"We don't store the MCP" means it's never saved in our database. But a number can also get left behind by accident in three other places, without anyone meaning to save it. So we close all four.</p>
+
+<div class="diagram" role="img" aria-label="The student types 1234 5678 9012. Our server uses it for one click and sends it on to Link2Feed. Four places it could be left behind, and what stops each one: the database has no place for an MCP; the server diary writes down every web address, so the MCP never goes in one; crash reports can include what was typed, so the MCP is kept hidden; screens show only the last digits. A test checks each one.">
+<svg viewBox="0 0 900 360" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, Segoe UI, sans-serif">
+  <defs>
+    <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <!-- top row -->
+  <rect x="20" y="20" width="230" height="76" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="135" y="50" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">Student types</text>
+  <text x="135" y="77" font-size="15" fill="#0f172a" text-anchor="middle" font-family="ui-monospace, Consolas, monospace">1234 5678 9012</text>
+  <line x1="252" y1="58" x2="336" y2="58" stroke="#334155" stroke-width="2" marker-end="url(#a4)"/>
+  <rect x="340" y="20" width="220" height="76" rx="10" fill="#1d4ed8"/>
+  <text x="450" y="50" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">Our server</text>
+  <text x="450" y="76" font-size="13" fill="#dbeafe" text-anchor="middle">uses it for one click</text>
+  <line x1="562" y1="58" x2="646" y2="58" stroke="#334155" stroke-width="2" marker-end="url(#a4)"/>
+  <rect x="650" y="20" width="230" height="76" rx="10" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+  <text x="765" y="50" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">Link2Feed</text>
+  <text x="765" y="76" font-size="13" fill="#475569" text-anchor="middle">gets the full number</text>
+
+  <!-- fan out -->
+  <line x1="450" y1="96" x2="450" y2="116" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
+  <line x1="127" y1="116" x2="772" y2="116" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
+  <line x1="127" y1="116" x2="127" y2="146" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a4)"/>
+  <line x1="342" y1="116" x2="342" y2="146" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a4)"/>
+  <line x1="557" y1="116" x2="557" y2="146" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a4)"/>
+  <line x1="772" y1="116" x2="772" y2="146" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a4)"/>
+
+  <!-- four boxes -->
+  <rect x="25" y="150" width="205" height="150" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="127" y="180" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="middle">Database</text>
+  <text x="127" y="208" font-size="12.5" fill="#475569" text-anchor="middle">Its tables keep bags,</text>
+  <text x="127" y="226" font-size="12.5" fill="#475569" text-anchor="middle">times and food.</text>
+  <rect x="40" y="252" width="175" height="32" rx="8" fill="#d1fae5"/>
+  <text x="127" y="273" font-size="12.5" font-weight="700" fill="#065f46" text-anchor="middle">No place for an MCP</text>
+
+  <rect x="240" y="150" width="205" height="150" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="342" y="180" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="middle">Server diary (logs)</text>
+  <text x="342" y="208" font-size="12.5" fill="#475569" text-anchor="middle">Writes down every</text>
+  <text x="342" y="226" font-size="12.5" fill="#475569" text-anchor="middle">web address asked for.</text>
+  <rect x="252" y="252" width="181" height="32" rx="8" fill="#d1fae5"/>
+  <text x="342" y="273" font-size="12.5" font-weight="700" fill="#065f46" text-anchor="middle">MCP never in an address</text>
+
+  <rect x="455" y="150" width="205" height="150" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="557" y="180" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="middle">Crash reports</text>
+  <text x="557" y="208" font-size="12.5" fill="#475569" text-anchor="middle">Can include what</text>
+  <text x="557" y="226" font-size="12.5" fill="#475569" text-anchor="middle">was typed.</text>
+  <rect x="470" y="252" width="175" height="32" rx="8" fill="#d1fae5"/>
+  <text x="557" y="273" font-size="12.5" font-weight="700" fill="#065f46" text-anchor="middle">MCP kept hidden</text>
+
+  <rect x="670" y="150" width="205" height="150" rx="10" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="772" y="180" font-size="14.5" font-weight="700" fill="#0f172a" text-anchor="middle">Screens</text>
+  <text x="772" y="208" font-size="12.5" fill="#475569" text-anchor="middle">Someone could read it</text>
+  <text x="772" y="226" font-size="12.5" fill="#475569" text-anchor="middle">over a shoulder.</text>
+  <rect x="685" y="252" width="175" height="32" rx="8" fill="#d1fae5"/>
+  <text x="772" y="273" font-size="12.5" font-weight="700" fill="#065f46" text-anchor="middle">Shows •••• •••• 9012</text>
+
+  <text x="450" y="336" font-size="13.5" fill="#475569" text-anchor="middle">A test checks each one, the same way rule P10 already does for MUN IDs.</text>
+</svg>
+</div>
+
+<ol>
+  <li><b>Database.</b> There's simply no column for an MCP, so it can't be saved even by mistake.</li>
+  <li><b>Server diary (logs).</b> The server writes a line for every web address someone asks for. So the MCP always travels <i>inside</i> the message, never in the address.
+    <div class="example"><p><b>Tiny example:</b> <code>/api/book?mcp=123456789012</code> would land in the diary. <code>/api/book</code> with the MCP inside the message doesn't.</p></div>
+  </li>
+  <li><b>Crash reports.</b> If something breaks, the error message can include what was typed. The MCP is held as a "secret" value, the same way the server already holds its own secret key, so it prints as <code>**********</code>.</li>
+  <li><b>Screens.</b> After it's typed, the volunteer's screen shows only <code>•••• •••• 9012</code>.</li>
+</ol>
+
+<!-- ================================================================ -->
+<h2 id="code">How the code is laid out</h2>
+<p>One new file, <code>link2feed.py</code>, is the only part of our system that knows anything about Link2Feed: its addresses, its names, its answer numbers. Everything else just calls three simple functions.</p>
+
+<div class="diagram" role="img" aria-label="booking.py (the Book button) and counter.py (the Hand over button) both call link2feed.py, the only file that knows Link2Feed. It has three functions: find_client(mcp), last_visit(client) and save_visit(client, and so on). When the app runs, link2feed.py talks to the real Link2Feed, test site first, then live. When the tests run, it is swapped for a pretend Link2Feed.">
+<svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, Segoe UI, sans-serif">
+  <defs>
+    <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect x="20" y="40" width="210" height="72" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="125" y="70" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle" font-family="ui-monospace, Consolas, monospace">booking.py</text>
+  <text x="125" y="94" font-size="13" fill="#475569" text-anchor="middle">the Book button</text>
+  <rect x="20" y="190" width="210" height="72" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="125" y="220" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle" font-family="ui-monospace, Consolas, monospace">counter.py</text>
+  <text x="125" y="244" font-size="13" fill="#475569" text-anchor="middle">the Hand over button</text>
+
+  <rect x="300" y="40" width="300" height="222" rx="12" fill="#1d4ed8"/>
+  <text x="450" y="76" font-size="17" font-weight="700" fill="#fff" text-anchor="middle" font-family="ui-monospace, Consolas, monospace">link2feed.py</text>
+  <text x="450" y="100" font-size="13" fill="#dbeafe" text-anchor="middle">the only file that knows Link2Feed</text>
+  <rect x="325" y="118" width="250" height="34" rx="6" fill="#fff"/>
+  <text x="450" y="140" font-size="14" fill="#0f172a" text-anchor="middle" font-family="ui-monospace, Consolas, monospace">find_client(mcp)</text>
+  <rect x="325" y="162" width="250" height="34" rx="6" fill="#fff"/>
+  <text x="450" y="184" font-size="14" fill="#0f172a" text-anchor="middle" font-family="ui-monospace, Consolas, monospace">last_visit(client)</text>
+  <rect x="325" y="206" width="250" height="34" rx="6" fill="#fff"/>
+  <text x="450" y="228" font-size="14" fill="#0f172a" text-anchor="middle" font-family="ui-monospace, Consolas, monospace">save_visit(client, …)</text>
+
+  <rect x="680" y="40" width="200" height="72" rx="10" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+  <text x="780" y="70" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">Real Link2Feed</text>
+  <text x="780" y="94" font-size="13" fill="#475569" text-anchor="middle">when the app runs</text>
+  <rect x="680" y="190" width="200" height="72" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="780" y="220" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">Pretend Link2Feed</text>
+  <text x="780" y="244" font-size="13" fill="#475569" text-anchor="middle">when the tests run</text>
+
+  <line x1="233" y1="78" x2="296" y2="110" stroke="#334155" stroke-width="2" marker-end="url(#a5)"/>
+  <line x1="233" y1="224" x2="296" y2="196" stroke="#334155" stroke-width="2" marker-end="url(#a5)"/>
+  <line x1="603" y1="110" x2="676" y2="78" stroke="#334155" stroke-width="2" marker-end="url(#a5)"/>
+  <line x1="603" y1="196" x2="676" y2="224" stroke="#64748b" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a5)"/>
+</svg>
+</div>
+
+<h3>One of the three functions, sketched</h3>
+<pre><code><span class="c"># backend/app/services/link2feed.py  (a sketch: the real names come from the manual)</span>
+
+def find_client(mcp: str) -> int | None:
+    """Link2Feed's number for this MCP, or None if Link2Feed doesn't know it."""
+    answer = httpx.post(
+        f"{config.link2feed_url}/clients/search",
+        headers={"Authorization": f"Bearer {config.link2feed_key.get_secret_value()}"},
+        json={"mcp": mcp},
+        timeout=5,  <span class="c"># stop waiting after 5 seconds</span>
+    )
+    if answer.status_code == 404:
+        return None              <span class="c"># nobody: first visit in person</span>
+    answer.raise_for_status()    <span class="c"># any other problem stops the booking</span>
+    return answer.json()["client_id"]</code></pre>
+<p><code>httpx</code> is the library for asking websites things from Python. The load test already uses it, so nothing new gets added.</p>
+
+<h3>Where the key lives</h3>
+<pre><code><span class="c"># backend/.env  (on the server only, never on GitHub)</span>
+LINK2FEED_URL=https://&lt;the test site address from Link2Feed&gt;
+LINK2FEED_KEY=&lt;the key Link2Feed gives the food bank&gt;</code></pre>
+<p>It's the same file that already holds the database password and the secret key. Going from the test site to the real Link2Feed means changing these two lines, with no code change.</p>
+
+<div class="why">
+  <div>
+    <h4>Why one file</h4>
+    <p>If Link2Feed renames something, or the manual says something different from our guess, we fix one file. The Book and Hand over code never changes.</p>
+  </div>
+  <div>
+    <h4>Why a pretend Link2Feed in tests</h4>
+    <p>Our 562 tests run in seconds, offline, and never touch a real person. The other way, running every test against their test site, would be slow and would fail whenever their site is down, even when our code is fine. We still try the real test site by hand before going live.</p>
+  </div>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="work">How much work</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>Part</th><th>What it is</th><th>Time</th></tr>
+  <tr><td>Read the manual</td><td>Try each question by hand on the test site, with made-up people</td><td class="n">1–2 days</td></tr>
+  <tr><td><code>link2feed.py</code></td><td>The three functions, the pretend Link2Feed, and tests for each answer number</td><td class="n">2–3 days</td></tr>
+  <tr><td>Booking</td><td>The MCP box, the two questions, the four messages</td><td class="n">1–2 days</td></tr>
+  <tr><td>Hand over</td><td>The MCP box at the counter, saving the visit</td><td class="n">1–2 days</td></tr>
+  <tr><td>Keeping nothing</td><td>Tests that the MCP never reaches the database, the diary, crash reports or a screen</td><td class="n">1 day</td></tr>
+  <tr><td>The full run</td><td>Book and hand over on the test site from start to end, and fix the surprises</td><td class="n">2–4 days</td></tr>
+  <tr class="total"><td>Total</td><td>8 to 14 working days</td><td class="n">2–3 weeks</td></tr>
+</table>
+</div>
+<p><b>Why it's not the hardest part of the project:</b> the counter and packing had to handle two people pressing buttons at the same moment, stock going up and down, and 370 students at 5 pm. This is "ask, read the answer, show a message". The hard part is somewhere else.</p>
+
+<h3 id="unknowns">What could make it more work</h3>
+<p>Only the manual can answer these. They're the first things to look for when it arrives.</p>
+<ol>
+  <li><b>Can we search by MCP?</b> If yes, everything above works. If not, we need another way to find a person in Link2Feed, and that may mean asking students for more.</li>
+  <li><b>Can we see visits at other food banks?</b> If yes, the "picked up anywhere in St. John's" check works. If we can only see the campus food bank's own visits, the check only covers us.</li>
+  <li><b>How many questions a minute does it allow?</b> Booking night is about 370 students in a few minutes, so about 740 questions. If Link2Feed allows fewer, students would wait in a short line on our side.</li>
+</ol>
+
+<!-- ================================================================ -->
+<h2 id="later">Still to talk about</h2>
+<div class="note">
+  <p><b>Someone else's MCP.</b> A student could type their roommate's MCP when booking. "You can book again from 3 December" would tell them the roommate uses a food bank.</p>
+  <p><b>No MCP card.</b> What do these students do? A question for her.</p>
+  <p><b>Link2Feed not answering at hand over.</b> Later, as you said.</p>
+  <p><b>No-shows</b> (not Link2Feed, but waiting too): 3 in the last 12 months, the pause lifting itself, walk-ins still allowed, a warning after the 2nd?</p>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="words">Words on this page</h2>
+<dl class="words">
+  <dt>API</dt><dd>A door into a system made for programs rather than people. Link2Feed calls theirs the "Client and Appointment API".</dd>
+  <dt>API key</dt><dd>The password for that door. It belongs to the food bank's system, not to a person, and Link2Feed can change or cancel it at any time.</dd>
+  <dt>Server</dt><dd>Our Python program (FastAPI) that runs on a computer somewhere and answers the pages on phones and screens.</dd>
+  <dt>Request and answer</dt><dd>One question our server sends to a web address, and what comes back.</dd>
+  <dt>JSON</dt><dd>A simple way of writing data that programs read, like <code>{"client_id": 4567}</code>.</dd>
+  <dt>Test site</dt><dd>A copy of Link2Feed with made-up people, for building and trying things safely.</dd>
+  <dt>Timeout</dt><dd>How long we wait for an answer before giving up. Here, 5 seconds.</dd>
+  <dt>Log (server diary)</dt><dd>A file where the server writes a line for everything it does, so problems can be found later.</dd>
+</dl>
+
+<p class="sources"><b>What I know about Link2Feed's API</b> (checked 17 November 2026): it exists, it's a paid add-on, Link2Feed staff give out the keys, and there's a test site. The full manual needs a login, so every address and name on this page is made up. <a href="https://www.link2feed.com/products/add-on-features/api-integrations/">Link2Feed: API Integrations</a> · <a href="https://link2feed.atlassian.net/wiki/spaces/LDM/pages/2223669293/Link2Feed+RESTful+Client+and+Appointment+API">Link2Feed developer manual</a> (needs a login).</p>
+
+</main>
+</body>
+</html>
