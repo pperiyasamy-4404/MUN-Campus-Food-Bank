@@ -25,4 +25,10 @@ Plain-English pages written while the system was built, one for each step, with 
 - [how-it-works.html](how-it-works.html), [questions-and-issues.html](questions-and-issues.html), [database-page.html](database-page.html): early planning, kept as a record
 - [improvement-ideas.html](improvement-ideas.html), [substitutes-redesign.html](substitutes-redesign.html), [backup-designs.html](backup-designs.html): design options shown before choosing
 - [review-improvements.html](review-improvements.html): every idea from an outside review of the code, and what was decided
+- [setting-up-accounts-by-email.html](setting-up-accounts-by-email.html): an idea for sending setup codes by email (14 November), not built, kept as a record
 - [Campus-Food-Bank-Project-Overview.pdf](Campus-Food-Bank-Project-Overview.pdf): a short overview
+
+**The food bank meeting and Link2Feed**
+- [meeting-prep.html](meeting-prep.html): the one-page cheat sheet for the 17 November meeting, kept as a record
+- [link2feed-and-new-ideas.html](link2feed-and-new-ideas.html): the president's four asks after the meeting (18 November)
+- [link2feed-how-it-works.html](link2feed-how-it-works.html): how the Link2Feed connection would work once there's an API key
