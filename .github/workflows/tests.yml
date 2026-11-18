@@ -1,10 +1,22 @@
-# Runs every test on GitHub for every push and pull request, so a change that breaks
-# a rule shows a red cross on the commit before anyone relies on it.
+# Runs every test on GitHub for every pull request and every change to main, so a change
+# that breaks a rule shows a red cross before anyone relies on it.
 name: Tests
 
+# A push to a branch with an open pull request used to start two runs of the same code
+# (one for the push, one for the pull request). Now branches are tested through their
+# pull request, and main once more after each merge. "Run workflow" on GitHub's Actions
+# tab still runs it by hand on any branch.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# A newer push to the same pull request stops the older run, which is now out of date.
+# Runs on main are never stopped, so every merge gets its own result.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   server:
@@ -41,6 +53,9 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - name: Install
         run: python -m pip install -r requirements.txt
+      # Fails in seconds on an unused name or a likely bug, before the tests start.
+      - name: Check the Python code (ruff)
+        run: ruff check --output-format=github .
       # Review M4 (15 Nov): a library with a known security hole turns the run red,
       # even if our own code didn't change.
       - name: Check the libraries for known security holes
