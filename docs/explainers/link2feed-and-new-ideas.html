@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link2Feed and new ideas</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --bg: #f8fafc; --card: #ffffff;
+    --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --green: #065f46; --green-bg: #d1fae5;
+    --amber: #92400e; --amber-bg: #fef3c7;
+    --red: #b91c1c; --red-bg: #fee2e2;
+    --slate-bg: #f1f5f9; --suggest-bg: #eff6ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --ink: #e2e8f0; --muted: #a7b3c4; --line: #334155; --bg: #0f172a; --card: #1e293b;
+      --blue: #93c5fd; --blue-bg: #1e3a5f;
+      --green: #6ee7b7; --green-bg: #064e3b;
+      --amber: #fcd34d; --amber-bg: #451a03;
+      --red: #fca5a5; --red-bg: #450a0a;
+      --slate-bg: #273449; --suggest-bg: #172a46;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 960px; margin: 0 auto; padding: 36px 16px 90px; }
+  .eyebrow { margin: 0; color: var(--blue); font-weight: 700; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 4px 0 10px; }
+  h2 { font-size: 1.45rem; line-height: 1.3; margin: 56px 0 12px; padding-top: 18px; border-top: 2px solid var(--line); }
+  h3 { font-size: 1.15rem; line-height: 1.35; margin: 30px 0 6px; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 8px 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  .lead { color: var(--muted); font-size: 1.05rem; }
+  a { color: var(--blue); }
+
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: .94rem; border: 1px solid var(--line); margin: 14px 0; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--slate-bg); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--blue); border-radius: 14px; padding: 14px 20px; margin: 18px 0; }
+  .card.warn { border-left-color: var(--red); }
+  .label { display: block; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 14px 0 2px; }
+  .example { background: var(--slate-bg); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .example p { margin: 4px 0; }
+  .options { margin: 6px 0; padding-left: 0; list-style: none; }
+  .options li { background: var(--slate-bg); border-radius: 10px; padding: 8px 14px; margin: 6px 0; }
+  .options b.opt { color: var(--blue); }
+  .suggest { background: var(--suggest-bg); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .suggest p { margin: 4px 0; }
+  .note { border-left: 4px solid var(--amber); background: var(--amber-bg); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; }
+  .note p { margin: 4px 0; }
+
+  .tag { display: inline-block; font-size: .75rem; font-weight: 700; padding: 1px 9px; border-radius: 999px; vertical-align: 3px; margin-left: 4px; white-space: nowrap; }
+  .tag.easy { background: var(--green-bg); color: var(--green); }
+  .tag.mid { background: var(--amber-bg); color: var(--amber); }
+  .tag.hard { background: var(--red-bg); color: var(--red); }
+  .tag.you { background: var(--blue-bg); color: var(--blue); }
+  .tag.her { background: var(--slate-bg); color: var(--ink); border: 1px solid var(--line); }
+
+  .say { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+  .say > div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; }
+  .say h4 { margin: 4px 0; font-size: 1rem; }
+
+  .qs { list-style: none; padding-left: 0; counter-reset: q; }
+  .qs li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px 8px 48px; margin: 8px 0; position: relative; counter-increment: q; }
+  .qs li::before { content: counter(q); position: absolute; left: 12px; top: 8px; width: 26px; height: 26px; border-radius: 50%; background: var(--blue-bg); color: var(--blue); font-weight: 700; font-size: .9rem; text-align: center; line-height: 26px; }
+  .qs li .why { display: block; color: var(--muted); font-size: .92rem; }
+
+  /* The picture keeps the same colours in light and dark mode. */
+  .diagram { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 14px 0; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  .sources { font-size: .9rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Campus Food Bank · 17 November 2026 · after the meeting</p>
+<h1>Link2Feed, families, no-shows and emails</h1>
+<p class="lead">The president liked the project. If the board agrees on 28 November, she will give you access to Link2Feed. She also asked for four things. This page says what each one needs, which parts are easy and which are hard, and what I still need to know from you. Nothing is built yet.</p>
+
+<div class="note">
+  <p><b>How to answer:</b> the questions are at the <a href="#questions">bottom</a>, numbered. Reply like <b>"1 yes, 2 login, 3 don't know, 10 in total…"</b>. "Ask her" is a fine answer too.</p>
+</div>
+
+<h2>The short answer</h2>
+<p><b>Yes, all four can be done.</b> But the code is not the hard part. The hard part is getting permission and the right kind of access. We can do two of them on our own. The other two need other people to say yes first.</p>
+
+<div class="table-wrap">
+<table>
+  <tr><th>Idea</th><th>How hard to build</th><th>Who has to say yes</th><th>When I could start</th></tr>
+  <tr><td><a href="#noshows">After 3 no-shows, no online booking</a></td><td><span class="tag easy">Easy</span> about a day</td><td>Nobody. Just your answers</td><td>Now</td></tr>
+  <tr><td><a href="#family">Family sizes (16, 18, 21 items)</a></td><td><span class="tag mid">Medium</span> a few days</td><td>Only her rule cookbook</td><td>When the cookbook arrives</td></tr>
+  <tr><td><a href="#link2feed">Connect to Link2Feed</a></td><td><span class="tag hard">Hard</span> about 2 to 3 weeks</td><td>Many: the board, the Link2Feed company, maybe privacy people</td><td>Only once we have a test key</td></tr>
+  <tr><td><a href="#email">One-click email to everyone</a></td><td><span class="tag easy">Button easy</span> <span class="tag hard">List hard</span></td><td>Whoever owns the email addresses, and MUN IT for sending</td><td>After the Link2Feed answers</td></tr>
+</table>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="what">What Link2Feed is, in one minute</h2>
+<p>Link2Feed is the system many food banks use to keep their client records: names, family members, phone, email, address, and every visit. When the food banks in one network all use it, each can see that a person already got food somewhere else this month. That is what the president means by "students can't use another food bank in the city in the same month".</p>
+<p>The food bank's own privacy notice already says it keeps names, MCP numbers, dates of birth and addresses, and shares them with the Community Food Sharing Association (the group that supplies food banks across Newfoundland and Labrador). So the campus food bank probably types visits into Link2Feed by hand today. <a href="#questions">Question 1</a> checks this.</p>
+<div class="suggest">
+  <p><b>If that's true, it's your strongest point for the board:</b> today a volunteer types every visit twice, once on paper or at the counter and once in Link2Feed. Connected, it happens once, by itself.</p>
+</div>
+
+<h3>Two kinds of access: make sure you get the right one</h3>
+<ul class="options">
+  <li><b class="opt">A login</b> (a username and password) lets a person look at records on the Link2Feed website. It's good for you to look around. It is <b>not</b> for connecting software. Never put someone's login inside our system: every visit would look like that person did it, it breaks when she changes her password, and it's probably against Link2Feed's rules.</li>
+  <li><b class="opt">An API key</b> is a key made for software. Link2Feed's own staff hand these out. Our server uses it to ask questions and save visits.</li>
+</ul>
+<div class="example">
+  <p><b>Tiny example:</b> a login is like borrowing the president's staff card to open the storeroom. An API key is like the food bank getting its own delivery door with its own key. That key can be changed or taken away without bothering anyone.</p>
+</div>
+
+<h3>What Link2Feed's API can do: what I could check</h3>
+<ul>
+  <li><b>It exists.</b> Link2Feed calls it the "Client and Appointment API". Software can use it to create and update clients and households, and to book and manage appointments.</li>
+  <li><b>It costs extra.</b> It's a paid add-on, and only for their "Case Management Software". The price isn't public. Link2Feed staff give out the key, and there is a test site as well as the real one.</li>
+  <li><b>Link2Feed sells its own online booking.</b> The same API powers it. See <a href="#theirs">a question the board may ask</a>.</li>
+  <li><b>What I could not check:</b> the full manual needs a login. So I don't know yet whether software can <b>save a visit</b> (a bag handed over), or <b>read visits at other food banks</b>. Those two things are the whole point, so they're the first questions for Link2Feed.</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="noshows">Idea 1: after 3 no-shows, no online booking <span class="tag easy">Easy</span></h2>
+<p><b>What it means:</b> a student who books and doesn't come, three times, can't book online any more. They can still come as a walk-in.</p>
+<p><b>Today:</b> the system already marks a no-show at 8 pm by itself. Nothing happens to the student. No-shows don't even count toward the 30-day gap.</p>
+
+<span class="label">What I'd build</span>
+<ul>
+  <li>After the <b>2nd</b> no-show, a kind warning on Your booking: <i>"You've missed 2 pickups. After 3, online booking pauses. If you can't come, please cancel before 12 pm."</i></li>
+  <li>After the <b>3rd</b>, the Book button is replaced by: <i>"Online booking is paused because 3 pickups were missed. You can still come in person during pickup hours, or talk to a volunteer."</i></li>
+  <li>A volunteer at the counter, or the coordinator, can lift the pause. It's logged, like every fix.</li>
+  <li>These never count: a cancelled booking, a day the food bank closed, and a no-show later fixed to "picked up".</li>
+</ul>
+
+<div class="example">
+  <p><b>One small detail:</b> booking details are deleted after 90 days (privacy rule P7). So to count "3 in total", the account keeps a small number, not the old bookings. That's fine for privacy: it's a count, not a history.</p>
+</div>
+<p><b>Why the kind words matter:</b> the food bank's own report found that 23% of its users often or always feel ashamed. A harsh "You are banned" could keep away a student who really needs food.</p>
+<p>Needs your answers to <a href="#questions">questions 10 to 13</a>.</p>
+
+<!-- ================================================================ -->
+<h2 id="family">Idea 2: family sizes <span class="tag mid">Medium</span></h2>
+<p><b>What she said:</b> 16 items for one person, 18 for two, 21 for three, "something like that". The real numbers will be in her rule cookbook.</p>
+<p><b>Today:</b> every booking is for one person (we decided that earlier), and everyone has the same item limit (13 in the sample settings).</p>
+
+<span class="label">What changes</span>
+<ul>
+  <li>The item limit depends on the household size. <i>Sam lives alone: 16 items. Priya lives with her husband and baby: 21 items.</i></li>
+  <li>The booking page shows "Your limit: 21 items (household of 3)".</li>
+  <li>The packing list shows it's a family bag, so volunteers take a bigger box.</li>
+  <li>Weekly totals count <b>people fed</b>, not only bags. Funders often ask for this.</li>
+</ul>
+
+<h3>The hard question: who says how big the family is?</h3>
+<ul class="options">
+  <li><b class="opt">A.</b> The student picks it online. Easy, but anyone can say "family of 5". <b>No.</b></li>
+  <li><b class="opt">B.</b> A volunteer sets it at the counter, after checking. The account keeps just the number (1, 2, 3…), never names. Works before Link2Feed.</li>
+  <li><b class="opt">C.</b> Link2Feed tells us. It already has the household, so nobody can make it up, and we store nothing. Best, once we're connected.</li>
+</ul>
+<div class="suggest"><p><b>My pick:</b> B now, C once Link2Feed is connected.</p></div>
+
+<h3>"No one in the family gets food anywhere else that month"</h3>
+<p>We can only do this through Link2Feed. Our system can't see other food banks. A husband or a baby has no MUN ID and no account here. Link2Feed's household record is what ties them together.</p>
+<div class="example">
+  <p><b>Example:</b> Priya's husband picks up at a food bank downtown on 3 November. On 10 November Priya tries to book. Link2Feed says her household had food on 3 November, so our system says: <i>"Your household can book again from 3 December."</i></p>
+</div>
+<p>Needs your answers to <a href="#questions">questions 7 to 9</a>.</p>
+
+<!-- ================================================================ -->
+<h2 id="link2feed">Idea 3: connect to Link2Feed <span class="tag hard">Hard</span></h2>
+<p><b>What she wants:</b> when a student uses our system, Link2Feed is updated straight away, so no other food bank serves them again that month.</p>
+
+<div class="diagram" role="img" aria-label="Three moments. 1: when a student books, our system asks Link2Feed whether they are allowed today and how big the household is, and Link2Feed answers. 2: at hand-over, our system sends the visit to Link2Feed within a minute, and other food banks can see it. 3: if the student didn't come, nothing is sent.">
+<svg viewBox="0 0 900 350" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, Segoe UI, sans-serif">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <!-- lanes -->
+  <rect x="10" y="10" width="880" height="132" rx="12" fill="#eff6ff"/>
+  <text x="26" y="34" font-size="14" font-weight="700" fill="#1d4ed8">OUR SYSTEM</text>
+  <rect x="10" y="208" width="880" height="132" rx="12" fill="#ecfdf5"/>
+  <text x="26" y="232" font-size="14" font-weight="700" fill="#065f46">LINK2FEED</text>
+
+  <!-- moment 1 -->
+  <rect x="40" y="46" width="250" height="80" rx="10" fill="#fff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="165" y="78" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">1. Student books</text>
+  <text x="165" y="102" font-size="13" fill="#475569" text-anchor="middle">types MUN ID, picks a time</text>
+  <rect x="40" y="248" width="250" height="80" rx="10" fill="#fff" stroke="#065f46" stroke-width="2"/>
+  <text x="165" y="280" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">Answers: allowed today?</text>
+  <text x="165" y="304" font-size="13" fill="#475569" text-anchor="middle">next date · household size</text>
+  <line x1="145" y1="128" x2="145" y2="244" stroke="#334155" stroke-width="2" marker-end="url(#ah)"/>
+  <line x1="185" y1="246" x2="185" y2="130" stroke="#334155" stroke-width="2" marker-end="url(#ah)"/>
+  <text x="137" y="190" font-size="13" fill="#0f172a" text-anchor="end">asks</text>
+  <text x="193" y="190" font-size="13" fill="#0f172a">answers</text>
+
+  <!-- moment 2 -->
+  <rect x="325" y="46" width="250" height="80" rx="10" fill="#fff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="450" y="78" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">2. Hand over at the counter</text>
+  <text x="450" y="102" font-size="13" fill="#475569" text-anchor="middle">volunteer types the card number</text>
+  <rect x="325" y="248" width="250" height="80" rx="10" fill="#fff" stroke="#065f46" stroke-width="2"/>
+  <text x="450" y="280" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">Saves the visit</text>
+  <text x="450" y="304" font-size="13" fill="#475569" text-anchor="middle">other food banks can see it</text>
+  <line x1="450" y1="128" x2="450" y2="244" stroke="#334155" stroke-width="2" marker-end="url(#ah)"/>
+  <text x="458" y="182" font-size="13" fill="#0f172a">sends the visit</text>
+  <text x="458" y="198" font-size="13" fill="#475569">within a minute</text>
+
+  <!-- moment 3 -->
+  <rect x="610" y="46" width="250" height="80" rx="10" fill="#fff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="735" y="78" font-size="15" font-weight="700" fill="#0f172a" text-anchor="middle">3. Didn't come?</text>
+  <text x="735" y="102" font-size="13" fill="#475569" text-anchor="middle">marked a no-show at 8 pm</text>
+  <rect x="610" y="248" width="250" height="80" rx="10" fill="#fff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="735" y="280" font-size="15" font-weight="700" fill="#475569" text-anchor="middle">Nothing is sent</text>
+  <text x="735" y="304" font-size="13" fill="#475569" text-anchor="middle">still free to go elsewhere</text>
+</svg>
+</div>
+
+<span class="label">The three moments</span>
+<ol>
+  <li><b>When they book,</b> our system asks Link2Feed two small questions: "Can this person (and their household) have food today?" and "How big is the household?" Link2Feed answers something like "no, from 3 December" or "yes, household of 3".</li>
+  <li><b>When the bag is handed over,</b> the volunteer types the card number and presses Hand over, the same as today. Our system tells Link2Feed: "a visit, today, 21 items".</li>
+  <li><b>If they don't come,</b> nothing is sent.</li>
+</ol>
+
+<div class="card warn">
+  <p><b>Why at hand-over, not at booking.</b> If we told Link2Feed at booking, a student who booked, got sick and didn't come would be blocked from every food bank in the city for a month, without having had any food. Hand-over is when the food really changes hands.</p>
+  <p>It also fits what we have: the volunteer already types the card number at hand-over (rule P5). So our server has the ID at that moment and doesn't need to keep it.</p>
+</div>
+
+<h3>"Without any delay": the honest version</h3>
+<ul>
+  <li>Normally the visit reaches Link2Feed in a second or two.</li>
+  <li>But Link2Feed will sometimes be slow or down, maybe right at 5 pm on a Saturday when booking opens. Hand-over must not stop when that happens, with students waiting in line.</li>
+  <li>So our system keeps a short "still to send" list and tries again every minute until Link2Feed says "saved". If it goes on for a while, the coordinator sees "2 visits not sent yet".</li>
+  <li>At the board meeting, say <b>"within a minute, and never lost"</b>. Don't say "instantly" or "it never fails".</li>
+  <li>If Link2Feed is down when a student books, I'd let them book and check again at the counter. The other choice is to stop all booking until it's back (<a href="#questions">question 6</a>).</li>
+</ul>
+
+<h3>"We fetch it, we don't store it": is that enough?</h3>
+<p>It's a good idea and the right way to do it. But it isn't the whole answer:</p>
+<ul>
+  <li><b>Privacy law covers using personal data, not only keeping it.</b> Our server would still see the data for a moment, so it counts.</li>
+  <li><b>Data can leak without being "stored":</b> through error reports, server logs, or a screenshot. Today a test checks that ID numbers never reach the logs (P10). I'd add the same test for everything that comes from Link2Feed.</li>
+  <li><b>Ask for the smallest answer.</b> We don't need names, phones or addresses to check "allowed today?". If Link2Feed lets us ask for just "yes or no, next date, household size", we never touch the rest. Emails are the only exception (<a href="#email">Idea 4</a>).</li>
+  <li><b>Our promise changes a little.</b> The deck says "It stores no names or emails." With Link2Feed it becomes: "It keeps no names or emails. It asks the food bank's own system when it needs to." That's still true, and still strong.</li>
+</ul>
+
+<h3>How do we find a student in Link2Feed?</h3>
+<p>Our system knows a student only by their MUN ID number. Link2Feed knows people by name, date of birth, MCP number and so on. Something has to join the two.</p>
+<ul class="options">
+  <li><b class="opt">A.</b> Link2Feed keeps the MUN ID number on each student's record, in a field of its own. Our system searches by it and stores nothing new. <b>Best</b>, if Link2Feed lets software search by that field.</li>
+  <li><b class="opt">B.</b> Our system keeps each student's Link2Feed client number. That works, but then our database points straight at a full record with a name. That's a bigger risk if our database is ever stolen.</li>
+  <li><b class="opt">C.</b> Match by name and date of birth. <b>No:</b> we'd have to ask students for both, and two people can share them.</li>
+</ul>
+<div class="suggest"><p><b>My pick:</b> A (<a href="#questions">questions 3 and 4</a>).</p></div>
+
+<h3>About the MCP number</h3>
+<p>I think she said we'd take everyone's MCP number. Today our system never asks for one, on purpose:</p>
+<ul>
+  <li>International and out-of-province students don't have an MCP card.</li>
+  <li>It's a health card number, one of the most sensitive things we could hold. If students typed it into our website, we'd become a target.</li>
+</ul>
+<div class="suggest"><p><b>My suggestion:</b> MCP stays where it is today. A volunteer checks the card at the counter, inside Link2Feed, the first time a student signs up. After that our system only needs the MUN ID (option A above). See <a href="#questions">question 5</a>.</p></div>
+
+<h3>The hard parts, honestly</h3>
+<ol>
+  <li><b>Many people have to say yes:</b> the board, then the Link2Feed company (the key and the paid add-on), maybe the Community Food Sharing Association (other food banks' visits are partly their data), and the privacy office if MUN is involved. Each one can take weeks. I can't guess how long.</li>
+  <li><b>Cost:</b> the add-on is paid, and the price isn't public. Who pays?</li>
+  <li><b>Things we don't know yet:</b> whether software can save a visit, or read other food banks' visits. If it can't, we can't fully reach the main goal ("no other food bank that month") from our side.</li>
+  <li><b>Booking night:</b> 370 students in a few minutes means 370 questions to Link2Feed. We don't know how many it accepts at once. Ask Link2Feed.</li>
+  <li><b>Your own safety:</b> you'd be a student with access to hundreds of people's private details. Ask for a written agreement that says what you may see and do. Use your own Link2Feed account, never a borrowed one. Build on Link2Feed's test site with made-up people. Never copy real records to your laptop, a screenshot, the demo video or GitHub.</li>
+  <li><b>After you graduate:</b> a connection to another company's system needs looking after, because keys run out and their API changes. That makes "who looks after it" even more important.</li>
+</ol>
+
+<h3 id="theirs">A question the board may ask</h3>
+<div class="card">
+  <p><b>"Link2Feed already sells online booking. Why not use theirs?"</b></p>
+  <p>Be ready for this one. I haven't seen theirs. Ours also lets students choose food from what's really on the shelf, has bags packed before they arrive, runs the counter and walk-ins, and keeps no names.</p>
+  <p>A fair answer: <i>"I'd love to see theirs. If it does everything ours does, the food bank should pick what's best for them."</i> An honest answer like this builds trust.</p>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="email">Idea 4: one-click email to everyone <span class="tag easy">Button easy</span> <span class="tag hard">List hard</span></h2>
+<p><b>The button is the easy part:</b> write the message, see a preview, see "Send to 412 people?", press Send. Only the coordinator can do it. It sends in the background and then shows "410 sent, 2 failed".</p>
+<p><b>The hard part is who's on the list, and whose email account sends it.</b></p>
+
+<span class="label">Where the addresses could come from</span>
+<ul class="options">
+  <li><b class="opt">A.</b> From Link2Feed, fetched at the moment of sending, then forgotten. This needs the Link2Feed connection, and clients must have agreed to emails when they gave their address.</li>
+  <li><b class="opt">B.</b> Students tick "Email me food bank news" on our site and type an address. We'd keep emails only for students who choose this, and delete them with the account. It works without Link2Feed, but it bends rule P3 (no emails stored).</li>
+  <li><b class="opt">C.</b> Link2Feed may already send emails itself. If so, she can use that and we build nothing. Ask her (<a href="#questions">question 16</a>).</li>
+</ul>
+
+<span class="label">Who sends</span>
+<p>An email "from foodbank@mun.ca" sent by our server needs MUN IT to approve the server, or it lands in spam. The other way is an email sending service, which costs a few dollars a month at most for this many emails.</p>
+
+<span class="label">Rules that keep everyone safe</span>
+<ul>
+  <li><b>One email per person.</b> Never put everyone in To or CC.
+    <div class="example"><p><b>Example:</b> one email with 400 addresses in CC tells all 400 people who else uses the food bank. That's the worst privacy mistake possible here, and it's easy to make by hand. A built-in button actually prevents it.</p></div>
+  </li>
+  <li>Every email says who sent it and has a "Stop these emails" link. That keeps us right with Canada's anti-spam law (CASL).</li>
+  <li><b>The subject line:</b> a roommate might see the phone screen, and "Campus Food Bank: closed tomorrow" says a lot. We already decided that calendar entries never say "food bank" (review S-5c). Ask her what she wants.</li>
+  <li><b>Phone:</b> if she wants text messages too, those cost money for each text (<a href="#questions">question 15</a>).</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2 id="order">The order I'd do it in</h2>
+<ol>
+  <li><b>Now:</b> the 3 no-shows rule. It only needs your answers, and you could show it on 28 November.</li>
+  <li><b>When the cookbook comes:</b> family sizes, with the household size set at the counter (option B).</li>
+  <li><b>After the board says yes:</b> ask Link2Feed for the API key, the test site and the full manual, and start the privacy paperwork at the same time. The pilot can run without Link2Feed meanwhile, with volunteers typing visits into Link2Feed by hand, as today.</li>
+  <li><b>Link2Feed, part 1:</b> ask "allowed today?" and "household size?" when a student books.</li>
+  <li><b>Link2Feed, part 2:</b> save visits at Hand over.</li>
+  <li><b>The email button,</b> using whichever address list is agreed.</li>
+</ol>
+<p><b>Why this order:</b> the first two need nobody else, so they get done while we wait. Reading from Link2Feed is safer to try than writing to it. A wrong read shows a student a wrong message. A wrong write puts a false visit on their record at every food bank.</p>
+<p><b>Why not start the Link2Feed code now?</b> I could build against a pretend Link2Feed. But without their manual I'd be guessing what it looks like, and guesses get thrown away. A day of building once we have the manual is worth more than a week of guessing.</p>
+
+<!-- ================================================================ -->
+<h2 id="board">For the board meeting on 28 November</h2>
+<div class="say">
+  <div>
+    <h4>Say</h4>
+    <ul>
+      <li>"Yes, all four are possible. I can do two on my own right away. The other two need your yes and Link2Feed's."</li>
+      <li>"Visits reach Link2Feed at hand-over, within a minute, and are never lost."</li>
+      <li>"We ask Link2Feed only what we need, keep nothing, and build on their test site with made-up people."</li>
+    </ul>
+  </div>
+  <div>
+    <h4>Don't say</h4>
+    <ul>
+      <li>"Instantly"</li>
+      <li>"It can never fail"</li>
+      <li>"100% secure"</li>
+      <li>"We'll take everyone's MCP number"</li>
+    </ul>
+  </div>
+  <div>
+    <h4>Ask them for</h4>
+    <ul>
+      <li>The rule cookbook</li>
+      <li>Their Link2Feed contact, and who pays for the add-on</li>
+      <li>Who else has to agree</li>
+      <li>A written agreement for your access</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================================================================ -->
+<h2 id="questions">Questions for you</h2>
+<p><span class="tag you">You may know</span> means you might know the answer already. <span class="tag her">Ask her</span> means only the president or the board will know.</p>
+
+<h3>Link2Feed</h3>
+<ol class="qs">
+  <li>Does the campus food bank already use Link2Feed every day? Do volunteers type each visit into it by hand today? <span class="tag you">You may know</span></li>
+  <li>When she said "access", did she mean a login to the Link2Feed website, or an API key from the Link2Feed company? <span class="tag her">Ask her</span><span class="why">If nobody knows: tell her we need the API key and that a login alone isn't enough.</span></li>
+  <li>Does Link2Feed keep the MUN ID number on student records? If not, can it? <span class="tag her">Ask her</span></li>
+  <li>Which food banks share the same Link2Feed network: all of St. John's? Is "one month" the same 30 days as our rule, at every food bank? <span class="tag her">Ask her</span></li>
+  <li>MCP: did she mean students type their MCP number into our website, or a volunteer checks the card at the counter? What do international students use today? <span class="tag you">You may know</span></li>
+  <li>If Link2Feed is down when booking opens: let students book and check them at the counter (my pick), or stop booking until it's back? <span class="tag you">You may know</span></li>
+</ol>
+
+<h3>Families</h3>
+<ol class="qs" start="7" style="counter-reset: q 6">
+  <li>Does one person pick up for the whole family, or can each member come? <span class="tag her">Ask her</span></li>
+  <li>Are family members MUN students too? Can two students from the same family each book? <span class="tag her">Ask her</span></li>
+  <li>Is 16, 18, 21 a total number of items, or is it split by category (like 2 proteins per person)? Do substitutes and extras grow with the family too? <span class="tag her">Ask her</span><span class="why">The cookbook may answer this.</span></li>
+</ol>
+
+<h3>No-shows</h3>
+<ol class="qs" start="10" style="counter-reset: q 9">
+  <li>3 no-shows in a row, or 3 in total? Counted over what time: ever, this term, or the last 90 days? <span class="tag her">Ask her</span></li>
+  <li>How long does the pause last: until a volunteer lifts it, or a set time like 30 days? <span class="tag her">Ask her</span></li>
+  <li>Can a paused student still come as a walk-in? (My guess is yes.) <span class="tag you">You may know</span></li>
+  <li>Should a warning come after the 2nd no-show? (I'd say yes.) <span class="tag you">You may know</span></li>
+</ol>
+
+<h3>Emails</h3>
+<ol class="qs" start="14" style="counter-reset: q 13">
+  <li>Who should get them: every Link2Feed client (non-students too), or only students who use our system? What would she send: closures, new stock, booking opening? <span class="tag her">Ask her</span></li>
+  <li>Email only, or text messages too? <span class="tag her">Ask her</span></li>
+  <li>Does Link2Feed already send emails? Did clients agree to get them? <span class="tag her">Ask her</span></li>
+</ol>
+
+<h3>The board</h3>
+<ol class="qs" start="17" style="counter-reset: q 16">
+  <li>Who else has to say yes: the Community Food Sharing Association, MUNSU, Student Life, MUN's privacy office? <span class="tag her">Ask her</span></li>
+</ol>
+
+<p class="sources"><b>Sources for the Link2Feed facts</b> (checked 17 November 2026): <a href="https://www.link2feed.com/products/add-on-features/api-integrations/">Link2Feed: API Integrations</a> · <a href="https://www.link2feed.com/link2feeds-api-integration-what-it-is-and-how-it-helps-accelerate-your-mission/">Link2Feed: what their API is</a> · <a href="https://link2feed.atlassian.net/wiki/spaces/LDM/pages/2223669293/Link2Feed+RESTful+Client+and+Appointment+API">Link2Feed developer manual</a> (needs a login, so I could only see its summary in search results). The food bank's report: "Strengthening Food Support on Campus", November 2025.</p>
+
+</main>
+</body>
+</html>
