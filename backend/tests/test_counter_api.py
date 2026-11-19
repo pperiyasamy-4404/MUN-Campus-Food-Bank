@@ -10,13 +10,15 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import select
 
+from app.link2feed import CAMPUS_FOOD_BANK
 from app.models import AuditLog, Category, Item, Slot, Staff, Student, Variety
 from app.security.keyed_hash import id_hash
 from app.services import booking as booking_rules
 from app.services import packing
 from app.services.booking import Choice
+from app.services.link2feed_check import COUNTER_NO_MATCH
 from app.services.pickup_days import make_pickup_day
-from tests.helpers import ID_NUMBER, MONDAY, OTHER_ID_NUMBER, add, log_in, make_staff, make_student, stop_the_clock_at
+from tests.helpers import ID_NUMBER, MONDAY, OTHER_ID_NUMBER, add, log_in, make_staff, make_student, mcp_of, sign_up, stop_the_clock_at
 
 OPEN = datetime(2026, 11, 8, 21, 0, tzinfo=UTC)  # Sunday 5:30 pm
 MORNING = datetime(2026, 11, 9, 13, 0, tzinfo=UTC)  # Monday 9:30 am
@@ -25,10 +27,13 @@ COUNTER = datetime(2026, 11, 9, 19, 10, tzinfo=UTC)  # Monday 3:40 pm
 
 
 @pytest.fixture
-def setup(client, db_with_sample_week):
+def setup(client, db_with_sample_week, link2feed):
     """Monday, with a packed bag (quick oats) for the student whose card is ID_NUMBER,
-    bread as an extra, and Sam logged in at the counter."""
+    bread as an extra, and Sam logged in at the counter. Both test students are
+    signed up in the pretend Link2Feed."""
     db = db_with_sample_week
+    sign_up(link2feed, ID_NUMBER)
+    sign_up(link2feed, OTHER_ID_NUMBER)
     day = make_pickup_day(db, MONDAY)
     pantry = add(db, Category(name="Pantry"))
     oats = add(db, Item(name="Oats", category_id=pantry.id))
@@ -106,7 +111,7 @@ def test_handing_over_a_bag_from_start_to_end(client, setup):
 
     response = client.post(
         "/api/counter/pickups",
-        json={"code": code, "id_number": ID_NUMBER, "extras": [setup["food"]["white bread"].id]},
+        json={"code": code, "id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER), "extras": [setup["food"]["white bread"].id]},
     )
     assert response.status_code == 201
     assert response.json() == {"code": code, "picked_up_at": "2026-11-09T15:40:00-03:30", "next_pickup_on": "2026-12-10"}
@@ -118,11 +123,63 @@ def test_handing_over_a_bag_from_start_to_end(client, setup):
 
 
 def test_a_card_that_does_not_match_is_refused(client, setup):
-    response = client.post("/api/counter/pickups", json={"code": setup["bag"].code, "id_number": OTHER_ID_NUMBER})
+    response = client.post(
+        "/api/counter/pickups", json={"code": setup["bag"].code, "id_number": OTHER_ID_NUMBER, "mcp": mcp_of(OTHER_ID_NUMBER)}
+    )
 
     assert response.status_code == 400
     assert response.json()["detail"].startswith("That card doesn't match bag")
     assert OTHER_ID_NUMBER not in response.text
+
+
+# ---------- Link2Feed at the hand-over (L12, L13) ----------
+
+
+def hand_over(client, setup, code=None, id_number=ID_NUMBER, mcp=None):
+    body = {"code": code or setup["bag"].code, "id_number": id_number, "mcp": mcp or mcp_of(id_number)}
+    return client.post("/api/counter/pickups", json=body)
+
+
+def visits(link2feed, id_number):
+    return link2feed.visits_of(link2feed.find_by_mcp(mcp_of(id_number)).client_id)
+
+
+def test_handing_over_saves_the_visit_in_link2feed(client, setup, link2feed):
+    """L13: volunteers stop typing each pickup into Link2Feed by hand."""
+    assert hand_over(client, setup).status_code == 201
+
+    assert visits(link2feed, ID_NUMBER) == [(MONDAY, CAMPUS_FOOD_BANK)]
+
+
+def test_an_mcp_that_isnt_theirs_stops_the_hand_over(client, setup, link2feed):
+    """L12: the MCP's Link2Feed record must have the number on their MUN card. Nothing is saved, here or there."""
+    response = hand_over(client, setup, mcp=mcp_of(OTHER_ID_NUMBER))
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": COUNTER_NO_MATCH}
+    assert client.post("/api/counter/find", json={"code": setup["bag"].code}).json()["status"] == "packed"
+    assert visits(link2feed, ID_NUMBER) == visits(link2feed, OTHER_ID_NUMBER) == []
+
+
+def test_an_mcp_nobody_has_stops_it_too(client, setup):
+    response = hand_over(client, setup, mcp="999999999999")
+
+    assert response.json() == {"detail": COUNTER_NO_MATCH}
+
+
+def test_the_mcp_is_needed(client, setup):
+    response = client.post("/api/counter/pickups", json={"code": setup["bag"].code, "id_number": ID_NUMBER})
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "mcp"]
+
+
+def test_a_bag_not_handed_over_saves_no_visit(client, setup, link2feed):
+    """Refused for our own reasons (here, a code with no bag): Link2Feed hears nothing."""
+    response = hand_over(client, setup, code="ZZZ")
+
+    assert response.status_code == 404
+    assert visits(link2feed, ID_NUMBER) == []
 
 
 def test_a_mistyped_card_number_answers_422(client, setup):
@@ -170,7 +227,7 @@ def test_counter_answers_show_nothing_about_the_student(client, setup):
         client.get("/api/counter").text,
         client.post("/api/counter/find", json={"code": setup["bag"].code}).text,
         client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": ID_NUMBER}).text,
-        client.post("/api/counter/pickups", json={"code": setup["bag"].code, "id_number": ID_NUMBER}).text,
+        client.post("/api/counter/pickups", json={"code": setup["bag"].code, "id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)}).text,
     ]
 
     for answer in answers:
@@ -188,7 +245,7 @@ def test_a_bag_can_be_found_by_the_mun_card(client, setup):
     assert response.status_code == 200
     assert response.json()["code"] == setup["bag"].code
     # Handing over still checks the card, as with a code.
-    handed = client.post("/api/counter/pickups", json={"code": setup["bag"].code, "id_number": ID_NUMBER})
+    handed = client.post("/api/counter/pickups", json={"code": setup["bag"].code, "id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)})
     assert handed.status_code == 201
 
 

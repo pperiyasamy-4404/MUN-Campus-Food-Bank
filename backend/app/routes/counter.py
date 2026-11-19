@@ -1,6 +1,6 @@
-"""The counter, for staff: handing over a booked bag, and walk-ins (P5, B3, E3, U6, W1, W4).
+"""The counter, for staff: handing over a booked bag, and walk-ins (P5, B3, E3, U6, W1, W4, L12, L13).
 
-ID numbers only ever come in the body of a POST, never in a web address (P10).
+ID numbers and MCP numbers only ever come in the body of a POST, never in a web address (P10).
 Answers never include the student's hash or anything about them (P4).
 """
 
@@ -11,12 +11,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.deps import DB, CurrentStaff, Now
+from app.link2feed import Link2FeedAnswers
 from app.models import AuditLog, Booking, CounterItem, Item, PickupDay, Slot, Staff, Student, Variety
 from app.problems import NotFound
 from app.routes.accounts import OldSystemIfNew, old_system_question
-from app.security.inputs import IdNumber
+from app.security.inputs import IdNumber, McpNumber
 from app.security.keyed_hash import id_hash
-from app.services import accounts, counter, missed_pickups, packing
+from app.services import accounts, counter, link2feed_check, missed_pickups, packing
 from app.services import booking as booking_rules
 from app.services.booking import Choice
 from app.services.photos import photo_urls
@@ -203,6 +204,9 @@ class HandOver(BaseModel):
     code: str = Field(min_length=1, max_length=10)
     # The number on the student's MUN card, checked against the booking (P5).
     id_number: IdNumber
+    # The number on their MCP card. Link2Feed's record for it must have the same MUN
+    # number (L12), and the visit is saved there (L13). Never kept here (L2).
+    mcp: McpNumber
     # What they chose from the shelf for the gaps (U6).
     choices: list[ChoiceIn] = Field(default=[], max_length=100)
     # Extras, by variety id: one of each extra item (E3).
@@ -217,16 +221,28 @@ class HandedOver(BaseModel):
 
 
 @router.post("/counter/pickups", status_code=201)
-def hand_over(details: HandOver, staff: CurrentStaff, db: DB, now: Now) -> HandedOver:
+def hand_over(details: HandOver, staff: CurrentStaff, db: DB, now: Now, link2feed: Link2FeedAnswers) -> HandedOver:
+    """The bag goes to the student, and the visit into Link2Feed (L12, L13).
+
+    1. Link2Feed: the MCP's record has the number on their MUN card. Asked first,
+       before anything here changes.
+    2. Ours: the bag is packed and the card matches the booking (P5).
+    3. The visit is saved in Link2Feed, then ours is committed. If Link2Feed
+       refuses, nothing here is saved, and the volunteer tries again. Saving the
+       same visit twice is still one visit.
+    """
+    id_number = details.id_number.get_secret_value()
+    client_id = link2feed_check.match_at_counter(link2feed, id_number, details.mcp.get_secret_value())
     booking = counter.hand_over(
         db,
         details.code,
-        details.id_number.get_secret_value(),
+        id_number,
         [Choice(choice.variety_id, choice.quantity) for choice in details.choices],
         details.extras,
         staff,
         now,
     )
+    link2feed.save_visit(client_id, db.get(PickupDay, booking.pickup_day_id).pickup_date)
     db.commit()
     student = db.get(Student, booking.student_id)
     return HandedOver(

@@ -72,6 +72,17 @@ def test_saving_a_visit():
     assert link2feed.last_visit(client_id) == date(2026, 11, 12)
 
 
+def test_saving_a_visit_twice_is_one_visit():
+    """A volunteer trying again after our side failed mustn't give them two visits that day."""
+    link2feed = PretendLink2Feed()
+    client_id = link2feed.add_person(MCP, MUN_NUMBER, "priya@example.com")
+
+    link2feed.save_visit(client_id, date(2026, 11, 12))
+    link2feed.save_visit(client_id, date(2026, 11, 12))
+
+    assert link2feed.visits_of(client_id) == [(date(2026, 11, 12), CAMPUS_FOOD_BANK)]
+
+
 def test_a_number_link2feed_never_gave():
     link2feed = PretendLink2Feed()
 

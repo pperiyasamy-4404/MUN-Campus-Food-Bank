@@ -68,7 +68,34 @@ def _same_mun_number(on_record: str | None, student: Student) -> bool:
     A record with no MUN number never matches (question P1): the student comes to
     the counter, and a volunteer adds it in Link2Feed (L9).
     """
-    digits = re.sub(r"\D", "", on_record or "")
+    digits = _digits(on_record)
     if len(digits) != 9:
         return False
     return hmac.compare_digest(id_hash(digits), student.id_hash)
+
+
+def _digits(on_record: str | None) -> str:
+    """The MUN number on a Link2Feed record, digits only: '2023 12345' is 202312345."""
+    return re.sub(r"\D", "", on_record or "")
+
+
+# ---------- at the counter (L12, L15) ----------
+
+COUNTER_NO_MATCH = (
+    "That MCP number doesn't match their MUN card in Link2Feed. Check both cards. "
+    "If they're right, fix their record in Link2Feed, then try again."
+)
+
+
+def match_at_counter(link2feed: Link2Feed, id_number: str, mcp: str) -> str:
+    """The student is at the counter with both cards: the MCP's Link2Feed record must
+    have the number on their MUN card (L12, L15). Returns Link2Feed's number for them,
+    to save the visit with (L13). Like the MCP, it's used and forgotten (L2).
+
+    Not counted as wrong tries, unlike the booking page: the volunteer is logged in,
+    has both cards in their hand, and already looks people up in Link2Feed every day.
+    """
+    client = link2feed.find_by_mcp(mcp)
+    if client is None or not hmac.compare_digest(_digits(client.mun_number), id_number):
+        raise Problem(COUNTER_NO_MATCH)
+    return client.client_id

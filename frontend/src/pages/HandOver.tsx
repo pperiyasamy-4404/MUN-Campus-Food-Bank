@@ -17,6 +17,8 @@ import { Loading } from '../ui/Loading.tsx'
 // user's choice): students take them at the counter, so the page leaves them out.
 // No code (a dead phone, say)? The bag can be found by the card instead (decided 12 Nov).
 // A card in the middle since 15 Nov, like Setup code, with the three steps lighting up.
+// Link2Feed (19 Nov): the volunteer also types the MCP from their MCP card. Its Link2Feed
+// record must have the same MUN number (L12), and the visit is saved there by itself (L13).
 
 export function HandOver() {
   const { forget } = useMe()
@@ -89,8 +91,8 @@ export function HandOver() {
       <DeskCard
         icon="card"
         title="Hand over a bag"
-        lead="The student says their code. Check their MUN card, then hand the bag over."
-        steps={['Find the bag', 'Check their MUN card', 'Hand it over']}
+        lead="The student says their code. Check their MUN card and MCP card, then hand the bag over."
+        steps={['Find the bag', 'Check their cards', 'Hand it over']}
         step={step}
         wide={wide}
       >
@@ -98,7 +100,7 @@ export function HandOver() {
 
         {done ? (
           <DeskDone title={`Bag ${done.code} handed over`}>
-            <p>Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
+            <p>The visit is saved in Link2Feed. Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
             <div className="desk-actions">
               <button type="button" onClick={nextStudent}>
                 Next student
@@ -177,6 +179,7 @@ function TheBag({
 }) {
   const [choices, setChoices] = useState<Chosen>({})
   const [card, setCard] = useState(cardTyped)
+  const [mcp, setMcp] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
@@ -192,6 +195,7 @@ function TheBag({
     const answer = await send<HandedOver>('/api/counter/pickups', {
       code: bag.code,
       id_number: card,
+      mcp,
       choices: asChoices(choices),
       extras: [],
     })
@@ -295,7 +299,21 @@ function TheBag({
             onChange={setCard}
             error={fields.id_number}
           />
-          <button type="submit" className="auth-submit" disabled={sending || card.trim() === ''} aria-busy={sending}>
+          <Field
+            label="MCP number on their MCP card"
+            hint="Link2Feed checks it's the same person as the MUN card, then the visit is saved there."
+            inputMode="numeric"
+            value={mcp}
+            onChange={setMcp}
+            error={fields.mcp}
+            maxLength={20}
+          />
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={sending || card.trim() === '' || mcp.trim() === ''}
+            aria-busy={sending}
+          >
             {sending
               ? 'Saving...'
               : `Hand over bag ${bag.code}${total(choices) > 0 ? ' with the extra food' : ''}`}

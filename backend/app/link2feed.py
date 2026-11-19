@@ -61,7 +61,7 @@ class Link2Feed(Protocol):
         ...
 
     def save_visit(self, client_id: str, on: date) -> None:
-        """They got food from the campus food bank on this day (L13)."""
+        """They got food from the campus food bank on this day (L13). Saving it twice is one visit."""
         ...
 
 
@@ -105,8 +105,12 @@ class PretendLink2Feed:
     def save_visit(self, client_id: str, on: date) -> None:
         with self._lock:
             people = self._read()
-            self._person(people, client_id)["visits"].append({"on": on.isoformat(), "food_bank": CAMPUS_FOOD_BANK})
-            self._write(people)
+            visits = self._person(people, client_id)["visits"]
+            visit = {"on": on.isoformat(), "food_bank": CAMPUS_FOOD_BANK}
+            # Saved again (a volunteer trying again after our side failed) is still one visit that day.
+            if visit not in visits:
+                visits.append(visit)
+                self._write(people)
 
     # ---------- for the demo and the tests: making up people ----------
 
