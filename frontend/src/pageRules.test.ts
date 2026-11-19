@@ -5,7 +5,7 @@ import { NO_OLD_SYSTEM_ANSWER, oldSystemAnswer, oldSystemProblem } from './oldSy
 import { asChoices, whyNotMore } from './pages/counterTools.ts'
 import { count, forTimeBox, sayWeekdays } from './pages/coordinatorTools.ts'
 import { needsCounting, pickFood } from './pages/stockTools.ts'
-import { showClock, showDate, showDay, showDayAndClock } from './time.ts'
+import { isoWeekday, showClock, showDate, showDay, showDayAndClock } from './time.ts'
 
 describe('Newfoundland time, wherever the browser is (T1)', () => {
   it('shows a moment in St. John’s time, half hour and all', () => {
@@ -25,6 +25,12 @@ describe('Newfoundland time, wherever the browser is (T1)', () => {
 
   it('never moves a pickup date to the day before', () => {
     expect(showDate('2026-11-16')).toBe('Monday, November 16')
+  })
+
+  it('numbers the weekdays like the weekly hours: Monday 1, Sunday 7 (the footer marks today)', () => {
+    expect(isoWeekday('2026-11-16')).toBe(1)
+    expect(isoWeekday('2026-11-19')).toBe(4)
+    expect(isoWeekday('2026-11-22')).toBe(7)
   })
 })
 

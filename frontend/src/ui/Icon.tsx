@@ -4,7 +4,21 @@ import type { ReactNode } from 'react'
 // here, like the tab icons, so no icon package is needed. Always hidden from
 // screen readers: the words next to them say it.
 
-export type IconName = 'check' | 'info' | 'close' | 'box' | 'calendar' | 'chart' | 'search' | 'copy' | 'wifi-off' | 'expand' | 'clock' | 'warning'
+export type IconName =
+  | 'check'
+  | 'info'
+  | 'close'
+  | 'box'
+  | 'calendar'
+  | 'chart'
+  | 'search'
+  | 'copy'
+  | 'wifi-off'
+  | 'expand'
+  | 'clock'
+  | 'warning'
+  | 'pin'
+  | 'mail'
 
 const SHAPES: Record<IconName, ReactNode> = {
   check: (
@@ -58,6 +72,19 @@ const SHAPES: Record<IconName, ReactNode> = {
     </>
   ),
   expand: <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />,
+  // The footer (19 Nov): where the food bank is, and its email.
+  pin: (
+    <>
+      <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </>
+  ),
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3.5 6.5 8.5 6.5 8.5-6.5" />
+    </>
+  ),
   // On buttons that can't easily be undone: Switch off, Close this day, Delete (UX review, 15 Nov).
   warning: (
     <>
