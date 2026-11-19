@@ -35,6 +35,7 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 **Students** (on their phone)
 - Get an account at the counter. A volunteer checks their MUN card and gives them a one-time setup code. The student then chooses their own password on their phone.
 - Pick a 10-minute pickup time. The time is held for 10 minutes while they choose their food, with a countdown.
+- If they do nothing for 3 minutes, a box asks "Are you still there?" and, with no answer in 20 seconds, the time goes to someone else, like a bank app. The server decides, so a locked phone counts as away too.
 - Choose up to 13 things from food cards with photos and dietary tags (vegetarian, halal, gluten-free, contains nuts), plus up to 5 substitutes in order, in case something runs out. Extras like bread and eggs are booked too, one of each, on top of the 13.
 - Get a three-character booking code, like `K3P`, to say at the counter, and add the time to their own calendar. They can cancel until booking closes.
 - If their 10 minutes run out, their food list is kept, and they can keep the same time if it's still free.

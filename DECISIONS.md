@@ -1144,3 +1144,21 @@ Prakash (17 Nov): pages opened scrolled to the bottom, for example after booking
 **Back and Forward open at the top too.** Left to the browser, Back puts back where you were on that page. Prakash asked for every page to open at the top, and the pages here are short enough that losing your place costs little, while landing at the bottom of a page confused people. So `main.tsx` tells the browser not to (`history.scrollRestoration = 'manual'`). Easy to undo if volunteers miss it.
 
 Checked: a new browser test clicks a tab with the page scrolled to the bottom, on a phone and on a laptop, and goes Back; the booking, walk-in and hand-over tests now check the top after each step. Without the fix, all of them failed (the page stayed 418 to 936 pixels down). All 9 browser tests and the 63 page tests pass.
+
+## 2026-11-18 (late): idle release, a held time is let go when nobody is there
+
+Prakash (18 Nov): like a bank app, a student holding a time who does nothing for about 3 minutes should lose it, so it opens for others, with a warning and a countdown first. Only while a time is held, nothing after booking. The 10 minutes still end the hold however busy the student is.
+
+**The server decides, not the page.** A locked phone, or another app in front, stops the page's timers, so a page-only timer would keep the time for the full 10 minutes. The holds table now has two times: `held_at_most_until`, the end of the 10 minutes, which never moves, and `held_until`, when it's let go if nothing more happens: 3 minutes on at first. Every check that a hold is live already read `held_until`, so none of them changed, the 5 seconds of grace (review C1) and the lock order included. A check in the database keeps `held_until` within the 10 minutes.
+
+**The page says "still here" at most once a minute** (`POST /api/holds/still-here`), with how many seconds ago the student last did something. The server keeps the time until 3 minutes after that moment, never past the 10 minutes, never shorter than it was. So the 3 minutes count from the last tap exactly, with one small request a minute per active student (about 6 a second at 5 pm with 370 students), not one per tap. Trusting the page's count costs nothing: a student can only keep their own time, within their own 10 minutes. Why not every 10 seconds: six times the requests for nothing more. Why not a live connection (WebSocket): a new kind of server work for one small message a minute.
+
+**What counts as doing something:** a tap, the mouse moving, a key, the mouse wheel, a touch. Not the `scroll` event itself: the page scrolls by itself too (a new step opens at the top), and that isn't the student. Once the warning shows, only "I'm still here" (or Escape, or a tap outside the box) keeps the time, not a mouse passing over.
+
+**20 seconds of warning, not the 15 first asked for:** WCAG 2.2.1 (Timing Adjustable) asks for at least 20 seconds to keep a time limit going with a simple action. One constant in `pages/idleRelease.ts`.
+
+**When the page lets go**, it tells the server too (`DELETE /api/holds`), so the two always agree, even if the phone's clock ran fast, and "Keep 4:00 p.m." starts a fresh hold. The times page says it first: "kept for you for 10 minutes while you choose your food, but let go if you do nothing for 3 minutes".
+
+**A setting:** "Let go if away, minutes" on Settings, 3 by default, 1 to 60. As long as the hold time turns it off. The tests turn it off (tests/helpers.py) so each test of the 10 minutes stays about the 10 minutes; tests/test_idle_release.py turns it on.
+
+Checked: 692 server tests (21 new), 72 page tests (9 new, the rules of what the page does each second), and all 10 browser tests, one new: a student holds a time, waits, gets the warning, presses "I'm still here", waits again, and loses the time, with the browser's clock moved on so it takes a second. Screenshots on a phone and a laptop in docs/explainers/idle-release.html.
