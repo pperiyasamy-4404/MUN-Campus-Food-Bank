@@ -16,6 +16,10 @@ backend/loadtest/server.log
 # Server errors on this computer (app/main.py), and its older copies
 backend/errors.log*
 
+# The pretend Link2Feed's made-up people (app/link2feed.py), the server's and the demo's
+backend/pretend_link2feed*.json
+backend/pretend_link2feed*.tmp
+
 # Hypothesis keeps the examples it tried here (tests/test_stock_property.py)
 .hypothesis/
 

@@ -44,6 +44,9 @@ class Config(BaseSettings):
     # Server errors (500s) are written here, so a crash at 5 pm leaves a record.
     # Never the request's body or query, so never an ID number (P10). Empty: no file.
     error_log: str = str(BACKEND_DIR / "errors.log")
+    # Where the pretend Link2Feed keeps its made-up people (app/link2feed.py), until the
+    # food bank has a real API key. Never committed. The demo uses a file of its own.
+    pretend_link2feed_file: str = str(BACKEND_DIR / "pretend_link2feed.json")
 
     @field_validator("secret_key")
     @classmethod
