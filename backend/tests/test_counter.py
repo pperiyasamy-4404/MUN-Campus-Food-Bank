@@ -174,9 +174,7 @@ def test_a_closed_day_has_no_counter(db, monday):
 )
 def test_walk_ins_are_served_only_during_pickup_hours(db, monday, food, sam, now, message):
     checked = refused(db, Problem, lambda: counter.check_walk_in(db, ID_NUMBER, now))
-    recorded = refused(
-        db, Problem, lambda: counter.record_walk_in(db, ID_NUMBER, [Choice(food["rice"].id)], [], False, sam, now)
-    )
+    recorded = refused(db, Problem, lambda: counter.record_walk_in(db, ID_NUMBER, False, sam, now))
 
     assert checked.message == recorded.message == message
     assert db.scalar(select(func.count()).select_from(WalkIn)) == 0
@@ -357,19 +355,27 @@ def test_a_first_visit_walk_in_gets_an_account(db, monday, food, sam):
     """A new student can take food as a walk-in on their first visit (CONSTRAINTS.md, known issues)."""
     checked = counter.check_walk_in(db, ID_NUMBER, COUNTER)
 
-    recorded = counter.record_walk_in(
-        db, ID_NUMBER, [Choice(food["rice"].id), Choice(food["lentils"].id)], [food["eggs"].id], False, sam, COUNTER
-    )
+    recorded = counter.record_walk_in(db, ID_NUMBER, False, sam, COUNTER)
 
     assert (checked.can_serve, checked.new_account) == (True, True)
     assert recorded.new_account is True
     student = db.scalar(select(Student).where(Student.id_hash == id_hash(ID_NUMBER)))
     assert student.last_pickup_on == MONDAY
     assert recorded.next_pickup_on == date(2026, 12, 10)  # the first pickup day from Wednesday 9
-    assert (food["rice"].stock, food["lentils"].stock, food["eggs"].stock) == (4, 4, 4)
-    assert db.scalar(select(func.count()).select_from(CounterItem).where(CounterItem.walk_in_id == recorded.walk_in.id)) == 3
     actions = db.scalars(select(AuditLog.action).where(AuditLog.student_id == student.id).order_by(AuditLog.id)).all()
     assert actions == ["created_student", "recorded_walk_in"]
+
+
+def test_a_walk_in_lists_no_food_and_takes_nothing_off_stock(db, monday, food, sam):
+    """They choose from the shelf in person (the user's call, 19 Nov): the volunteer
+    doesn't list it, so nothing is recorded and no number changes (W1)."""
+    before = {name: variety.stock for name, variety in food.items()}
+
+    counter.record_walk_in(db, ID_NUMBER, False, sam, COUNTER)
+
+    assert {name: variety.stock for name, variety in food.items()} == before
+    assert db.scalar(select(func.count()).select_from(CounterItem)) == 0
+    assert db.scalar(select(func.count()).select_from(WalkIn)) == 1
 
 
 def test_a_walk_in_within_30_days_is_refused(db, monday, food, sam):
@@ -378,9 +384,7 @@ def test_a_walk_in_within_30_days_is_refused(db, monday, food, sam):
     student.last_pickup_on = MONDAY - timedelta(days=10)
 
     checked = counter.check_walk_in(db, ID_NUMBER, COUNTER)
-    problem = refused(
-        db, Problem, lambda: counter.record_walk_in(db, ID_NUMBER, [Choice(food["rice"].id)], [], False, sam, COUNTER)
-    )
+    problem = refused(db, Problem, lambda: counter.record_walk_in(db, ID_NUMBER, False, sam, COUNTER))
 
     assert (checked.can_serve, checked.why_not) == (False, "Not yet. Their next pickup can be on Monday, November 30.")
     assert problem.message == checked.why_not
@@ -391,9 +395,7 @@ def test_a_first_walk_in_soon_after_the_old_system_is_refused(db, monday, food, 
     old = MONDAY - timedelta(days=10)
 
     checked = counter.check_walk_in(db, ID_NUMBER, COUNTER, old)
-    problem = refused(
-        db, Problem, lambda: counter.record_walk_in(db, ID_NUMBER, [Choice(food["rice"].id)], [], False, sam, COUNTER, old)
-    )
+    problem = refused(db, Problem, lambda: counter.record_walk_in(db, ID_NUMBER, False, sam, COUNTER, old))
 
     assert (checked.can_serve, checked.new_account) == (False, True)
     assert checked.why_not == "Not yet. Their next pickup can be on Monday, November 30."
@@ -404,14 +406,14 @@ def test_a_walk_in_long_after_the_old_system_is_served_and_the_date_kept(db, mon
     old = MONDAY - timedelta(days=40)
 
     assert counter.check_walk_in(db, ID_NUMBER, COUNTER, old).can_serve
-    counter.record_walk_in(db, ID_NUMBER, [Choice(food["rice"].id)], [], False, sam, COUNTER, old)
+    counter.record_walk_in(db, ID_NUMBER, False, sam, COUNTER, old)
 
     student = db.scalar(select(Student).where(Student.id_hash == id_hash(ID_NUMBER)))
     assert (student.old_system_pickup_on, student.last_pickup_on) == (old, MONDAY)
 
 
 def test_a_second_walk_in_the_same_day_is_refused(db, monday, food, sam):
-    counter.record_walk_in(db, ID_NUMBER, [Choice(food["rice"].id)], [], False, sam, COUNTER)
+    counter.record_walk_in(db, ID_NUMBER, False, sam, COUNTER)
 
     checked = counter.check_walk_in(db, ID_NUMBER, COUNTER)
 
@@ -436,56 +438,22 @@ def test_a_walk_in_with_a_later_booking_cancels_it_if_the_volunteer_says_so(db, 
     assert (food["quick oats"].stock, slot.booked_count) == (4, 1)
 
     checked = counter.check_walk_in(db, ID_NUMBER, COUNTER)
-    asked = refused(
-        db, BookingToCancel, lambda: counter.record_walk_in(db, ID_NUMBER, [Choice(food["rice"].id)], [], False, sam, COUNTER)
-    )
-    recorded = counter.record_walk_in(db, ID_NUMBER, [Choice(food["rice"].id)], [], True, sam, COUNTER)
+    asked = refused(db, BookingToCancel, lambda: counter.record_walk_in(db, ID_NUMBER, False, sam, COUNTER))
+    recorded = counter.record_walk_in(db, ID_NUMBER, True, sam, COUNTER)
 
     assert (checked.can_serve, checked.cancels, checked.cancels_on) == (True, later, THURSDAY)
     assert asked.message == f"They have a booking for Thursday, November 12 (bag {later.code}). Serving them now cancels it."
     assert recorded.cancelled == later
     assert (later.status, later.cancel_reason) == ("cancelled", "walk_in")
     # Its place and its food went back for someone else.
-    assert (slot.booked_count, food["quick oats"].stock, food["rice"].stock) == (0, 5, 4)
-
-
-@pytest.mark.parametrize(
-    "food_names, message",
-    [
-        ([], "Choose what they took."),
-        (["quick oats", "steel-cut oats"], "Oats: 1 at most, counting all its kinds together."),
-        (["quick oats", "rice", "lentils"], "A walk-in can take up to 2 things."),
-    ],
-)
-def test_a_walk_in_takes_food_within_the_same_limits(db, monday, food, sam, food_names, message):
-    db.get(Settings, 1).item_limit = 2
-
-    problem = refused(
-        db,
-        Problem,
-        lambda: counter.record_walk_in(db, ID_NUMBER, [Choice(food[n].id) for n in food_names], [], False, sam, COUNTER),
-    )
-
-    assert problem.message == message
-
-
-def test_a_walk_in_only_takes_what_nobody_booked(db, monday, food, sam):
-    """The last rice on the shelf is in a booked bag, so stock says none (I4)."""
-    food["rice"].stock = 0
-
-    problem = refused(
-        db, TimeTaken, lambda: counter.record_walk_in(db, ID_NUMBER, [Choice(food["rice"].id)], [], False, sam, COUNTER)
-    )
-
-    assert problem.message == "There's no White rice left. Choose something else."
-    assert db.scalar(select(func.count()).select_from(WalkIn)) == 0
+    assert (slot.booked_count, food["quick oats"].stock) == (0, 5)
 
 
 def test_after_a_walk_in_booking_online_waits_30_days(db, monday, food, sam):
     """W1: nobody can walk in one week and book online the next."""
     thursday = make_pickup_day(db, THURSDAY)
     thursday.booking_opens_at = OPEN
-    counter.record_walk_in(db, ID_NUMBER, [Choice(food["rice"].id)], [], False, sam, COUNTER)
+    counter.record_walk_in(db, ID_NUMBER, False, sam, COUNTER)
     student = db.scalar(select(Student).where(Student.id_hash == id_hash(ID_NUMBER)))
     first_slot = db.scalars(select(Slot).where(Slot.pickup_day_id == thursday.id)).first()
 
@@ -587,15 +555,15 @@ def at_the_same_moment(engine, first, second) -> dict:
 
 def test_a_walk_in_and_an_online_booking_at_the_same_moment(engine, world):
     """The student is at the counter while their phone presses Book for a later day.
-    Book waits for the walk-in, then sees the pickup gap (F1, W1). They choose
-    different food, so only the student's lock makes Book wait."""
+    Book waits for the walk-in, then sees the pickup gap (F1, W1). A walk-in locks
+    no food, so only the student's lock makes Book wait."""
     with Session(engine) as db:
         booking_rules.hold_slot(db, db.get(Student, world["students"][0]), world["slot"], FAR_NOW)
         db.commit()
 
     def walk_in(db):
         staff = db.get(Staff, world["staff"])
-        counter.record_walk_in(db, ID_NUMBER, [Choice(world["tin"])], [], False, staff, FAR_NOW)
+        counter.record_walk_in(db, ID_NUMBER, False, staff, FAR_NOW)
 
     def book(db):
         booking_rules.book(db, db.get(Student, world["students"][0]), [Choice(world["plenty"])], [], FAR_NOW)
@@ -608,35 +576,31 @@ def test_a_walk_in_and_an_online_booking_at_the_same_moment(engine, world):
         assert check.scalar(select(func.count()).select_from(Booking).where(Booking.pickup_day_id.in_(world["days"]))) == 0
 
 
-def test_two_walk_ins_take_the_last_tin_at_the_same_moment(engine, world):
-    """Two volunteers, two students, one tin (I4). The second is told it's gone."""
+def test_the_same_card_at_two_walk_in_desks_at_the_same_moment(engine, world):
+    """Two volunteers type the same card at once. The second waits for the student,
+    then sees today's walk-in and is told not yet (F1). One walk-in, never two."""
 
-    def walk_in(card):
-        def run(db):
-            counter.record_walk_in(db, card, [Choice(world["tin"])], [], False, db.get(Staff, world["staff"]), FAR_NOW)
+    def walk_in(db):
+        counter.record_walk_in(db, ID_NUMBER, False, db.get(Staff, world["staff"]), FAR_NOW)
 
-        return run
+    results = at_the_same_moment(engine, walk_in, walk_in)
 
-    results = at_the_same_moment(engine, walk_in(ID_NUMBER), walk_in(OTHER_ID_NUMBER))
-
-    assert isinstance(results["second"], TimeTaken)
+    assert isinstance(results["second"], Problem)
+    assert results["second"].message.startswith("Not yet.")
     with Session(engine) as check:
-        assert check.get(Variety, world["tin"]).stock == 0
         assert check.scalar(select(func.count()).select_from(WalkIn).where(WalkIn.pickup_day_id == world["days"][0])) == 1
 
 
 # ---------- food with no number (decided 12 Nov) ----------
 
 
-def test_food_with_no_number_is_on_the_counter_shelf_and_keeps_no_number(db, monday, food, sam):
+def test_food_with_no_number_is_on_the_counter_shelf(db, monday, food, sam):
     food["rice"].stock = None
     food["eggs"].stock = None
 
     on_shelf = {line.variety.name for line in counter.on_the_shelf(db)}
-    counter.record_walk_in(db, ID_NUMBER, [Choice(food["rice"].id)], [food["eggs"].id], False, sam, COUNTER)
 
     assert {"White rice", "Dozen eggs"} <= on_shelf
-    assert (food["rice"].stock, food["eggs"].stock) == (None, None)
 
 
 def test_food_out_of_stock_stays_at_0_when_a_walk_in_cancels_a_booking_with_it(db, monday, food, sam):
@@ -651,7 +615,7 @@ def test_food_out_of_stock_stays_at_0_when_a_walk_in_cancels_a_booking_with_it(d
     packed(db, monday, add(db, Student(id_hash=id_hash("202600999"), created_by_staff_id=sam.id)), food, "rice", missing=("rice",))
     assert food["rice"].stock == 0 and food["rice"].ran_out_at is not None
 
-    counter.record_walk_in(db, ID_NUMBER, [Choice(food["quick oats"].id)], [], True, sam, COUNTER)
+    counter.record_walk_in(db, ID_NUMBER, True, sam, COUNTER)
 
     assert later.status == "cancelled"
     assert food["rice"].stock == 0

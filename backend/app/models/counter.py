@@ -18,8 +18,9 @@ class WalkIn(Base):
     """A student served without a booking, in their own line (W1, W3).
 
     It counts toward the pickup gap like a pickup: the student's last_pickup_on
-    is set to the day. No slot, and nothing packed: they take what's on the
-    shelf, recorded in counter_items.
+    is set to the day. No slot, and nothing packed: they choose what's on the
+    shelf in person. What they take isn't recorded since 19 Nov (the user's call:
+    picking it from a list was slow, busy work for the volunteer).
     """
 
     __tablename__ = "walk_ins"
@@ -43,7 +44,9 @@ class CounterItem(Base):
 
     - extras, at most one of each extra item (E3, E4)
     - what a student chose from the shelf for a gap no substitute could fill (U6)
-    - everything a walk-in takes (W1)
+    - what a walk-in took, only for walk-ins before 19 Nov (W1). The column and
+      its rules stay so those rows keep their meaning, and so it's easy to bring
+      back if the food bank ever wants walk-in food counted again.
 
     Each row belongs to one booking or one walk-in. The item and is_extra are
     copied onto the row, so the database itself can keep "one bread per

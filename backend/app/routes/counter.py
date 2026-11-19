@@ -53,10 +53,11 @@ class CounterPage(BaseModel):
     # Walk-ins only during pickup hours (W3), like "Walk-ins are served from 3:30 p.m. to 5:30 p.m., ..."
     walk_ins_open: bool
     walk_ins_why_not: str | None
+    # The Walk-in page shows the limits as a reminder: walk-ins choose in person (19 Nov).
     limits: CounterLimits
+    # For a gap in a bag the substitutes couldn't fill (U6). Extras aren't listed:
+    # nothing at the counter picks them since walk-ins stopped (19 Nov).
     food: list[ShelfFood]
-    # One of each extra item (E3).
-    extras: list[ShelfFood]
 
 
 @router.get("/counter")
@@ -87,7 +88,6 @@ def counter_page(staff: CurrentStaff, db: DB, now: Now) -> CounterPage:
         walk_ins_why_not=walk_ins_why_not,
         limits=CounterLimits(item_limit=settings.item_limit, max_per_item=settings.max_per_item),
         food=[out(line) for line in shelf if not line.item.is_extra],
-        extras=[out(line) for line in shelf if line.item.is_extra],
     )
 
 
@@ -318,17 +318,14 @@ def turn_booking_back_on(details: TurnBackOnIn, staff: CurrentStaff, db: DB, now
 
 
 class WalkInIn(OldSystemIfNew):
+    # No food list: they choose from the shelf in person (19 Nov).
     id_number: IdNumber
-    food: list[ChoiceIn] = Field(default=[], max_length=100)
-    extras: list[int] = Field(default=[], max_length=100)
     # W4: yes, cancel their booking for a later day and serve them now.
     cancel_booking: bool = False
 
 
 class WalkInDone(BaseModel):
     served_at: datetime
-    things: int
-    extras: int
     new_account: bool
     cancelled: BookingToCancelOut | None
     next_pickup_on: date
@@ -340,8 +337,6 @@ def record_a_walk_in(details: WalkInIn, staff: CurrentStaff, db: DB, now: Now) -
         recorded = counter.record_walk_in(
             db,
             details.id_number.get_secret_value(),
-            [Choice(choice.variety_id, choice.quantity) for choice in details.food],
-            details.extras,
             details.cancel_booking,
             staff,
             now,
@@ -357,8 +352,6 @@ def record_a_walk_in(details: WalkInIn, staff: CurrentStaff, db: DB, now: Now) -
         cancelled = BookingToCancelOut(pickup_date=cancelled_day.pickup_date, code=recorded.cancelled.code)
     return WalkInDone(
         served_at=to_newfoundland(recorded.walk_in.served_at),
-        things=sum(choice.quantity for choice in details.food),
-        extras=len(details.extras),
         new_account=recorded.new_account,
         cancelled=cancelled,
         next_pickup_on=recorded.next_pickup_on,

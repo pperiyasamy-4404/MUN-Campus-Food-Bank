@@ -1182,3 +1182,19 @@ The president's ask after the 17 Nov meeting: after 3 no-shows, no more online b
 **Demo:** 202300020 is paused (3 misses), and 202300006 has the warning (2).
 
 Checked: 720 server tests (25 new in test_missed_pickups.py, and settings and database rules), 72 page tests, 13 browser tests (3 new: the paused student, the warned student, and a volunteer turning booking back on). Screenshots on the plan page.
+
+## 2026-11-19: walk-ins choose in person, nothing to select
+
+Prakash (19 Nov): the student is standing at the shelf and picks their food themselves, so making the volunteer search for and select every item on the Walk-in page is slow, busy work for nothing. Take it out.
+
+**The Walk-in page is now two steps:** check the card, then one "Record the walk-in" button. The pickup gap, the old-system question for a new card, cancelling a later booking (W4), the paused-booking box and the setup code all stay as they were. The limits are shown as one line ("up to 13 things, at most 1 of any one food, plus one of each extra"), so the volunteer can say them without ticking anything. Keeping to them is the volunteer's job, as it already was for extras at the hand-over counter (E4).
+
+**What we give up, accepted:** (1) Food with a number (a few foods, like 6 jars from one donation) isn't taken off when a walk-in takes some, so the app can show more than the shelf has. If a student books one that's gone, the packer taps Out of stock and a substitute goes in; a recount on the Stock page puts the number right. Most food has no number, so nothing changes for it. (2) The weekly totals still count each walk-in, but "Food given out" counts only bags and gap choices now. Both are in CONSTRAINTS.md, Known issues.
+
+**The table stays:** `counter_items.walk_in_id` and its rules are kept, so walk-in food recorded before today keeps its meaning in the totals, and it's easy to bring back. No new rows use it. Why not drop the column: no data to clean up is gained, and a migration that deletes history is harder to undo than one line of code.
+
+**If the board ever wants walk-in food counted again,** a quicker way than the old list would be one box, "about how many things", not item by item.
+
+Also gone with it: the extras list on the counter page (`GET /api/counter` no longer sends `extras`; nothing else used it) and the `ExtrasPicker` on the page. The load test no longer sends walk-in food or counts it in the stock check. The step boxes at the top of a desk card now make one column per step, however many (they were fixed at three), so Walk-in's two fill the row.
+
+Checked: 717 server tests (4 about walk-in food limits and stock removed, 1 new: a walk-in records no food and changes no number; the race over the last tin is now the same card at two walk-in desks at once), 72 page tests, all 13 browser tests (the walk-in one now checks there's no food list and the limits line shows). Screenshots in docs/explainers/counter.html.

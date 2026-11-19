@@ -214,16 +214,9 @@ def fill(now: datetime) -> dict[str, str]:
         counter.hand_over(db, early.code, "202300007", [], [], staff, at(thursday, 15, 34))
         counter.hand_over(db, early2.code, "202300008", [], [], admin, at(thursday, 15, 46))
 
-        # A first-time walk-in at 3:40, with no pickup in the old system.
-        counter.record_walk_in(
-            db,
-            "202300014",
-            [Choice(variety["Whole kernel corn"]), Choice(variety["Raspberry jam"])],
-            [],
-            False,
-            staff,
-            at(thursday, 15, 40),
-        )
+        # A first-time walk-in at 3:40, with no pickup in the old system. They chose
+        # from the shelf in person: what they took isn't recorded (19 Nov).
+        counter.record_walk_in(db, "202300014", False, staff, at(thursday, 15, 40))
 
         # The shelf check before booking opens: some counted, some just marked.
         for name in ("Quick oats", "Corn flakes", "Spaghetti", "White rice"):

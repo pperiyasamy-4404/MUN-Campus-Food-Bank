@@ -9,8 +9,7 @@ import { NO_OLD_SYSTEM_ANSWER, oldSystemAnswer, oldSystemProblem, type OldSystem
 import { useMe } from '../me.ts'
 import { showDate, todayInNewfoundland } from '../time.ts'
 import { useValues } from '../useValues.ts'
-import { ExtrasPicker, ShelfPicker } from './CounterParts.tsx'
-import { asChoices, total, useCounterPage, type Chosen } from './counterTools.ts'
+import { useCounterPage } from './counterTools.ts'
 import { DeskCard, DeskDone } from '../ui/DeskCard.tsx'
 import { useTopOnNewStep } from '../ui/hooks.ts'
 import { Loading } from '../ui/Loading.tsx'
@@ -20,10 +19,12 @@ import { StudentCodeBox } from './SetupCode.tsx'
 // A walk-in (W1, W3, W4): a student served without a booking, in their own line.
 // 1. Check their MUN card: the pickup gap, with no exception. A pickup in the
 //    old system counts too: the volunteer gives its date, or says none (decided 12 Nov).
-// 2. Choose what they take from the shelf, and any extras.
-// 3. Record it. Their next pickup is 30 days from today, online or in person.
+// 2. Record it. Their next pickup is 30 days from today, online or in person.
+// They choose their food from the shelf in person. The volunteer doesn't list it here
+// since 19 Nov (the user's call: searching and ticking every item was slow, busy work
+// while the student stood there). The limits are shown as a reminder instead.
 // Its own tab since 14 Nov (the user's wish), not a small link under the counter.
-// A card in the middle since 15 Nov, like Setup code, with the three steps lighting up.
+// A card in the middle since 15 Nov, like Setup code, with the steps lighting up.
 
 export function WalkIn() {
   const { forget } = useMe()
@@ -102,28 +103,26 @@ export function WalkIn() {
     setProblem(answer.message)
   }
 
-  // Which step is lit up: check the card, choose the food, recorded.
+  // Which step is lit up: check the card, record it.
   // Done: every step gets its tick, "Record it" too (UX review, 15 Nov).
-  const step = done ? 4 : checked?.can_serve ? 2 : 1
+  const step = done ? 3 : checked?.can_serve ? 2 : 1
   // Each step starts at the top (18 Nov), and so does what's shown inside one:
   // "Can't be served" and the setup code are their own steps here.
   useTopOnNewStep(
-    done && issued ? 'code' : done ? 'done' : checked === null ? 'check' : checked.can_serve ? 'take' : 'refused',
+    done && issued ? 'code' : done ? 'done' : checked === null ? 'check' : checked.can_serve ? 'record' : 'refused',
   )
 
   if (load.state === 'loading') return <Loading shape="page" />
   if (load.state === 'failed') return <p className="problem">Could not get the counter. Is the server running?</p>
   const { page } = load
-  const choosing = !done && checked !== null && checked.can_serve
 
   return (
     <DeskCard
       icon="person"
       title="Walk-in"
-      lead="A student without a booking. They take what's on the shelf that nobody booked."
-      steps={['Check their MUN card', 'Choose what they take', 'Record it']}
+      lead="A student without a booking. Check their card, then record the visit."
+      steps={['Check their MUN card', 'Record it']}
       step={step}
-      wide={choosing}
     >
       {!page.walk_ins_open && <p className="notice">{page.walk_ins_why_not}</p>}
       {/* Paused by missed pickups (18 Nov): shown whether or not they can be served today. */}
@@ -135,11 +134,7 @@ export function WalkIn() {
         <StudentCodeBox issued={issued} justMade={done?.new_account} onDone={nextStudent} />
       ) : done ? (
         <DeskDone title="Walk-in recorded">
-          <p>
-            {done.things} {done.things === 1 ? 'thing' : 'things'}
-            {done.extras > 0 && ` and ${done.extras} ${done.extras === 1 ? 'extra' : 'extras'}`}.
-            {done.new_account && ' An account was made for their card. To book online, they need a setup code.'}
-          </p>
+          {done.new_account && <p>An account was made for their card. To book online, they need a setup code.</p>}
           {done.cancelled && (
             <p>
               Their booking for {showDate(done.cancelled.pickup_date)} (bag {done.cancelled.code}) was cancelled.
@@ -200,11 +195,11 @@ export function WalkIn() {
           </div>
         </div>
       ) : (
-        <TakeFood
+        <RecordWalkIn
           idNumber={values.id_number}
           oldSystem={askOldSystem ? oldSystem : null}
           checked={checked}
-          page={page}
+          limits={page.limits}
           onDone={setDone}
           onStartAgain={nextStudent}
           onLoggedOut={forget}
@@ -214,11 +209,15 @@ export function WalkIn() {
   )
 }
 
-function TakeFood({
+/**
+ * They can be served: they choose from the shelf in person, and one button records
+ * the visit (19 Nov). The limits are shown so the volunteer can say them, nothing to tick.
+ */
+function RecordWalkIn({
   idNumber,
   oldSystem,
   checked,
-  page,
+  limits,
   onDone,
   onStartAgain,
   onLoggedOut,
@@ -227,17 +226,14 @@ function TakeFood({
   // Only for a card new here: null when it wasn't asked.
   oldSystem: OldSystem | null
   checked: WalkInCheck
-  page: CounterPage
+  limits: CounterPage['limits']
   onDone: (done: WalkInDone) => void
   onStartAgain: () => void
   onLoggedOut: () => void
 }) {
-  const [food, setFood] = useState<Chosen>({})
-  const [extras, setExtras] = useState<Record<number, number>>({})
   const [cancelBooking, setCancelBooking] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
-  const nothing = total(food) === 0 && Object.keys(extras).length === 0
 
   async function record() {
     setProblem(null)
@@ -245,8 +241,6 @@ function TakeFood({
     const answer = await send<WalkInDone>('/api/walk-ins', {
       id_number: idNumber,
       ...(oldSystem ? oldSystemAnswer(oldSystem) : {}),
-      food: asChoices(food),
-      extras: Object.values(extras),
       cancel_booking: cancelBooking,
     })
     setSending(false)
@@ -261,6 +255,10 @@ function TakeFood({
         They can be served.
         {checked.new_account && ' This is their first visit: recording it makes an account for their card.'}
       </div>
+      <p>
+        They choose from the shelf themselves: up to {limits.item_limit} things, at most {limits.max_per_item} of any one
+        food, plus one of each extra.
+      </p>
       {checked.cancels && (
         <div className="notice">
           <p>
@@ -274,45 +272,22 @@ function TakeFood({
         </div>
       )}
 
-      <section className="card">
-        <h2 className="in-card">What they take</h2>
-        <ShelfPicker
-          lines={page.food}
-          chosen={food}
-          onChange={setFood}
-          room={page.limits.item_limit}
-          maxPerItem={page.limits.max_per_item}
-        />
-      </section>
-      <section className="card">
-        <h2 className="in-card">Extras</h2>
-        <p className="muted">One of each.</p>
-        <ExtrasPicker lines={page.extras} chosen={extras} onChange={setExtras} />
-      </section>
-
-      <div className="book-bar">
-        <Problem message={problem} />
-        <p className="actions">
-          <button
-            type="button"
-            onClick={record}
-            disabled={sending || nothing || (checked.cancels !== null && !cancelBooking)} aria-busy={sending}
-          >
-            {sending ? 'Saving...' : `Record the walk-in${nothing ? '' : ` (${thingsWords(total(food), Object.keys(extras).length)})`}`}
-          </button>
-          <button type="button" className="link-button" onClick={onStartAgain}>
-            Start again
-          </button>
-        </p>
+      <Problem message={problem} />
+      <div className="desk-actions">
+        <button
+          type="button"
+          onClick={record}
+          disabled={sending || (checked.cancels !== null && !cancelBooking)}
+          aria-busy={sending}
+        >
+          {sending ? 'Saving...' : 'Record the walk-in'}
+        </button>
+        <button type="button" className="link-button" onClick={onStartAgain}>
+          Start again
+        </button>
       </div>
     </>
   )
-}
-
-/** "3 things", "3 things + 1 extra", like the student's Book button. */
-function thingsWords(things: number, extras: number): string {
-  const food = `${things} ${things === 1 ? 'thing' : 'things'}`
-  return extras === 0 ? food : `${food} + ${extras} ${extras === 1 ? 'extra' : 'extras'}`
 }
 
 /**
