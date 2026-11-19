@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 // Small hooks shared by the pages (13 Nov). Kept out of the component files, so
 // the lint rule about fast refresh stays happy.
@@ -27,6 +27,30 @@ export function useOnline(): boolean {
     }
   }, [])
   return online
+}
+
+/** Straight to the top of the page, with no glide. */
+export function goToTheTop(): void {
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+}
+
+/**
+ * A new step on the same page starts at the top, the way a new page does (18 Nov,
+ * Prakash: pages opened scrolled to the bottom). Example: Book is pressed at the
+ * bottom of Choose your food, and "You're booked!" shows at the top, not the end.
+ *
+ * step: anything that names the step, like 'food' or 2. Only a change counts, so
+ * the page's first showing is left to Layout, and a re-render on the same step
+ * (new times every 20 seconds, say) never moves the page.
+ * Before the browser paints, so the old place on the page never flashes.
+ */
+export function useTopOnNewStep(step: string | number): void {
+  const shown = useRef(step)
+  useLayoutEffect(() => {
+    if (shown.current === step) return
+    shown.current = step
+    goToTheTop()
+  }, [step])
 }
 
 /** True if the person's phone or computer asks for less movement on screen. */

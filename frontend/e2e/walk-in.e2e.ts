@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { logInStaff } from './helpers.ts'
+import { expectAtTheTop, logInStaff, scrollToTheBottom } from './helpers.ts'
 
 // A first-time walk-in: the card is checked, they take something from the shelf,
 // and they get a setup code straight away to book online next time (review S-3).
@@ -17,8 +17,11 @@ test('a first walk-in is served and gets a setup code', async ({ page }) => {
   await expect(page.getByText('They can be served.')).toBeVisible()
 
   await page.locator('section.card').first().locator('button.add-button:not([disabled])').first().click()
+  // Recorded from the bottom of the shelf: "Walk-in recorded" opens at the top (18 Nov).
+  await scrollToTheBottom(page)
   await page.getByRole('button', { name: 'Record the walk-in' }).click()
   await expect(page.getByRole('heading', { name: 'Walk-in recorded' })).toBeVisible()
+  await expectAtTheTop(page)
 
   await page.getByRole('button', { name: 'Give them a setup code now' }).click()
   // The account was made by the walk-in a moment ago and has no password: it's new (UX review B3, 15 Nov).

@@ -10,6 +10,7 @@ import { NO_OLD_SYSTEM_ANSWER, oldSystemAnswer, oldSystemProblem, type OldSystem
 import { useValues } from '../useValues.ts'
 import { useMe } from '../me.ts'
 import { showDate, todayInNewfoundland } from '../time.ts'
+import { useTopOnNewStep } from '../ui/hooks.ts'
 import { Reveal } from '../ui/Reveal.tsx'
 
 // At the counter: the volunteer checks a student's MUN card and gives them a
@@ -34,6 +35,8 @@ export function StudentCodes({ issued, onIssued }: { issued: IssuedCode | null; 
   // account answered it when the account was made, so a password reset skips it. The
   // server says when it's needed, under that box, and the page shows it then.
   const [askOldSystem, setAskOldSystem] = useState(false)
+  // The code, and the empty form after it, start at the top (18 Nov).
+  useTopOnNewStep(issued ? 'code' : 'form')
 
   async function giveCode(event: FormEvent) {
     event.preventDefault()
