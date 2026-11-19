@@ -44,6 +44,12 @@ export function todayInNewfoundland(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: NEWFOUNDLAND }).format(new Date())
 }
 
+/** 1 for Monday to 7 for Sunday, for a date like 2026-11-19, like the server's weekly hours. */
+export function isoWeekday(date: string): number {
+  const day = new Date(`${date}T12:00:00Z`).getUTCDay()
+  return day === 0 ? 7 : day
+}
+
 export function showDate(date: string): string {
   return dateOnly.format(new Date(`${date}T00:00:00Z`))
 }

@@ -1226,3 +1226,13 @@ Prakash (19 Nov): the page slide works for some buttons and not others; make it 
 **The button press:** every button and every link that looks like one now gives a little when pressed (scale 0.97). Three didn't: a time's button on a laptop (its hover lift hid the press), the header's Log in link, and the Student/Staff switch on the login page. The food name that opens a food card stays as it is: it's text, not a button.
 
 Checked: a new browser test (e2e/motion.e2e.ts) counts the browser's view transitions: each step on Walk-in, Hand over and Book slides exactly once, and adding food or the old-system question doesn't slide. On the old code all 3 tests fail. 72 page tests, all 16 browser tests.
+
+## 2026-11-19: a fuller footer
+
+Prakash (19 Nov): the footer "looks very simple, like a skeleton". Three columns of plain text on black, with shouting capital headings.
+
+**Now:** the MUN mark and "Campus Food Bank" with one line on what the app is for ("Food for MUN students. Book a time online, or walk in during pickup hours."), then **Find us**, **Pickup hours** and **Get in touch**, each with a white icon in a claret circle, and a last line under a thin rule: "Campus Food Bank · Memorial University of Newfoundland" and "Your student number is only kept in a coded form." The hours are a list, one line per day, with a gold **Today** tag on a pickup day (Newfoundland's date, Monday 1 to Sunday 7 like the server). Four columns on a laptop, two on a tablet, one on a phone. Colours are new tokens in theme.css (`--footer-*`), all at least 9.5 to 1 on MUN Black.
+
+**Only facts the app already has.** No copyright line (who owns the food bank's name isn't ours to say), no opening times other than the coordinator's own settings, no links we can't vouch for. The coded-number line is true: only a keyed hash of the ID number is stored.
+
+Checked: 73 page tests (1 new, the weekday numbers), 16 browser tests. Screenshots in docs/explainers/footer/.

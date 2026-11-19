@@ -96,6 +96,14 @@
   --strip-bg: var(--color-claret); /* a card's title strip, like "Student Self-Service" */
   --strip-text: var(--color-white); /* 8.98 on claret */
   --focus-ring-on-dark: var(--color-white); /* claret can't be seen on claret */
+  /* The footer (rebuilt 19 Nov): MUN Black, white words, a softer grey for the small print. */
+  --footer-bg: var(--color-black);
+  --footer-text: var(--color-white); /* 15.9 on MUN Black */
+  --footer-text-quiet: #c9c7c8; /* 9.5 on MUN Black */
+  --footer-line: #4a4546; /* thin lines between hours, and above the last line */
+  --footer-icon-bg: var(--color-claret); /* the circle behind each heading's icon: white on it is 8.98 */
+  --footer-today-bg: var(--color-gold); /* the Today tag: MUN Black on gold */
+  --footer-today-text: var(--color-black);
   --section-title: var(--color-claret); /* h2 */
   --accent-line: var(--color-claret); /* under each h2, and along the top of each card */
 
