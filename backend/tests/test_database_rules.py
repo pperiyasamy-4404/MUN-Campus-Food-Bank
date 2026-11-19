@@ -83,6 +83,8 @@ def test_settings_has_only_one_row(db):
         ({"login_tries": 0}, "ck_settings_login_tries_at_least_1"),
         ({"login_window_minutes": 0}, "ck_settings_login_window_minutes_at_least_1"),
         ({"substitute_limit": -1}, "ck_settings_substitute_limit_not_negative"),
+        ({"no_show_limit": -1}, "ck_settings_no_show_limit_not_negative"),
+        ({"no_show_window_days": 0}, "ck_settings_no_show_window_days_at_least_1"),
         (
             {"booking_opens_days_before": -1, "booking_opens_time": time(9, 0)},
             "ck_settings_booking_opens_days_before_not_negative",

@@ -272,3 +272,12 @@ def test_the_coordinator_changes_the_idle_minutes(client, alex_logged_in):
     assert client.get("/api/settings").json()["settings"]["idle_minutes"] == 5
     for refused in (0, 61):
         assert client.put("/api/settings", json=as_sent(idle_minutes=refused)).status_code == 422
+
+
+def test_the_coordinator_changes_the_missed_pickups_rule(client, alex_logged_in):
+    """3 missed pickups in 365 days pause online booking (18 Nov). 0 turns it off."""
+    assert client.put("/api/settings", json=as_sent(no_show_limit=0, no_show_window_days=180)).status_code == 200
+    saved = client.get("/api/settings").json()["settings"]
+    assert (saved["no_show_limit"], saved["no_show_window_days"]) == (0, 180)
+    for refused in ({"no_show_limit": -1}, {"no_show_limit": 21}, {"no_show_window_days": 0}, {"no_show_window_days": 731}):
+        assert client.put("/api/settings", json=as_sent(**refused)).status_code == 422

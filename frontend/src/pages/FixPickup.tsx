@@ -12,9 +12,12 @@ import { Loading } from '../ui/Loading.tsx'
 // without pressing Hand over is a no-show at 6 pm: mark it picked up. A bag
 // marked picked up that the student never took: mark it a no-show. Every fix
 // is logged with who made it.
+// Since 18 Nov a no-show counts toward pausing online booking, and a coordinator
+// can excuse one for a good reason, like being sick.
 
 export function FixPickup() {
-  const { forget } = useMe()
+  const { me, forget } = useMe()
+  const coordinator = me.state === 'ready' && me.me?.kind === 'staff' && me.me.role === 'coordinator'
   const [day, setDay] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
   const load = useFixPage(day, version, forget)
@@ -80,7 +83,21 @@ export function FixPickup() {
             <h2 className="in-card">{showDate(page.day)}</h2>
             <ul className="pack-list">
               {page.bags.map((bag) => (
-                <FixRow key={bag.id} bag={bag} onFixed={fixed} onLoggedOut={forget} />
+                <FixRow
+                  key={bag.id}
+                  bag={bag}
+                  coordinator={coordinator}
+                  onFixed={fixed}
+                  onExcused={(bag) => {
+                    setSaid(
+                      bag.missed === 'excused'
+                        ? `Bag ${bag.code}'s no-show is excused: it doesn't count toward pausing online booking.`
+                        : `Bag ${bag.code}'s no-show counts again.`,
+                    )
+                    setVersion((old) => old + 1)
+                  }}
+                  onLoggedOut={forget}
+                />
               ))}
             </ul>
           </section>
@@ -92,11 +109,15 @@ export function FixPickup() {
 
 function FixRow({
   bag,
+  coordinator,
   onFixed,
+  onExcused,
   onLoggedOut,
 }: {
   bag: FixBag
+  coordinator: boolean
   onFixed: (bag: FixBag) => void
+  onExcused: (bag: FixBag) => void
   onLoggedOut: () => void
 }) {
   const [asking, setAsking] = useState(false)
@@ -166,6 +187,81 @@ function FixRow({
           {toPickedUp ? 'They did take it' : "They didn't take it"}
         </button>
       )}
+      {bag.missed && <MissedLine bag={bag} coordinator={coordinator} onExcused={onExcused} onLoggedOut={onLoggedOut} />}
     </li>
+  )
+}
+
+const MISSED_WORDS = {
+  counts: 'Counts toward pausing their online booking.',
+  excused: "Excused: doesn't count toward pausing their online booking.",
+  forgiven: "Doesn't count: their online booking was turned back on at the counter.",
+}
+
+/**
+ * Whether a no-show counts toward pausing online booking (18 Nov), and for a
+ * coordinator, Excuse (for a good reason, like being sick) or Count it again.
+ */
+function MissedLine({
+  bag,
+  coordinator,
+  onExcused,
+  onLoggedOut,
+}: {
+  bag: FixBag
+  coordinator: boolean
+  onExcused: (bag: FixBag) => void
+  onLoggedOut: () => void
+}) {
+  const [asking, setAsking] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [problem, setProblem] = useState<string | null>(null)
+  if (!bag.missed) return null
+
+  async function excuse(excused: boolean) {
+    setProblem(null)
+    setSending(true)
+    const answer = await send<FixBag>(`/api/fixes/${bag.id}/excuse`, { excused })
+    setSending(false)
+    if (answer.ok) {
+      setAsking(false)
+      return onExcused(answer.data)
+    }
+    if (answer.status === 401) return onLoggedOut()
+    setProblem(answer.message)
+  }
+
+  return (
+    <div className="fix-missed">
+      <span className="muted">{MISSED_WORDS[bag.missed]}</span>
+      {coordinator && bag.missed === 'counts' && !asking && (
+        <button type="button" className="link-button" onClick={() => setAsking(true)}>
+          Excuse it
+        </button>
+      )}
+      {coordinator && bag.missed === 'excused' && (
+        <button type="button" className="link-button" onClick={() => excuse(false)} disabled={sending}>
+          Count it again
+        </button>
+      )}
+      {asking && (
+        <div className="card undo-box">
+          <p>
+            <strong>Excuse bag {bag.code}'s no-show?</strong> For a good reason, like being sick. It stays a no-show in
+            the weekly totals, but won't count toward pausing their online booking. This is logged with your name.
+          </p>
+          <Problem message={problem} />
+          <p className="actions">
+            <button type="button" onClick={() => excuse(true)} disabled={sending} aria-busy={sending}>
+              {sending ? 'Saving...' : 'Yes, excuse it'}
+            </button>
+            <button type="button" className="link-button" onClick={() => setAsking(false)}>
+              Cancel
+            </button>
+          </p>
+        </div>
+      )}
+      {!asking && <Problem message={problem} />}
+    </div>
   )
 }

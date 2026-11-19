@@ -24,6 +24,7 @@ AT_LEAST_ONE = [
     "setup_code_days",
     "login_tries",
     "login_window_minutes",
+    "no_show_window_days",
 ]
 
 
@@ -53,6 +54,10 @@ class Settings(Base):
     booking_closes_time: Mapped[time]
     no_show_time: Mapped[time]
     no_shows_count: Mapped[bool]
+    # This many missed pickups in the window pause online booking (18 Nov). 0 turns it off.
+    no_show_limit: Mapped[int]
+    # A missed pickup counts for this many days after it: 365, a year, rolling.
+    no_show_window_days: Mapped[int]
     retention_days: Mapped[int]
     setup_code_days: Mapped[int]
     login_tries: Mapped[int]
@@ -62,6 +67,7 @@ class Settings(Base):
         CheckConstraint("id = 1", name="only_one_row"),
         *(CheckConstraint(f"{column} >= 1", name=f"{column}_at_least_1") for column in AT_LEAST_ONE),
         CheckConstraint("substitute_limit >= 0", name="substitute_limit_not_negative"),
+        CheckConstraint("no_show_limit >= 0", name="no_show_limit_not_negative"),
         CheckConstraint("booking_opens_days_before >= 0", name="booking_opens_days_before_not_negative"),
         CheckConstraint("max_per_item <= item_limit", name="max_per_item_within_item_limit"),
         # Never delete a pickup the pickup gap still needs. Also keeps retention at 1 or more.

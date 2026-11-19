@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.models import AuditLog, Booking, CounterItem, PickupDay, Slot, Staff, Student, Variety, WalkIn
 from app.problems import NotFound, Problem
-from app.services import locks, packing
+from app.services import locks, missed_pickups, packing
 from app.services.booking import UPCOMING
 from app.services.counter import count_pickup
 from app.services.pickup_days import say_clock, say_day
@@ -82,6 +82,8 @@ def mark_no_show(db: Session, booking_id: int, now: datetime) -> Booking | None:
     booking.status = "no_show"
     booking.no_show_at = day.no_show_at
     db.flush()
+    # Counted toward pausing online booking (18 Nov).
+    missed_pickups.note_missed(db, booking)
     return booking
 
 
@@ -175,6 +177,8 @@ def fix_to_picked_up(db: Session, booking_id: int, staff: Staff, now: datetime) 
     booking.picked_up_at = now
     booking.picked_up_by_staff_id = staff.id
     count_pickup(student, day)
+    # It was never a miss, so it doesn't count toward pausing online booking.
+    missed_pickups.unnote_missed(db, booking)
     db.add(
         AuditLog(at=now, staff_id=staff.id, action="fixed_no_show_to_picked_up", student_id=student.id, booking_id=booking.id)
     )
@@ -211,6 +215,7 @@ def fix_to_no_show(db: Session, booking_id: int, staff: Staff, now: datetime) ->
     booking.picked_up_by_staff_id = None
     db.flush()
     student.last_pickup_on = last_pickup_on_record(db, student)
+    missed_pickups.note_missed(db, booking)
     db.add(
         AuditLog(at=now, staff_id=staff.id, action="fixed_picked_up_to_no_show", student_id=student.id, booking_id=booking.id)
     )

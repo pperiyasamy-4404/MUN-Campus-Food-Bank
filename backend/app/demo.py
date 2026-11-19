@@ -28,6 +28,9 @@ The story it sets up (16 Nov: everything the pages can show, for a demo video):
 - Stock: some checked this morning, kidney beans out of stock, chickpeas booked out,
   sunflower oil and rice noodles to check, rice crisps hidden.
 - Next Monday: booking opened early, three students booked, 202300005 can book.
+- Missed pickups (18 Nov): 202300006 has 2 this year, so the booking page warns that one
+  more pauses online booking. 202300020 has 3, so online booking is paused: a volunteer
+  can turn it back on from the Walk-in page.
   The next Thursday opens on Tuesday. The Christmas break is closed ahead.
 - Weekly totals: six made-up past weeks, so the page has numbers (demo only).
 
@@ -58,7 +61,7 @@ from sqlalchemy import create_engine, select, text  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.deps import get_now  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Item, PickupDay, Slot, Student, Variety, WeeklyItemTotal, WeeklyTotal  # noqa: E402
+from app.models import Item, MissedPickup, PickupDay, Slot, Student, Variety, WeeklyItemTotal, WeeklyTotal  # noqa: E402
 from app.sample_data import add_sample_data  # noqa: E402
 from app.services import accounts, counter, day_changes, no_shows, packing, stock  # noqa: E402
 from app.services import booking as booking_rules  # noqa: E402
@@ -163,6 +166,14 @@ def fill(now: datetime) -> dict[str, str]:
         for minutes, (bag, id_number) in enumerate([(came, "202300004"), (others[0], "202300018"), (others[1], "202300019")]):
             counter.hand_over(db, bag.code, id_number, [], [], staff, monday.pickup_starts_at + timedelta(minutes=5 + 20 * minutes))
         no_shows.mark_no_show(db, stayed_away.id, monday.no_show_at)
+
+        # Missed pickups from before, kept as dates only, like misses whose booking
+        # details are already deleted (18 Nov). 202300006: one more, 13 weeks before last
+        # Monday's, so 2. 202300020: 3 Thursdays this year, so online booking is paused.
+        db.add(MissedPickup(student_id=stayed_away.student_id, missed_on=last_monday - timedelta(days=95)))
+        paused = student("202300020")
+        for weeks_ago in (36, 17, 6):
+            db.add(MissedPickup(student_id=paused.id, missed_on=thursday - timedelta(weeks=weeks_ago)))
 
         # Today, Thursday at 4 pm: ten bags, one 10-minute time each from 3:30.
         today = make_pickup_day(db, thursday)

@@ -40,6 +40,8 @@ SETTING_NAMES = [
     "booking_closes_time",
     "no_show_time",
     "no_shows_count",
+    "no_show_limit",
+    "no_show_window_days",
     "retention_days",
     "setup_code_days",
     "login_tries",

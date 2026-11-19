@@ -38,7 +38,7 @@ from app.models import (
 )
 from app.problems import NotFound, Problem
 from app.security.keyed_hash import id_hash
-from app.services import accounts, locks, packing
+from app.services import accounts, locks, missed_pickups, packing
 from app.services import booking as booking_rules
 from app.services.booking import Choice, TimeTaken
 from app.services.pickup_days import NEWFOUNDLAND, say_clock, say_day
@@ -355,6 +355,8 @@ class WalkInCheck:
     # W4: their booking for a later day, which serving them now cancels.
     cancels: Booking | None = None
     cancels_on: date | None = None
+    # Online booking paused by missed pickups (18 Nov): a volunteer can turn it back on here.
+    paused: missed_pickups.Standing | None = None
 
 
 def _why_not_walk_in(
@@ -423,11 +425,15 @@ def check_walk_in(
             why_not = f"Not yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}."
             return WalkInCheck(can_serve=False, why_not=why_not, new_account=True)
         return WalkInCheck(can_serve=True, why_not=None, new_account=True)
+    standing = missed_pickups.standing(db, student.id, settings, now)
+    paused = standing if standing.paused else None
     reason, upcoming = _why_not_walk_in(db, student, day, settings, old_system_pickup_on)
     if reason is not None:
-        return WalkInCheck(can_serve=False, why_not=reason, new_account=False)
+        return WalkInCheck(can_serve=False, why_not=reason, new_account=False, paused=paused)
     cancels_on = db.get(PickupDay, upcoming.pickup_day_id).pickup_date if upcoming else None
-    return WalkInCheck(can_serve=True, why_not=None, new_account=False, cancels=upcoming, cancels_on=cancels_on)
+    return WalkInCheck(
+        can_serve=True, why_not=None, new_account=False, cancels=upcoming, cancels_on=cancels_on, paused=paused
+    )
 
 
 @dataclass

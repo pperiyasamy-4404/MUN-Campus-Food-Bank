@@ -19,7 +19,7 @@ from sqlalchemy import Date, cast, delete, exists, func, select
 from sqlalchemy.orm import Session
 
 from app.models import AuditLog, Booking, Hold, LoginFailure, LoginSession, PickupDay, SetupCode, Slot, Student, WalkIn
-from app.services import locks, totals
+from app.services import locks, missed_pickups, totals
 from app.services.pickup_days import NEWFOUNDLAND
 from app.services.settings import food_bank_settings
 
@@ -121,6 +121,8 @@ class Tidied:
     setup_codes: int
     wrong_tries: int
     holds: int
+    # Missed pickups older than a year: they stopped counting (18 Nov).
+    missed_pickups: int = 0
 
 
 def tidy_up(db: Session, now: datetime) -> Tidied:
@@ -132,6 +134,7 @@ def tidy_up(db: Session, now: datetime) -> Tidied:
     - Wrong tries older than the wrong-tries window: only newer ones are counted (P9).
     - Holds on days that are over. A hold that ran out during booking is kept
       until then, so the student is still told their time ran out.
+    - Missed pickups older than the window (a year): they don't count any more.
     """
     settings = food_bank_settings(db)
     window = timedelta(minutes=settings.login_window_minutes)
@@ -141,4 +144,5 @@ def tidy_up(db: Session, now: datetime) -> Tidied:
         setup_codes=db.execute(delete(SetupCode).where(SetupCode.expires_at <= now)).rowcount,
         wrong_tries=db.execute(delete(LoginFailure).where(LoginFailure.failed_at <= now - window)).rowcount,
         holds=db.execute(delete(Hold).where(Hold.slot_id.in_(over))).rowcount,
+        missed_pickups=missed_pickups.tidy(db, settings, now),
     )

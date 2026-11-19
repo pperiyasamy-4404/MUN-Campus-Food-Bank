@@ -13,6 +13,7 @@ from sqlalchemy import select
 from app.deps import DB, CurrentStudent, Now
 from app.models import Booking, BookingItem, BookingSubstitute, Hold, Item, PickupDay, Slot, Student, Variety
 from app.services import booking as booking_rules
+from app.services import missed_pickups
 from app.services.pickup_days import NEWFOUNDLAND, say_clock
 from app.services.settings import food_bank_settings
 
@@ -95,6 +96,21 @@ class CancelledDay(BaseModel):
     you_cancelled: bool
 
 
+class MissedPickupsOut(BaseModel):
+    """Missed pickups pause online booking (18 Nov): where this student stands."""
+
+    # This many in the last year pause online booking.
+    limit: int
+    # Counted now.
+    count: int
+    paused: bool
+    # When it comes back by itself, if paused.
+    back_on: date | None
+    # "note", "warning" or "paused", with the words, or None while there's nothing to say.
+    level: str | None
+    saying: str | None
+
+
 class MyBooking(BaseModel):
     limits: Limits
     booking: BookingOut | None
@@ -108,6 +124,23 @@ class MyBooking(BaseModel):
     # booked again (S6), so the page says so on that day instead of offering times
     # that would only be refused (13 Nov).
     cancelled_days: list[CancelledDay]
+    # None while the rule is off (the limit is 0).
+    missed_pickups: MissedPickupsOut | None
+
+
+def missed_pickups_out(db: DB, student: Student, settings, now: datetime) -> MissedPickupsOut | None:
+    if settings.no_show_limit == 0:
+        return None
+    standing = missed_pickups.standing(db, student.id, settings, now)
+    said = missed_pickups.student_saying(standing)
+    return MissedPickupsOut(
+        limit=standing.limit,
+        count=standing.count,
+        paused=standing.paused,
+        back_on=standing.back_on,
+        level=said[0] if said else None,
+        saying=said[1] if said else None,
+    )
 
 
 def hold_out(hold: Hold, db: DB, now: datetime) -> HoldOut:
@@ -142,13 +175,24 @@ def bag_news(booking: Booking, day: PickupDay, slot: Slot, now: datetime) -> str
 
 
 def if_you_cant_come(settings) -> str:
-    """What happens to a bag nobody picks up, and whether it counts for the pickup gap (F1)."""
-    counts = (
-        f" A missed pickup counts like a pickup, so you'd wait {settings.pickup_gap_days} days to book again."
+    """What happens to a bag nobody picks up, and whether it counts against them (F1, 18 Nov)."""
+    gap = (
+        f" It also counts like a pickup, so you'd wait {settings.pickup_gap_days} days to book again."
         if settings.no_shows_count
-        else " A missed pickup doesn't count against you."
+        else ""
     )
-    return f"If you can't come, you don't need to do anything: your food goes back on the shelf for others.{counts}"
+    if settings.no_show_limit > 0:
+        # Not "you don't need to do anything" any more: a miss counts (18 Nov).
+        return (
+            "If you can't come, your food goes back on the shelf for others, but it counts as a missed pickup: "
+            f"{settings.no_show_limit} in a year pause online booking.{gap}"
+        )
+    if gap:
+        return f"If you can't come, you don't need to do anything: your food goes back on the shelf for others.{gap}"
+    return (
+        "If you can't come, you don't need to do anything: your food goes back on the shelf for others. "
+        "A missed pickup doesn't count against you."
+    )
 
 
 def booking_out(booking: Booking, db: DB, now: datetime) -> BookingOut:
@@ -207,6 +251,7 @@ def my_booking(student: CurrentStudent, db: DB, now: Now) -> MyBooking:
         next_pickup_allowed_on=booking_rules.next_pickup_day(db, student, settings),
         closed_day=closed_day(db, student, now),
         cancelled_days=cancelled_days(db, student, now),
+        missed_pickups=missed_pickups_out(db, student, settings, now),
     )
 
 

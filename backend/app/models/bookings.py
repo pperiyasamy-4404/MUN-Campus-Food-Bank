@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     CheckConstraint,
@@ -171,3 +171,27 @@ class BookingSubstitute(Base):
             ["booking_id", "replaces_variety_id"], ["booking_items.booking_id", "booking_items.variety_id"]
         ),
     )
+
+
+class MissedPickup(Base):
+    """A booked bag nobody picked up, counted toward pausing online booking
+    (3 no-shows in a year, the president's ask, 18 Nov).
+
+    Only the date is kept. The booking's details are deleted after 90 days (P7);
+    this row is deleted once the miss stops counting, a year after it (the jobs).
+
+    booking_id: the bag, while its details are kept, so Fix a pickup can undo or
+    excuse it. Empty once they're deleted.
+    excused_at: a coordinator excused it (sick, an emergency), so it doesn't count.
+    forgiven_at: a volunteer turned online booking back on at the counter, so it
+    doesn't count any more.
+    """
+
+    __tablename__ = "missed_pickups"
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    student_id: Mapped[int] = mapped_column(ForeignKey("students.id", ondelete="CASCADE"), index=True)
+    booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id", ondelete="SET NULL"), unique=True)
+    missed_on: Mapped[date]
+    excused_at: Mapped[datetime | None]
+    forgiven_at: Mapped[datetime | None]

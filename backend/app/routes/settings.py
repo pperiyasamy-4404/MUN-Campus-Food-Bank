@@ -73,6 +73,8 @@ class SettingsIn(BaseModel):
     booking_closes_time: Clock
     no_show_time: Clock
     no_shows_count: bool
+    no_show_limit: whole_number(0, 20)
+    no_show_window_days: whole_number(1, 730)
     retention_days: whole_number(1, 3650)
     setup_code_days: whole_number(1, 60)
     login_tries: whole_number(1, 100)
@@ -104,6 +106,8 @@ class SettingsOut(BaseModel):
     booking_closes_time: str
     no_show_time: str
     no_shows_count: bool
+    no_show_limit: int
+    no_show_window_days: int
     retention_days: int
     setup_code_days: int
     login_tries: int

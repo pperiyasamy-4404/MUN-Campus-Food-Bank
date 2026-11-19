@@ -3,7 +3,7 @@
 The design, and the reason for each rule, is in docs/explainers/tables.html.
 """
 
-from app.models.bookings import Booking, BookingItem, BookingSubstitute, Hold
+from app.models.bookings import Booking, BookingItem, BookingSubstitute, Hold, MissedPickup
 from app.models.counter import CounterItem, WalkIn
 from app.models.days import JobsRun, PickupDay, PickupHours, Settings, Slot
 from app.models.food import Category, Item, ItemPhoto, Tag, Variety, VarietyTag
@@ -23,6 +23,7 @@ __all__ = [
     "JobsRun",
     "LoginFailure",
     "LoginSession",
+    "MissedPickup",
     "PickupDay",
     "PickupHours",
     "Settings",

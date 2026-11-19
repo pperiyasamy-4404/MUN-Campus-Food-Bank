@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { useLocation } from 'react-router'
-import { send, type BookingDetails, type BookingStatus, type Food, type HeldTime, type MyBooking, type PickupDay, type Slot } from '../api.ts'
+import { Link, useLocation } from 'react-router'
+import {
+  send,
+  type BookingDetails,
+  type BookingStatus,
+  type Food,
+  type HeldTime,
+  type MissedPickups,
+  type MyBooking,
+  type PickupDay,
+  type Slot,
+} from '../api.ts'
 import { Problem } from '../forms.tsx'
 import { useMe } from '../me.ts'
 import { showClock, showDate, showDayAndClock } from '../time.ts'
@@ -140,6 +150,7 @@ export function Book() {
       {mine.booking ? (
         <YourBooking
           booking={mine.booking}
+          missedPickupsCount={mine.missed_pickups !== null}
           celebrate={justBooked}
           onCancelled={() => {
             setJustBooked(false)
@@ -171,9 +182,13 @@ export function Book() {
           onFoodChanged={() => reload({ days: false, food: true })}
           onLoggedOut={forget}
         />
+      ) : mine.missed_pickups?.paused ? (
+        // 3 missed pickups in a year (18 Nov): no times to choose, and why.
+        <BookingPaused saying={mine.missed_pickups.saying ?? ''} />
       ) : (
         <ChooseTime
           days={days}
+          missed={mine.missed_pickups}
           allowedOn={mine.next_pickup_allowed_on}
           cancelledDays={mine.cancelled_days}
           holdMinutes={mine.limits.hold_minutes}
@@ -191,6 +206,26 @@ export function Book() {
         />
       )}
     </div>
+  )
+}
+
+/**
+ * Online booking paused by missed pickups (the president's ask, 18 Nov). The server
+ * says why, and when it comes back by itself. Walk-ins still work.
+ */
+function BookingPaused({ saying }: { saying: string }) {
+  return (
+    <>
+      <PageHeading>Book a pickup</PageHeading>
+      <div className="notice ran-out" role="status">
+        <p>{saying}</p>
+        <p className="actions">
+          <Link className="button secondary" to="/">
+            See the pickup days
+          </Link>
+        </p>
+      </div>
+    </>
   )
 }
 
@@ -223,6 +258,7 @@ const STATUS_TEXT: Record<BookingStatus, string> = {
 
 function ChooseTime({
   days,
+  missed,
   allowedOn,
   cancelledDays,
   holdMinutes,
@@ -235,6 +271,7 @@ function ChooseTime({
   onLoggedOut,
 }: {
   days: PickupDay[]
+  missed: MissedPickups | null
   allowedOn: string | null
   cancelledDays: MyBooking['cancelled_days']
   holdMinutes: number
@@ -325,6 +362,21 @@ function ChooseTime({
         {idleMinutes < holdMinutes && `, but let go if you do nothing for ${idleMinutes} minutes`}. All times are
         Newfoundland time.
       </p>
+      {/* Missed pickups (18 Nov): said before it happens, so it's fair. A note after one,
+          a warning when one more would pause online booking, or the rule itself. */}
+      {missed?.saying ? (
+        <p className="notice" role="status">
+          {missed.level === 'warning' ? <strong>{missed.saying}</strong> : missed.saying}
+        </p>
+      ) : (
+        missed && (
+          <p className="muted">
+            If you can't come, cancel before booking closes:{' '}
+            {missed.limit === 1 ? 'a missed pickup pauses' : `${missed.limit} missed pickups in a year pause`} online
+            booking.
+          </p>
+        )
+      )}
       {ranOut && (
         <RanOut
           ranOut={ranOut}
@@ -528,11 +580,14 @@ function OpensIn({ opensAt, seconds, onOpened }: { opensAt: string; seconds: num
 
 function YourBooking({
   booking,
+  missedPickupsCount,
   celebrate,
   onCancelled,
   onLoggedOut,
 }: {
   booking: BookingDetails
+  // Missed pickups pause online booking (18 Nov): say that cancelling isn't one.
+  missedPickupsCount: boolean
   celebrate: boolean
   onCancelled: () => void
   onLoggedOut: () => void
@@ -660,6 +715,7 @@ function YourBooking({
         <>
           <p>
             You can cancel until {showDayAndClock(booking.cancel_until)}
+            {missedPickupsCount && " Cancelling doesn't count as a missed pickup."}
           </p>
           <button type="button" className="danger" onClick={() => setAskingToCancel(true)}>
             <Icon name="warning" className="button-icon" /> Cancel this booking

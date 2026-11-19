@@ -225,6 +225,17 @@ function SettingsForm({ page: first, onLoggedOut }: { page: SettingsPage; onLogg
         </label>
       </Group>
 
+      {/* The president's ask, decided 18 Nov: missed pickups pause online booking. Walk-ins still work. */}
+      <Group
+        title="Missed pickups"
+        about="This many missed pickups pause a student's online booking. They can still come as a walk-in, and a volunteer can turn online booking back on from the Walk-in page."
+      >
+        <div className="settings-grid">
+          {number('no_show_limit', 'Missed pickups that pause online booking', '0 turns this off.')}
+          {number('no_show_window_days', 'A missed pickup counts for, days', '365 is a year.')}
+        </div>
+      </Group>
+
       <Group
         title="Privacy"
         about="Booking details are deleted after this many days, once their totals are saved. A shorter time deletes more at the next jobs run."
