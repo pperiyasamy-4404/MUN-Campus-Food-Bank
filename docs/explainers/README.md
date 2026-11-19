@@ -32,6 +32,7 @@ Plain-English pages written while the system was built, one for each step, with 
 - [meeting-prep.html](meeting-prep.html): the one-page cheat sheet for the 17 November meeting, kept as a record
 - [link2feed-and-new-ideas.html](link2feed-and-new-ideas.html): the president's four asks after the meeting (18 November)
 - [link2feed-how-it-works.html](link2feed-how-it-works.html): how the Link2Feed connection would work once there's an API key
+- [link2feed-redesign.html](link2feed-redesign.html): Link2Feed at the centre: what we take, give and keep, what's removed, login choices, concerns, build steps, and boxes for answers (19 November)
 - [no-shows-plan.html](no-shows-plan.html): 3 missed pickups in a year pause online booking: the plan, why, and what it looks like (built 18 November)
 
 **Built after the meeting**
