@@ -19,6 +19,8 @@ backend/errors.log*
 # The pretend Link2Feed's made-up people (app/link2feed.py), the server's and the demo's
 backend/pretend_link2feed*.json
 backend/pretend_link2feed*.tmp
+backend/pretend_inbox*.json
+backend/pretend_inbox*.tmp
 
 # Hypothesis keeps the examples it tried here (tests/test_stock_property.py)
 .hypothesis/

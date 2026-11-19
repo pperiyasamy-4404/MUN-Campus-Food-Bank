@@ -36,7 +36,8 @@ The story it sets up (16 Nov: everything the pages can show, for a demo video):
 - Link2Feed (19 Nov): every student is in a pretend Link2Feed, with the MCP the last
   3 digits of their ID number, 4 times. Booking asks for it first (L10). 202300021 had
   food at another food bank 10 days ago, so Link2Feed's visit says too soon (L11).
-  202300022 to 202300025 are in Link2Feed only, never here yet: first walk-ins.
+  202300022 to 202300025 are in Link2Feed only, never here yet: first walk-ins, or a
+  first password by email (L7), which lands in the demo's pretend inbox.
 
 Nothing runs the jobs script here, so the 6 pm no-show stays undone unless you
 run it yourself. Stop the demo with Ctrl+C. Run it again for a fresh start.
@@ -58,6 +59,8 @@ config.database_url = config.test_database_url
 config.cookie_secure = False
 # The demo's own pretend Link2Feed, made fresh each run (fill_link2feed below).
 config.pretend_link2feed_file = str(BACKEND_DIR / "pretend_link2feed_demo.json")
+# And its own pretend inbox, emptied each run, for the password emails (L7).
+config.pretend_inbox_file = str(BACKEND_DIR / "pretend_inbox_demo.json")
 
 from alembic import command  # noqa: E402
 from alembic.config import Config as AlembicConfig  # noqa: E402
@@ -68,6 +71,7 @@ from sqlalchemy import create_engine, select, text  # noqa: E402
 from app.db import SessionLocal  # noqa: E402
 from app.deps import get_now  # noqa: E402
 from app.link2feed import CAMPUS_FOOD_BANK, PretendLink2Feed  # noqa: E402
+from app.mail import PretendMailer  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Item, MissedPickup, PickupDay, Slot, Student, Variety, WeeklyItemTotal, WeeklyTotal  # noqa: E402
 from app.sample_data import add_sample_data  # noqa: E402
@@ -347,6 +351,9 @@ def main() -> None:
     empty_test_database()
     codes = fill(demo_now())
     fill_link2feed(demo_now())
+    PretendMailer(Path(config.pretend_inbox_file)).start_empty()
+    # The password emails link back to this demo (L7).
+    config.site_url = f"http://localhost:{port}"
 
     app.dependency_overrides[get_now] = demo_now
     serve_the_website()
@@ -366,6 +373,8 @@ def main() -> None:
     print("  202300021   had food at another food bank 10 days ago: Link2Feed says too soon")
     print("To book, each student's MCP (pretend Link2Feed): the last 3 digits of their ID, 4 times.")
     print(f"  202300005   MCP {demo_mcp('202300005')}")
+    print("A first password by email: Log in > Get a password link, with 202300022 to 025 (no password yet).")
+    print(f"  The email arrives in the pretend inbox: http://localhost:{port}/pretend-inbox")
     print()
     print(f"Open http://localhost:{port}   (Ctrl+C stops it)")
 

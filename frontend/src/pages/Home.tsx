@@ -36,8 +36,8 @@ export function Home() {
               <Link className="button" to="/login">
                 Log in to book
               </Link>
-              <Link className="button ghost" to="/setup">
-                First time? Set up your account
+              <Link className="button ghost" to="/password-link">
+                First time? Get your password
               </Link>
             </>
           )}

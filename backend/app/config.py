@@ -47,6 +47,13 @@ class Config(BaseSettings):
     # Where the pretend Link2Feed keeps its made-up people (app/link2feed.py), until the
     # food bank has a real API key. Never committed. The demo uses a file of its own.
     pretend_link2feed_file: str = str(BACKEND_DIR / "pretend_link2feed.json")
+    # Where the pretend email service puts what it "sends" (app/mail.py), until there's a
+    # real one. It stands for the students' own inboxes. Never committed.
+    pretend_inbox_file: str = str(BACKEND_DIR / "pretend_inbox.json")
+    # The website's own address, for the links in emails. Set, never taken from the
+    # request: a request saying it came for another website would otherwise get a
+    # password link pointing there (password-reset poisoning). Here: the Vite dev server.
+    site_url: str = "http://localhost:5173"
 
     @field_validator("secret_key")
     @classmethod

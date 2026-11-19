@@ -138,8 +138,13 @@ def give_student_setup_code(
     return issued
 
 
-def find_or_make_student(db: Session, hashed: str, volunteer: Staff, now: datetime, lock: bool = False) -> tuple[Student, bool]:
+def find_or_make_student(
+    db: Session, hashed: str, volunteer: Staff | None, now: datetime, lock: bool = False
+) -> tuple[Student, bool]:
     """The account for this card, made now if it's the first time. Returns it, and whether it's new.
+
+    volunteer=None: the student is making it themselves, asking for their first
+    password by email after Link2Feed matched them (L7).
 
     Two volunteers typing the same new card at the same second both find no
     account and both try to make one. The database's one-card-one-account rule
@@ -153,7 +158,7 @@ def find_or_make_student(db: Session, hashed: str, volunteer: Staff, now: dateti
         return student, False
     try:
         with db.begin_nested():
-            student = Student(id_hash=hashed, created_at=now, created_by_staff_id=volunteer.id)
+            student = Student(id_hash=hashed, created_at=now, created_by_staff_id=volunteer.id if volunteer else None)
             db.add(student)
             db.flush()
     except IntegrityError as error:
@@ -421,7 +426,8 @@ def log(
     student: Student | None = None,
     staff: Staff | None = None,
 ) -> None:
-    """One line in the audit log (R4). by=None means the setup script."""
+    """One line in the audit log (R4). by=None means the setup script, or a student by
+    themselves (a password link by email, L7): the action says which."""
     db.add(
         AuditLog(
             at=now,
