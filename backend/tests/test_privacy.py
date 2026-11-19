@@ -1,7 +1,7 @@
 """P10: the ID number never appears in web addresses, logs or error messages.
 
-One test takes an ID number through everything that touches it: the counter,
-setup, a wrong password, a mistyped number, logging in. Every log line, every
+One test takes an ID number through everything that touches it: a password
+link by email, a wrong password, a mistyped number, logging in. Every log line, every
 answer and every database row is then searched for the number. A second test
 does the same for walk-ins and handing over a bag (step 7).
 """
@@ -33,7 +33,6 @@ from tests.helpers import (
     mcp_of,
     sign_up,
     stop_the_clock_at,
-    volunteer_with_password,
 )
 
 NOW = datetime(2026, 11, 8, 21, 0, tzinfo=UTC)
@@ -54,33 +53,32 @@ def every_log_line(caplog):
     return caplog
 
 
-def test_the_id_number_is_never_in_an_answer_a_log_or_the_database(every_log_line, client, db_with_settings):
+def test_the_id_number_is_never_in_an_answer_a_log_or_the_database(every_log_line, client, db_with_settings, link2feed, mailer):
     db = db_with_settings
     stop_the_clock_at(NOW)
-    volunteer_with_password(db, NOW, "Sam")
-    counter = client
+    sign_up(link2feed, ID_NUMBER)
     answers = []
 
     def send(path, body):
-        response = counter.post(path, json=body)
+        response = client.post(path, json=body)
         answers.append(response)
         return response
 
-    send("/api/staff/login", {"username": "Sam", "password": PASSWORD})
-    code = send("/api/student-setup-codes", {"never_in_old_system": True, "id_number": ID_NUMBER}).json()["setup_code"]
-    send("/api/student-setup-codes", {"never_in_old_system": True, "id_number": TYPO})
+    # A first password by email (L7), with a mistyped number on the way.
+    send("/api/password-link", {"id_number": TYPO, "mcp": mcp_of(ID_NUMBER)})
+    send("/api/password-link", {"id_number": ID_NUMBER, "mcp": "999999999999"})
+    send("/api/password-link", {"id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)})
+    secret = mailer.inbox()[0].body.split("#", 1)[1].split()[0]
+    send("/api/set-password", {"link": secret, "new_password": "short"})
+    send("/api/set-password", {"link": secret, "new_password": PASSWORD})
     send("/api/logout", {})
-    send("/api/student/setup", {"id_number": TYPO, "setup_code": code, "new_password": PASSWORD})
-    send("/api/student/setup", {"id_number": ID_NUMBER, "setup_code": "AAAA-AAAA", "new_password": PASSWORD})
-    send("/api/student/setup", {"id_number": ID_NUMBER, "setup_code": code, "new_password": "short"})
-    send("/api/student/setup", {"id_number": ID_NUMBER, "setup_code": code, "new_password": PASSWORD})
     send("/api/student/login", {"id_number": ID_NUMBER, "password": "wrong guess"})
     send("/api/student/login", {"id_number": TYPO, "password": PASSWORD})
     send("/api/student/login", {"id_number": f"{ID_NUMBER[:4]} {ID_NUMBER[4:]}", "password": PASSWORD})
-    answers.append(counter.get("/api/me"))
+    answers.append(client.get("/api/me"))
 
     # Each kind of answer came up at least once, so the search below means something.
-    assert {response.status_code for response in answers} >= {200, 201, 204, 401, 422}
+    assert {response.status_code for response in answers} >= {200, 204, 401, 422}
 
     places = {
         "the web addresses": [str(response.request.url) for response in answers],

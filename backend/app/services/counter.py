@@ -368,20 +368,14 @@ def _why_not_walk_in(
     student: Student,
     day: PickupDay,
     settings: Settings,
-    old_system_pickup_on: date | None = None,
     link2feed_allows: date | None = None,
 ) -> tuple[str | None, Booking | None]:
     """Why this student can't be served as a walk-in today, and any booking it would cancel.
 
     The pickup gap has no exception (decided 7 Nov): one pickup every 30 days, however they come.
-    A pickup in the old system, typed by the volunteer, counts too (decided 12 Nov). So does
-    their last visit at any food bank, from Link2Feed (L11, L15).
+    Their last visit at any food bank, from Link2Feed, counts too (L11, L15).
     """
-    allowed_on = _latest(
-        booking_rules.next_pickup_allowed_on(db, student, settings),
-        _after_old_system(old_system_pickup_on, settings),
-        link2feed_allows,
-    )
+    allowed_on = _latest(booking_rules.next_pickup_allowed_on(db, student, settings), link2feed_allows)
     if allowed_on is not None and day.pickup_date < allowed_on:
         return f"Not yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}.", None
     upcoming = booking_rules.upcoming_booking(db, student)
@@ -395,13 +389,6 @@ def _why_not_walk_in(
     return None, upcoming
 
 
-def _after_old_system(old_system_pickup_on: date | None, settings: Settings) -> date | None:
-    """The first day a pickup in the old system allows, if one was typed."""
-    if old_system_pickup_on is None:
-        return None
-    return old_system_pickup_on + timedelta(days=settings.pickup_gap_days)
-
-
 def _latest(*dates: date | None) -> date | None:
     return max((d for d in dates if d is not None), default=None)
 
@@ -411,36 +398,19 @@ def _next_pickup_if_served(db: Session, day: PickupDay, settings: Settings) -> d
     return booking_rules.first_pickup_day_from(db, day.pickup_date + timedelta(days=settings.pickup_gap_days))
 
 
-NEW_CARD_QUESTION = 'This card is new here. Choose their last pickup in the old system, or tick "No pickup in the old system".'
 
-
-def check_walk_in(
-    db: Session,
-    id_number: str,
-    now: datetime,
-    old_system_pickup_on: date | None = None,
-    old_system_answered: bool = True,
-    link2feed_allows: date | None = None,
-) -> WalkInCheck:
+def check_walk_in(db: Session, id_number: str, now: datetime, link2feed_allows: date | None = None) -> WalkInCheck:
     """Can this card be served as a walk-in now? Saves nothing.
 
-    old_system_pickup_on: their last pickup in the food bank's old system, from
-    the old records (decided 12 Nov). Example: food the old way on 12 November,
-    a walk-in on 19 November is refused, even with no account here yet.
-
     link2feed_allows: the first date their visits at every food bank allow (L15).
-    With Link2Feed, the counter no longer asks about the old system: Link2Feed is it.
+    Example: food downtown on 12 November, a walk-in here on 19 November is refused,
+    even with no account here yet. No old-system question since 19 Nov: Link2Feed is it.
     """
     settings = food_bank_settings(db)
     day = _open_for_walk_ins(db, now)
-    accounts.check_old_system_pickup(old_system_pickup_on, now)
     student = db.scalar(select(Student).where(Student.id_hash == id_hash(id_number)))
-    if student is None and not old_system_answered:
-        # A card new here: the old records are the only way to know its last pickup.
-        # A card with an account isn't asked: its pickups here count (15 Nov, Prakash).
-        raise accounts.OldSystemQuestion(NEW_CARD_QUESTION)
     if student is None:
-        allowed_on = _latest(_after_old_system(old_system_pickup_on, settings), link2feed_allows)
+        allowed_on = link2feed_allows
         if allowed_on is not None and day.pickup_date < allowed_on:
             why_not = f"Not yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}."
             return WalkInCheck(can_serve=False, why_not=why_not, new_account=True)
@@ -449,7 +419,7 @@ def check_walk_in(
         )
     standing = missed_pickups.standing(db, student.id, settings, now)
     paused = standing if standing.paused else None
-    reason, upcoming = _why_not_walk_in(db, student, day, settings, old_system_pickup_on, link2feed_allows)
+    reason, upcoming = _why_not_walk_in(db, student, day, settings, link2feed_allows)
     if reason is not None:
         return WalkInCheck(can_serve=False, why_not=reason, new_account=False, paused=paused)
     cancels_on = db.get(PickupDay, upcoming.pickup_day_id).pickup_date if upcoming else None
@@ -478,8 +448,6 @@ def record_walk_in(
     cancel_booking: bool,
     staff: Staff,
     now: datetime,
-    old_system_pickup_on: date | None = None,
-    old_system_answered: bool = True,
     link2feed_allows: date | None = None,
 ) -> RecordedWalkIn:
     """A walk-in was served, in one transaction (W1, W4).
@@ -503,18 +471,12 @@ def record_walk_in(
     settings = food_bank_settings(db)
     day = _open_for_walk_ins(db, now)
 
-    # 1.
-    # A card new here can't be recorded without its old-system answer (15 Nov).
-    if not old_system_answered and db.scalar(select(Student.id).where(Student.id_hash == id_hash(id_number))) is None:
-        raise accounts.OldSystemQuestion(NEW_CARD_QUESTION)
-    # Locked. Two counters typing the same new card at once: the second uses the
+    # 1. Locked. Two counters typing the same new card at once: the second uses the
     # first's new account, then finds today's walk-in and is refused (21.5).
     student, new_account = accounts.find_or_make_student(db, id_hash(id_number), staff, now, lock=True)
-    # A pickup in the old system counts toward the gap (decided 12 Nov).
-    accounts.record_old_system_pickup(db, student, old_system_pickup_on, staff, now)
 
     # 2.
-    reason, upcoming = _why_not_walk_in(db, student, day, settings, link2feed_allows=link2feed_allows)
+    reason, upcoming = _why_not_walk_in(db, student, day, settings, link2feed_allows)
     if reason is not None:
         raise Problem(reason)
 

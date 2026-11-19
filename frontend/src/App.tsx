@@ -74,11 +74,11 @@ function App() {
                 </StaffOnly>
               }
             />
-            {/* Accounts (15 Nov): students' setup codes, and staff for coordinators. The old addresses still work. */}
+            {/* Accounts (15 Nov): staff accounts, for coordinators. Students' setup codes went on 19 Nov (L7). */}
             <Route
               path="accounts"
               element={
-                <StaffOnly>
+                <StaffOnly coordinator>
                   <Accounts />
                 </StaffOnly>
               }
@@ -133,8 +133,8 @@ function App() {
                 </StaffOnly>
               }
             />
-            <Route path="coordinator/volunteers" element={<Navigate to="/accounts?who=staff" replace />} />
-            <Route path="volunteers" element={<Navigate to="/accounts?who=staff" replace />} />
+            <Route path="coordinator/volunteers" element={<Navigate to="/accounts" replace />} />
+            <Route path="volunteers" element={<Navigate to="/accounts" replace />} />
             {/* Development only: every colour, button, badge and alert on one page (MUN theme, 12 Nov). */}
             {import.meta.env.DEV && <Route path="style-guide" element={<StyleGuide />} />}
             <Route path="*" element={<NotFound />} />

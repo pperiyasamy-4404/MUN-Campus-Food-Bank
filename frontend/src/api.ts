@@ -96,8 +96,6 @@ export type IssuedCode = {
   setup_code: string // like "K7QM-4TXP"
   expires_at: string
   new_account: boolean
-  // For a student: the first day the pickup gap allows, if that's still to come (old-system pickups, decided 12 Nov).
-  next_pickup_on?: string | null
 }
 
 /** One staff account on the Staff page: a volunteer or a coordinator (several since 11 Nov). */

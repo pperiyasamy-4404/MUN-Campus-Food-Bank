@@ -120,9 +120,8 @@ PASSWORD = "blue kettle on the stove"
 
 
 def student_with_password(db, now: datetime, id_number: str = ID_NUMBER, password: str = PASSWORD) -> Student:
-    """A student who got a setup code at the counter and chose a password with it."""
-    issued = accounts.give_student_setup_code(db, id_number, make_staff(db), now)
-    return accounts.set_student_password(db, id_number, issued.code, password, None, now)
+    """A student who has chosen a password (from the emailed link, L7)."""
+    return accounts.student_for_demo(db, id_number, password, now, make_staff(db))
 
 
 def coordinator(db, username: str = "Alex") -> Staff:

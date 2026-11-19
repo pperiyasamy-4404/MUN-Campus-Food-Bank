@@ -98,6 +98,14 @@ def test_the_link_lasts_an_hour(client, setup, mailer):
     assert (response.status_code, response.json()) == (410, {"detail": LINK_GONE})
 
 
+def test_a_new_password_needs_8_characters(client, setup, mailer):
+    ask(client)
+
+    response = choose(client, secret_in(mailer.inbox()[0]), "short")
+
+    assert response.json()["detail"][0]["msg"] == "Choose a password of at least 8 characters."
+
+
 def test_a_made_up_link_does_nothing(client, setup):
     assert choose(client, "not-a-real-link").status_code == 410
     assert choose(client, "x" * 500).status_code == 410

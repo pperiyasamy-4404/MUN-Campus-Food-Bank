@@ -1,28 +1,25 @@
 """The account rules, checked straight from app/services/accounts.py, with no web addresses.
 
-Setup codes (R1, R3), passwords (P6, P8), slowing down wrong tries (P9), and
+Staff setup codes (R3), passwords (P6, P8), slowing down wrong tries (P9), and
 the audit log (R4). The web side is in test_login_api.py.
 """
 
 import threading
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import AuditLog, LoginFailure, LoginSession, Settings, SetupCode, Staff, Student
+from app.models import AuditLog, LoginFailure, LoginSession, Settings, SetupCode, Staff
 from app.security import passwords, wrong_tries
 from app.security.keyed_hash import id_hash, username_hash
 from app.security.passwords import password_matches
 from app.security.sessions import start_session
-from app.security.setup_codes import ALPHABET, setup_code_hash
 from app.security.wrong_tries import device_cookie_for
 from app.services import accounts
-from app.services import booking as booking_rules
 from app.services.accounts import (
     WRONG_STAFF_PASSWORD,
-    WRONG_STUDENT_CODE,
     WRONG_STUDENT_PASSWORD,
     AccountProblem,
     NameTaken,
@@ -54,191 +51,6 @@ def log_actions(db) -> list[tuple[str, int | None, int | None, int | None]]:
     return [tuple(row) for row in rows]
 
 
-def code_of(db, student: Student) -> SetupCode | None:
-    return db.scalar(select(SetupCode).where(SetupCode.student_id == student.id))
-
-
-def student_has_password(db, id_number: str, password: str, now: datetime = NOW) -> bool:
-    try:
-        accounts.log_in_student(db, id_number, password, None, now)
-    except WrongDetails:
-        return False
-    return True
-
-
-# ---------- at the counter (R1) ----------
-
-
-def test_a_new_card_gets_an_account_and_a_setup_code(db_with_settings):
-    db = db_with_settings
-    volunteer = make_staff(db, "Sam")
-
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, volunteer, NOW)
-
-    student = db.scalar(select(Student))
-    assert issued.new_account
-    assert student.id_hash == id_hash(ID_NUMBER)
-    assert student.password_hash is None
-    assert student.created_by_staff_id == volunteer.id
-    # Like K7QM-4TXP, with no 0/O or 1/I/L to misread.
-    first, second = issued.code.split("-")
-    assert len(first) == len(second) == 4
-    assert set(first + second) <= set(ALPHABET)
-    # Only the code's HMAC is saved, and it runs out in 7 days (the sample setting).
-    saved = code_of(db, student)
-    assert saved.code_hash == setup_code_hash(issued.code)
-    assert issued.expires_at == saved.expires_at == NOW + timedelta(days=7)
-    # R4: who made the account and who gave the code.
-    assert log_actions(db) == [
-        ("created_student", volunteer.id, student.id, None),
-        ("issued_setup_code", volunteer.id, student.id, None),
-    ]
-
-
-def test_a_pickup_in_the_old_system_starts_the_gap(db_with_settings):
-    """Food on Sunday 1 November the old way, a code on Sunday 8 November: booking waits 30 days from the 1st."""
-    db = db_with_settings
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db, "Sam"), NOW, date(2026, 11, 1))
-
-    student = db.scalar(select(Student))
-    assert (student.old_system_pickup_on, student.last_pickup_on) == (date(2026, 11, 1), None)
-    assert booking_rules.next_pickup_allowed_on(db, student, db.get(Settings, 1)) == date(2026, 12, 1)
-    assert issued.student is student
-    assert log_actions(db)[1][0] == "recorded_old_system_pickup"
-
-
-def test_a_later_code_without_the_date_keeps_it(db_with_settings):
-    db = db_with_settings
-    sam = make_staff(db, "Sam")
-    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW, date(2026, 11, 1))
-
-    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW + timedelta(days=1))
-
-    assert db.scalar(select(Student)).old_system_pickup_on == date(2026, 11, 1)
-
-
-def test_an_older_old_system_date_never_replaces_a_later_one(db_with_settings):
-    """C3 (review, 14 Nov): 5 November at the first code, then 1 October from an older
-    paper record at a password reset. The gap keeps counting from 5 November."""
-    db = db_with_settings
-    sam = make_staff(db, "Sam")
-    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW, date(2026, 11, 5))
-
-    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW + timedelta(days=1), date(2026, 10, 1))
-
-    assert db.scalar(select(Student)).old_system_pickup_on == date(2026, 11, 5)
-    assert [action for action, *_ in log_actions(db)].count("recorded_old_system_pickup") == 1
-
-
-def test_a_later_old_system_date_replaces_an_earlier_one(db_with_settings):
-    db = db_with_settings
-    sam = make_staff(db, "Sam")
-    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW, date(2026, 10, 1))
-
-    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW + timedelta(days=1), date(2026, 11, 5))
-
-    assert db.scalar(select(Student)).old_system_pickup_on == date(2026, 11, 5)
-
-
-def test_the_old_system_pickup_cannot_be_in_the_future(db_with_settings):
-    db = db_with_settings
-
-    with pytest.raises(AccountProblem, match="can't be in the future"):
-        accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db, "Sam"), NOW, date(2026, 11, 9))
-
-
-def test_the_student_chooses_a_password_with_their_code(db_with_settings):
-    db = db_with_settings
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db), NOW)
-
-    student = accounts.set_student_password(db, ID_NUMBER, issued.code, PASSWORD, None, NOW)
-
-    # P8: stored only as an argon2 hash.
-    assert student.password_hash.startswith("$argon2id$")
-    assert PASSWORD not in student.password_hash
-    assert student_has_password(db, ID_NUMBER, PASSWORD)
-    # The first password is not a reset, so the student isn't told about one (R4).
-    assert student.password_reset_at is None
-
-
-def test_a_setup_code_works_once(db_with_settings):
-    db = db_with_settings
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db), NOW)
-    accounts.set_student_password(db, ID_NUMBER, issued.code, PASSWORD, None, NOW)
-
-    with pytest.raises(WrongDetails):
-        accounts.set_student_password(db, ID_NUMBER, issued.code, "someone else's choice", None, NOW)
-    assert student_has_password(db, ID_NUMBER, PASSWORD)
-
-
-def test_a_setup_code_runs_out_after_the_setup_code_lifetime(db_with_settings):
-    db = db_with_settings
-    staff = make_staff(db)
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, staff, NOW)
-
-    with pytest.raises(WrongDetails) as refusal:
-        accounts.set_student_password(db, ID_NUMBER, issued.code, PASSWORD, None, NOW + timedelta(days=7))
-    assert refusal.value.message == WRONG_STUDENT_CODE
-
-    # A second before, it still works.
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, staff, NOW)
-    accounts.set_student_password(db, ID_NUMBER, issued.code, PASSWORD, None, NOW + timedelta(days=7, seconds=-1))
-
-
-def test_a_code_only_works_with_the_card_it_was_given_for(db_with_settings):
-    db = db_with_settings
-    staff = make_staff(db)
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, staff, NOW)
-    accounts.give_student_setup_code(db, OTHER_ID_NUMBER, staff, NOW)
-
-    with pytest.raises(WrongDetails):
-        accounts.set_student_password(db, OTHER_ID_NUMBER, issued.code, PASSWORD, None, NOW)
-
-
-def test_a_new_code_replaces_the_old_one(db_with_settings):
-    db = db_with_settings
-    staff = make_staff(db)
-    first = accounts.give_student_setup_code(db, ID_NUMBER, staff, NOW)
-
-    second = accounts.give_student_setup_code(db, ID_NUMBER, staff, NOW)
-
-    assert not second.new_account
-    assert len(db.scalars(select(SetupCode)).all()) == 1
-    with pytest.raises(WrongDetails):
-        accounts.set_student_password(db, ID_NUMBER, first.code, PASSWORD, None, NOW)
-    accounts.set_student_password(db, ID_NUMBER, second.code, PASSWORD, None, NOW)
-
-
-def test_a_forgotten_password_is_reset_with_a_new_code(db_with_settings):
-    """R1, R4: the old password works until the new code is used, then the student
-    is logged out everywhere and sees "password reset on DATE"."""
-    db = db_with_settings
-    student = student_with_password(db, NOW)
-    start_session(db, student, NOW)  # logged in on a flatmate's laptop
-    later = NOW + timedelta(days=3)
-
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db), later)
-
-    # A code given by mistake locks nobody out.
-    assert student_has_password(db, ID_NUMBER, PASSWORD, later)
-    assert student.password_reset_at is None
-
-    accounts.set_student_password(db, ID_NUMBER, issued.code, "a brand new phrase", None, later)
-
-    assert not student_has_password(db, ID_NUMBER, PASSWORD, later)
-    assert student_has_password(db, ID_NUMBER, "a brand new phrase", later)
-    assert student.password_reset_at == later
-    assert db.scalars(select(LoginSession).where(LoginSession.student_id == student.id)).all() == []
-
-
-def test_the_password_can_not_be_the_id_number(db_with_settings):
-    db = db_with_settings
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db), NOW)
-
-    with pytest.raises(AccountProblem, match="isn't your ID number"):
-        accounts.set_student_password(db, ID_NUMBER, issued.code, ID_NUMBER, None, NOW)
-
-
 # ---------- logging in (P6, P9) ----------
 
 
@@ -250,7 +62,7 @@ def test_every_wrong_login_gets_the_same_words(db_with_settings, case):
     """So the answer never tells anyone whether a number has an account (P9)."""
     db = db_with_settings
     if case == "no password chosen yet":
-        accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db), NOW)
+        accounts.find_or_make_student(db, id_hash(ID_NUMBER), make_staff(db), NOW)
     if case == "wrong password":
         student_with_password(db, NOW)
     password = PASSWORD if case != "wrong password" else WRONG
@@ -315,18 +127,6 @@ def test_numbers_with_no_account_are_slowed_down_too(db_with_settings):
         accounts.log_in_student(db, ID_NUMBER, WRONG, None, NOW)
 
 
-def test_wrong_setup_codes_count_as_wrong_tries(db_with_settings):
-    """Or a guesser would try codes instead of passwords."""
-    db = db_with_settings
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db), NOW)
-    for _ in range(5):
-        with pytest.raises(WrongDetails):
-            accounts.set_student_password(db, ID_NUMBER, "AAAA-AAAA", PASSWORD, None, NOW)
-
-    with pytest.raises(TooManyTries):
-        accounts.set_student_password(db, ID_NUMBER, issued.code, PASSWORD, None, NOW)
-
-
 def test_one_numbers_wrong_tries_do_not_slow_down_another(db_with_settings):
     db = db_with_settings
     student_with_password(db, NOW)
@@ -383,17 +183,6 @@ def test_a_phone_that_logged_in_before_skips_the_computers_limit(db_with_setting
     accounts.log_in_student(db, ID_NUMBER, PASSWORD, phone, NOW, client_ip=CAMPUS_IP)
 
 
-def test_wrong_setup_codes_count_toward_the_computers_limit_too(db_with_settings, monkeypatch):
-    monkeypatch.setattr(wrong_tries, "IP_TRIES", 3)
-    db = db_with_settings
-    for n in range(3):
-        with pytest.raises(WrongDetails):
-            accounts.set_student_password(db, f"99900000{n}", "AAAA-AAAA", PASSWORD, None, NOW, client_ip=CAMPUS_IP)
-
-    with pytest.raises(TooManyTries):
-        accounts.log_in_student(db, "999000009", WRONG, None, NOW, client_ip=CAMPUS_IP)
-
-
 # A letter like é can arrive as one character (U+00E9) or as e plus an accent (U+0301).
 CAFE_ONE_CHARACTER = "café au lait"
 CAFE_TWO_CHARACTERS = "café au lait"
@@ -416,31 +205,6 @@ def test_a_password_saved_before_14_november_still_works_and_is_saved_again(db_w
     accounts.log_in_student(db, ID_NUMBER, CAFE_TWO_CHARACTERS, None, NOW)
 
     assert passwords._hasher.verify(student.password_hash, CAFE_ONE_CHARACTER)
-
-
-def test_a_new_code_can_log_the_student_out_everywhere_at_once(db_with_settings):
-    """X5d (review, 14 Nov): "my flatmate knows my password". Without this, the flatmate
-    stays logged in until the student uses the new code, and could cancel the booking."""
-    db = db_with_settings
-    student = student_with_password(db, NOW)
-    start_session(db, student, NOW)
-    sam = make_staff(db, "Sam")
-
-    accounts.give_student_setup_code(db, ID_NUMBER, sam, NOW, log_out_everywhere=True)
-
-    assert db.scalars(select(LoginSession).where(LoginSession.student_id == student.id)).all() == []
-    assert ("logged_out_everywhere", sam.id, student.id, None) in log_actions(db)
-
-
-def test_a_new_code_keeps_other_logins_unless_asked(db_with_settings):
-    """As before: a code given by mistake changes nothing until it's used."""
-    db = db_with_settings
-    student = student_with_password(db, NOW)
-    start_session(db, student, NOW)
-
-    accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db, "Sam"), NOW)
-
-    assert db.scalars(select(LoginSession).where(LoginSession.student_id == student.id)).all() != []
 
 
 def test_a_trusted_device_is_still_limited_to_5_tries(db_with_settings):
@@ -724,52 +488,6 @@ def test_two_coordinators_make_each_other_volunteers_at_the_same_moment(engine, 
     with Session(engine) as db:
         roles = dict(db.execute(select(Staff.username, Staff.role).where(Staff.id.in_(two_coordinators.values()))).all())
     assert roles == {"Race Alex": "coordinator", "Race Jordan": "volunteer"}
-
-
-@pytest.fixture
-def counter_staff(engine):
-    """The settings and Sam, saved for real, for two volunteers at the counter at once."""
-    with Session(engine) as db:
-        db.add(Settings(**TEST_SETTINGS))
-        sam = Staff(username="Race Sam", role="volunteer")
-        db.add(sam)
-        db.commit()
-        sam_id = sam.id
-    yield sam_id
-    with Session(engine) as tidy:
-        tidy.execute(delete(AuditLog).where(AuditLog.staff_id == sam_id))
-        tidy.execute(delete(Student).where(Student.id_hash == id_hash(ID_NUMBER)))
-        tidy.execute(delete(Staff).where(Staff.id == sam_id))
-        tidy.execute(delete(Settings))
-        tidy.commit()
-
-
-def test_two_volunteers_give_a_new_card_a_code_at_the_same_moment(engine, counter_staff):
-    """21.5 (14 Nov): both find no account and both make one. The second waits for the
-    first, and the database refuses its copy. It now uses the account just made,
-    instead of answering "Something went wrong"."""
-    results = {}
-
-    def second_counter():
-        with Session(engine) as db:
-            try:
-                issued = accounts.give_student_setup_code(db, ID_NUMBER, db.get(Staff, counter_staff), NOW, date(2026, 11, 1))
-                db.commit()
-                results["second"] = issued.new_account
-            except Exception as error:  # noqa: BLE001 - the 500 is exactly what this test looks for
-                results["second"] = type(error).__name__
-
-    with Session(engine) as db:
-        accounts.give_student_setup_code(db, ID_NUMBER, db.get(Staff, counter_staff), NOW, date(2026, 11, 1))
-        racer = threading.Thread(target=second_counter)
-        racer.start()
-        wait_until_someone_is_waiting_for_a_lock(engine)
-        db.commit()
-    racer.join(timeout=10)
-
-    assert results == {"second": False}
-    with Session(engine) as db:
-        assert len(db.scalars(select(Student).where(Student.id_hash == id_hash(ID_NUMBER))).all()) == 1
 
 
 def test_two_coordinators_add_the_same_name_at_the_same_moment(db_with_settings, monkeypatch):

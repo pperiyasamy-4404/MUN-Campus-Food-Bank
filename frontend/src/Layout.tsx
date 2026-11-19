@@ -107,7 +107,8 @@ export function Layout() {
                 Walk-in
               </Tab>
             )}
-            {account?.kind === 'staff' && (
+            {/* Coordinators only since 19 Nov: students' setup codes went (L7). */}
+            {account?.kind === 'staff' && account.role === 'coordinator' && (
               <Tab to="/accounts" shape="key">
                 Accounts
               </Tab>

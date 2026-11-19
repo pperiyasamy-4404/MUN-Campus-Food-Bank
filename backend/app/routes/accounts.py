@@ -1,67 +1,27 @@
-"""Making accounts and giving setup codes: at the counter (R1) and by coordinators (R3).
+"""Staff accounts and their setup codes, by coordinators (R3).
+
+Students don't get setup codes since 19 Nov: their password comes by email (L7).
 
 A setup code is shown once, in the answer to the request that made it. It is
 never saved, so nobody can look it up again later, not even a coordinator.
 """
 
-from datetime import date, datetime
+from datetime import datetime
 
 from fastapi import APIRouter
-from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ValidationInfo, field_validator
-from pydantic_core import PydanticCustomError
+from pydantic import BaseModel
 from sqlalchemy import func, select
 
-from app.deps import DB, CurrentCoordinator, CurrentStaff, Now
+from app.deps import DB, CurrentCoordinator, Now
 from app.models import SetupCode, Staff
-from app.security.inputs import IdNumber, NewUsername
+from app.security.inputs import NewUsername
 from app.services import accounts
-from app.services import booking as booking_rules
 from app.services.pickup_days import NEWFOUNDLAND
-from app.services.settings import food_bank_settings
 
 router = APIRouter(prefix="/api")
 
 
 # ---------- what comes in ----------
-
-
-class OldSystemIfNew(BaseModel):
-    """The old-system answer, asked only for a card new here (review S-4, 14 Nov).
-
-    The page sends none at first. If the card has no account here, the answer is a
-    form problem under the old-system box (OldSystemQuestion), and the page shows
-    the question. A card with an account answered when it was made, and its own
-    pickups here count, so nobody looks it up again. Setup codes since 14 Nov,
-    walk-ins since 15 Nov (Prakash).
-    """
-
-    never_in_old_system: bool = False
-    old_system_pickup_on: date | None = None
-
-    @field_validator("old_system_pickup_on")
-    @classmethod
-    def _not_both(cls, on: date | None, info: ValidationInfo) -> date | None:
-        if on is not None and info.data.get("never_in_old_system", False):
-            raise PydanticCustomError("old_system", "Choose a date or tick the box, not both.")
-        return on
-
-    @property
-    def answered_old_system(self) -> bool:
-        return self.never_in_old_system or self.old_system_pickup_on is not None
-
-
-def old_system_question(question: accounts.OldSystemQuestion) -> RequestValidationError:
-    """The same form problem as any other, under the old-system box, so the page shows it there."""
-    return RequestValidationError([{"loc": ("body", "old_system_pickup_on"), "msg": question.message, "type": "old_system"}])
-
-
-class StudentCard(OldSystemIfNew):
-    """The number on the MUN card the volunteer has just checked, for a setup code."""
-
-    id_number: IdNumber
-    # "My flatmate knows my password": end every login of the account now (review X5d).
-    log_out_everywhere: bool = False
 
 
 class NewVolunteer(BaseModel):
@@ -78,8 +38,6 @@ class SetupCodeOut(BaseModel):
     expires_at: datetime
     # True when this made the account, so the screen can say "New account".
     new_account: bool
-    # For a student: the first day the pickup gap allows, or None if they can book now.
-    next_pickup_on: date | None = None
 
 
 class VolunteerOut(BaseModel):
@@ -119,36 +77,6 @@ def volunteer_out(volunteer: Staff, code_expires_at: datetime | None, coordinato
 
 def setup_code_expiry(db: DB, volunteer: Staff) -> datetime | None:
     return db.scalar(select(SetupCode.expires_at).where(SetupCode.staff_id == volunteer.id))
-
-
-# ---------- at the counter ----------
-
-
-@router.post("/student-setup-codes", status_code=201)
-def give_student_setup_code(card: StudentCard, staff: CurrentStaff, db: DB, now: Now) -> SetupCodeOut:
-    """A new card gets an account and a code. A card with an account gets a new code,
-    which is how a forgotten password is reset (R1).
-
-    The answer never includes the ID number or its hash (P4).
-    """
-    try:
-        issued = accounts.give_student_setup_code(
-            db,
-            card.id_number.get_secret_value(),
-            staff,
-            now,
-            old_system_pickup_on=card.old_system_pickup_on,
-            log_out_everywhere=card.log_out_everywhere,
-            old_system_answered=card.answered_old_system,
-        )
-    except accounts.OldSystemQuestion as question:
-        raise old_system_question(question) from None
-    next_pickup_on = booking_rules.next_pickup_day(db, issued.student, food_bank_settings(db))
-    db.commit()
-    out = setup_code_out(issued)
-    today = now.astimezone(NEWFOUNDLAND).date()
-    out.next_pickup_on = next_pickup_on if next_pickup_on is not None and next_pickup_on > today else None
-    return out
 
 
 # ---------- the coordinators' Staff page ----------

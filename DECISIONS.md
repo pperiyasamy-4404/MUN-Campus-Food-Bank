@@ -1300,3 +1300,16 @@ Checked: 754 server tests, 73 page tests, 19 browser tests (walk-in.e2e.ts rewri
 **Not yet:** the old student setup page redirects to the new one; the counter's student setup codes go in step 6.
 
 Checked: 769 server tests (15 new), 73 page tests, 22 browser tests (3 new: the whole email flow from Log in to Book, the same words for numbers that don't match, and a used link).
+
+## 2026-11-19: Link2Feed, step 6: the old parts go
+
+With passwords by email (step 5), these had nothing left to do, so they went:
+- **Students' setup codes:** the Students side of Accounts, `POST /api/student-setup-codes`, `POST /api/student/setup`, the student Set up page (`/setup` now opens Get a password link), and their service functions. Volunteers' setup codes stay: that's how staff choose a password (R3).
+- **Accounts is for coordinators only:** with no students' codes, a volunteer has nothing there, so the tab shows for coordinators only, and the page says "For coordinators only" to anyone else.
+- **The old-system question:** its form part, its page helper, its styles, and the services' old-system arguments. A date already typed before Link2Feed (12 to 19 Nov) still counts toward the pickup gap: the column stays, nothing writes it.
+
+The demo, the dev accounts and the tests make students who already have a password with `accounts.student_for_demo()`, as if they'd used the emailed link. Nothing on the website calls it.
+
+Tests of setup codes for students and of the old-system question went with them (28 server tests, 2 page tests); their replacements are in test_password_links.py and test_counter_api.py (Link2Feed at the walk-in desk).
+
+Checked: 742 server tests, 71 page tests, 22 browser tests.
