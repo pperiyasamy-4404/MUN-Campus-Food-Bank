@@ -264,3 +264,11 @@ def test_the_food_banks_real_hours_fit_the_other_sample_settings():
     hours = [WeeklyHours(weekday, starts, ends) for weekday, starts, ends in SAMPLE_PICKUP_HOURS]
     assert rules.why_not_fit(SAMPLE_SETTINGS, hours) is None
     assert [(h.starts_at, h.ends_at) for h in hours] == [(time(15, 30), time(19, 30))] * 2
+
+
+def test_the_coordinator_changes_the_idle_minutes(client, alex_logged_in):
+    """Idle release (18 Nov): 3 minutes at the food bank, from 1 to 60."""
+    assert client.put("/api/settings", json=as_sent(idle_minutes=5)).status_code == 200
+    assert client.get("/api/settings").json()["settings"]["idle_minutes"] == 5
+    for refused in (0, 61):
+        assert client.put("/api/settings", json=as_sent(idle_minutes=refused)).status_code == 422

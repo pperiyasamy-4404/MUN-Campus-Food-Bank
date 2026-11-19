@@ -31,6 +31,7 @@ SETTING_NAMES = [
     "slot_minutes",
     "slot_capacity",
     "hold_minutes",
+    "idle_minutes",
     "item_limit",
     "max_per_item",
     "substitute_limit",

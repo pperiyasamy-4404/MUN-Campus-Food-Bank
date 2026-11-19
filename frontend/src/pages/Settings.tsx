@@ -203,6 +203,11 @@ function SettingsForm({ page: first, onLoggedOut }: { page: SettingsPage; onLogg
         <div className="settings-grid">
           {number('pickup_gap_days', 'Pickup gap, days', 'Days between one pickup and the next.')}
           {number('hold_minutes', 'Time to choose food, minutes', 'How long a time is kept while a student chooses.')}
+          {number(
+            'idle_minutes',
+            'Let go if away, minutes',
+            'A time is let go sooner if the student does nothing for this long. As long as the time to choose turns it off.',
+          )}
           {number('item_limit', 'Things per booking')}
           {number('max_per_item', 'Most of one food', 'Counting all its varieties together.')}
           {number('substitute_limit', 'Backups per booking')}

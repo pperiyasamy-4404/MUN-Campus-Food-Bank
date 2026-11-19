@@ -181,6 +181,9 @@ def hold_slot(db: Session, student: Student, slot_id: int, now: datetime) -> Hol
     of the old one. Holding the same slot again doesn't add time, or a student
     could keep a slot forever. Once it has run out they can hold it again, if
     nobody else took it.
+
+    It's let go sooner if they stop using the page: at first for the idle minutes,
+    and still_here() moves that on while they're there (idle release, 18 Nov).
     """
     settings = food_bank_settings(db)
     # The student first, like book(): the same student on two phones, holding two
@@ -209,14 +212,58 @@ def hold_slot(db: Session, student: Student, slot_id: int, now: datetime) -> Hol
     if slot.booked_count + others_holding >= slot.capacity:
         raise TimeTaken("Someone else just took that time. Choose another one.")
 
-    held_until = now + timedelta(minutes=settings.hold_minutes)
+    held_at_most_until = now + timedelta(minutes=settings.hold_minutes)
+    held_until = min(held_at_most_until, now + timedelta(minutes=settings.idle_minutes))
     if mine is None:
-        mine = Hold(student_id=student.id, slot_id=slot.id, held_until=held_until)
+        mine = Hold(student_id=student.id, slot_id=slot.id, held_until=held_until, held_at_most_until=held_at_most_until)
         db.add(mine)
     else:
-        mine.slot_id, mine.held_until = slot.id, held_until
+        mine.slot_id, mine.held_until, mine.held_at_most_until = slot.id, held_until, held_at_most_until
     db.flush()
     return mine
+
+
+# The longest "seconds since they last did something" the page may send. It says
+# so at least once a minute while the student uses it (pages/idleRelease.ts).
+MOST_SECONDS_SINCE_ACTIVE = 300
+
+
+def still_here(db: Session, student: Student, seconds_since_active: int, now: datetime) -> Hold:
+    """The student is still using the page (idle release, 18 Nov, Prakash: like bank apps).
+
+    Their time is kept until the idle minutes after they last did something, but
+    never past the end of the 10 minutes, and never shorter than it already was.
+    The page says how long ago that was: it may wait up to a minute to say so,
+    to keep the requests few. Trusting it costs nothing: a student can only keep
+    their own time, and only within their 10 minutes.
+
+    A hold already let go can't come back here: the student holds a time again.
+    Only the hold is locked, and nothing after it, so this can't deadlock with
+    Book, which takes the hold's lock last (see the top of this file).
+    """
+    if not 0 <= seconds_since_active <= MOST_SECONDS_SINCE_ACTIVE:
+        raise ValueError("seconds_since_active out of range")
+    settings = food_bank_settings(db)
+    hold = locks.hold(db, student.id)
+    if hold is None:
+        raise _no_hold(db, student)
+    if hold.held_until <= now:
+        raise HoldRanOut(ran_out_saying(hold, settings))
+    active_at = now - timedelta(seconds=seconds_since_active)
+    hold.held_until = max(
+        hold.held_until,
+        min(hold.held_at_most_until, active_at + timedelta(minutes=settings.idle_minutes)),
+    )
+    db.flush()
+    return hold
+
+
+def ran_out_saying(hold: Hold, settings: Settings) -> str:
+    """Why a hold that ran out was let go, in words: the 10 minutes ended, or the student was away."""
+    if hold.held_until < hold.held_at_most_until:
+        minutes = "1 minute" if settings.idle_minutes == 1 else f"{settings.idle_minutes} minutes"
+        return f"You were away for {minutes}, so your time was let go. Choose a time again."
+    return f"Your {settings.hold_minutes} minutes ran out, so the time was let go. Choose a time again."
 
 
 def let_go(db: Session, student: Student) -> None:
@@ -271,7 +318,7 @@ def book(db: Session, student: Student, items: list[Choice], substitutes: list[i
     if hold is None or hold.slot_id != slot.id:
         raise _no_hold(db, student)
     if hold.held_until <= now:
-        raise HoldRanOut(f"Your {settings.hold_minutes} minutes ran out, so the time was let go. Choose a time again.")
+        raise HoldRanOut(ran_out_saying(hold, settings))
 
     # 2. The rules, again: something may have changed while they chose. The held
     # time can't become a booking now, so it's "gone" (410), like a hold that ran

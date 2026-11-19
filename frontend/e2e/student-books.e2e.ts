@@ -1,5 +1,40 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { clickWhereItIs, expectAtTheTop, logInStudent, scrollToTheBottom } from './helpers.ts'
+
+// Idle release (18 Nov): a student holds a time, then does nothing. A warning comes,
+// "I'm still here" keeps the time, and doing nothing again lets it go. The browser's
+// clock is moved on, so the test takes seconds, not minutes. The server's clock runs
+// as usual, so it never lets go first: the page lets go and tells it.
+// First in this file: it uses the same student, and leaves nothing held.
+test('a student who walks away loses the held time, after a warning', async ({ page }) => {
+  await page.clock.install()
+  await logInStudent(page, '202300005')
+  await page.goto('/book')
+  await expect(page.getByText('but let go if you do nothing for 3 minutes')).toBeVisible()
+  await page.locator('button.slot-button:not([disabled])').first().click()
+  await expect(page.getByRole('heading', { name: 'Choose your food' })).toBeVisible()
+
+  const warning = page.getByRole('alertdialog', { name: 'Are you still there?' })
+  await waitWithoutDoingAnything(page, () => warning.isVisible())
+  await expect(warning).toContainText("You'll lose your time")
+  await warning.getByRole('button', { name: "I'm still here" }).click()
+  await expect(warning).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Choose your food' })).toBeVisible()
+
+  const away = page.getByText('You were away for 3 minutes, so your time was let go.')
+  await waitWithoutDoingAnything(page, () => away.isVisible())
+  await expect(page.getByRole('heading', { name: 'Book a pickup' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Keep / })).toBeVisible()
+})
+
+/**
+ * Moves the browser's clock on, 10 seconds at a time (less than the 20-second warning,
+ * so it's never skipped), until `until` is true. At most 8 minutes.
+ */
+async function waitWithoutDoingAnything(page: Page, until: () => Promise<boolean>) {
+  for (let step = 0; step < 48 && !(await until()); step++) await page.clock.fastForward(10_000)
+  expect(await until()).toBe(true)
+}
 
 // A student books next Monday on their phone: a time, two foods, an extra, a backup, Book.
 test('a student books a time and food, and gets a code', async ({ page }) => {

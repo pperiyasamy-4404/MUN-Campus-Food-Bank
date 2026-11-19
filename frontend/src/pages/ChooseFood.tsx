@@ -17,6 +17,8 @@ import { BackupOrder } from './BackupOrder.tsx'
 import type { Line } from './chooseFoodLine.ts'
 import { ConfirmBooking } from './ConfirmBooking.tsx'
 import { asMinutes, timeLeftToSay, useCountdown } from './holdCountdown.ts'
+import { useIdleRelease } from './idleRelease.ts'
+import { StillHere } from './StillHere.tsx'
 
 // Stage 2 of booking: the time is held, a countdown runs, and the student
 // chooses food and substitutes, then presses Book (S8, I3, U2).
@@ -70,6 +72,15 @@ export function ChooseFood({
   const shownExtras = filterFood(food.extras, diets)
   const [mode, setMode] = useState<Mode>('food')
   const switchRef = useRef<HTMLDivElement>(null)
+  // Doing nothing for 3 minutes lets the time go, after a warning (idle release, 18 Nov).
+  const away = useIdleRelease({
+    hold,
+    idleMinutes: limits.idle_minutes,
+    paused: sending,
+    onGone: (message) => onTimeUp(hold, message),
+    onChanged: onFoodChanged,
+    onLoggedOut,
+  })
 
   // Every bookable variety, with its item, in the order the server sent them (A to Z).
   const lines: Line[] = asLines(food.bookable)
@@ -476,6 +487,9 @@ export function ChooseFood({
             switchRef.current?.querySelectorAll('button')[1]?.focus({ preventScroll: true })
           }}
         />
+      )}
+      {away.warning && (
+        <StillHere when={showDayAndClock(hold.starts_at)} seconds={away.secondsToLetGo} onStillHere={away.stillHere} />
       )}
     </div>
   )

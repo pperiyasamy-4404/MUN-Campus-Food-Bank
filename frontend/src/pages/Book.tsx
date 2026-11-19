@@ -177,6 +177,7 @@ export function Book() {
           allowedOn={mine.next_pickup_allowed_on}
           cancelledDays={mine.cancelled_days}
           holdMinutes={mine.limits.hold_minutes}
+          idleMinutes={mine.limits.idle_minutes}
           ranOut={ranOut}
           onHeld={() => {
             setNotice(null)
@@ -225,6 +226,7 @@ function ChooseTime({
   allowedOn,
   cancelledDays,
   holdMinutes,
+  idleMinutes,
   ranOut,
   onHeld,
   onTaken,
@@ -236,6 +238,7 @@ function ChooseTime({
   allowedOn: string | null
   cancelledDays: MyBooking['cancelled_days']
   holdMinutes: number
+  idleMinutes: number
   ranOut: { hold: HeldTime; message: string } | null
   onHeld: () => void
   onTaken: () => void
@@ -317,7 +320,9 @@ function ChooseTime({
       <BookingSteps current={1} />
       <PageHeading>Book a pickup</PageHeading>
       <p className="lead">
-        Choose a time first. It's kept for you for {holdMinutes} minutes while you choose your food. All times are
+        Choose a time first. It's kept for you for {holdMinutes} minutes while you choose your food
+        {/* Said before, not only in the warning (idle release, 18 Nov). Off when as long as the hold. */}
+        {idleMinutes < holdMinutes && `, but let go if you do nothing for ${idleMinutes} minutes`}. All times are
         Newfoundland time.
       </p>
       {ranOut && (
