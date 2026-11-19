@@ -359,6 +359,8 @@ class WalkInCheck:
     cancels_on: date | None = None
     # Online booking paused by missed pickups (18 Nov): a volunteer can turn it back on here.
     paused: missed_pickups.Standing | None = None
+    # If they're served today, their next pickup day. The "Record this walk-in?" box says it (19 Nov).
+    next_pickup_on: date | None = None
 
 
 def _why_not_walk_in(
@@ -397,6 +399,11 @@ def _latest(*dates: date | None) -> date | None:
     return max((d for d in dates if d is not None), default=None)
 
 
+def _next_pickup_if_served(db: Session, day: PickupDay, settings: Settings) -> date:
+    """Their next pickup day if they're served today: the gap counts from today (F1)."""
+    return booking_rules.first_pickup_day_from(db, day.pickup_date + timedelta(days=settings.pickup_gap_days))
+
+
 NEW_CARD_QUESTION = 'This card is new here. Choose their last pickup in the old system, or tick "No pickup in the old system".'
 
 
@@ -426,7 +433,9 @@ def check_walk_in(
         if allowed_on is not None and day.pickup_date < allowed_on:
             why_not = f"Not yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}."
             return WalkInCheck(can_serve=False, why_not=why_not, new_account=True)
-        return WalkInCheck(can_serve=True, why_not=None, new_account=True)
+        return WalkInCheck(
+            can_serve=True, why_not=None, new_account=True, next_pickup_on=_next_pickup_if_served(db, day, settings)
+        )
     standing = missed_pickups.standing(db, student.id, settings, now)
     paused = standing if standing.paused else None
     reason, upcoming = _why_not_walk_in(db, student, day, settings, old_system_pickup_on)
@@ -434,7 +443,13 @@ def check_walk_in(
         return WalkInCheck(can_serve=False, why_not=reason, new_account=False, paused=paused)
     cancels_on = db.get(PickupDay, upcoming.pickup_day_id).pickup_date if upcoming else None
     return WalkInCheck(
-        can_serve=True, why_not=None, new_account=False, cancels=upcoming, cancels_on=cancels_on, paused=paused
+        can_serve=True,
+        why_not=None,
+        new_account=False,
+        cancels=upcoming,
+        cancels_on=cancels_on,
+        paused=paused,
+        next_pickup_on=_next_pickup_if_served(db, day, settings),
     )
 
 

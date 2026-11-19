@@ -136,7 +136,14 @@ def test_a_mistyped_card_number_answers_422(client, setup):
 
 def test_a_walk_in_from_start_to_end(client, setup):
     checked = client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": OTHER_ID_NUMBER}).json()
-    assert checked == {"can_serve": True, "why_not": None, "new_account": True, "cancels": None, "booking_paused": None}
+    assert checked == {
+        "can_serve": True,
+        "why_not": None,
+        "new_account": True,
+        "cancels": None,
+        "booking_paused": None,
+        "next_pickup_on": "2026-12-10",
+    }
 
     # No food list: they choose from the shelf in person (19 Nov).
     response = client.post("/api/walk-ins", json={"id_number": OTHER_ID_NUMBER, "never_in_old_system": True})
@@ -154,6 +161,7 @@ def test_a_student_with_a_bag_today_is_sent_to_their_bag(client, setup):
 
     assert checked["can_serve"] is False
     assert checked["why_not"] == f"They booked for today: bag {setup['bag'].code}, at 3:30 p.m. Hand over that bag instead."
+    assert checked["next_pickup_on"] is None  # only said when they can be served
 
 
 def test_counter_answers_show_nothing_about_the_student(client, setup):

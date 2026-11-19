@@ -10,6 +10,7 @@ import { useMe } from '../me.ts'
 import { showDate, todayInNewfoundland } from '../time.ts'
 import { useValues } from '../useValues.ts'
 import { useCounterPage } from './counterTools.ts'
+import { ConfirmDialog } from '../ui/ConfirmDialog.tsx'
 import { DeskCard, DeskDone } from '../ui/DeskCard.tsx'
 import { useTopOnNewStep } from '../ui/hooks.ts'
 import { Loading } from '../ui/Loading.tsx'
@@ -212,6 +213,8 @@ export function WalkIn() {
 /**
  * They can be served: they choose from the shelf in person, and one button records
  * the visit (19 Nov). The limits are shown so the volunteer can say them, nothing to tick.
+ * Recording asks "Record this walk-in?" first (Prakash, 19 Nov): it starts their pickup
+ * gap and can't be undone, so it waits until the student has their food.
  */
 function RecordWalkIn({
   idNumber,
@@ -232,6 +235,7 @@ function RecordWalkIn({
   onLoggedOut: () => void
 }) {
   const [cancelBooking, setCancelBooking] = useState(false)
+  const [asking, setAsking] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
 
@@ -245,6 +249,7 @@ function RecordWalkIn({
     })
     setSending(false)
     if (answer.ok) return onDone(answer.data)
+    setAsking(false)
     if (answer.status === 401) return onLoggedOut()
     setProblem(answer.message)
   }
@@ -276,16 +281,36 @@ function RecordWalkIn({
       <div className="desk-actions">
         <button
           type="button"
-          onClick={record}
+          onClick={() => setAsking(true)}
           disabled={sending || (checked.cancels !== null && !cancelBooking)}
-          aria-busy={sending}
         >
-          {sending ? 'Saving...' : 'Record the walk-in'}
+          Record the walk-in
         </button>
         <button type="button" className="link-button" onClick={onStartAgain}>
           Start again
         </button>
       </div>
+
+      {asking && (
+        <ConfirmDialog
+          title="Record this walk-in?"
+          yes={sending ? 'Recording...' : 'Yes, record it'}
+          no="Not yet"
+          busy={sending}
+          onYes={record}
+          onNo={() => setAsking(false)}
+        >
+          <p>
+            Please confirm that the student has collected their food. Once recorded, this can't be undone
+            {checked.next_pickup_on ? `, and their next pickup will be on ${showDate(checked.next_pickup_on)}.` : '.'}
+          </p>
+          {checked.cancels && (
+            <p>
+              Their booking for {showDate(checked.cancels.pickup_date)} (bag {checked.cancels.code}) will be cancelled.
+            </p>
+          )}
+        </ConfirmDialog>
+      )}
     </>
   )
 }

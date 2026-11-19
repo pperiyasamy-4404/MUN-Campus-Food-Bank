@@ -266,6 +266,8 @@ class WalkInCheckOut(BaseModel):
     cancels: BookingToCancelOut | None
     # Their online booking is paused: the volunteer can turn it back on after a chat.
     booking_paused: BookingPausedOut | None = None
+    # If they're served today, their next pickup day, for "Record this walk-in?" (19 Nov).
+    next_pickup_on: date | None = None
 
 
 @router.post("/walk-ins/check")
@@ -290,6 +292,7 @@ def check_a_walk_in(details: Card, staff: CurrentStaff, db: DB, now: Now) -> Wal
         booking_paused=(
             BookingPausedOut(missed=checked.paused.count, back_on=checked.paused.back_on) if checked.paused else None
         ),
+        next_pickup_on=checked.next_pickup_on,
     )
 
 

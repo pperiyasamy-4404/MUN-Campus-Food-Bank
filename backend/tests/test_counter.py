@@ -362,6 +362,8 @@ def test_a_first_visit_walk_in_gets_an_account(db, monday, food, sam):
     student = db.scalar(select(Student).where(Student.id_hash == id_hash(ID_NUMBER)))
     assert student.last_pickup_on == MONDAY
     assert recorded.next_pickup_on == date(2026, 12, 10)  # the first pickup day from Wednesday 9
+    # The check says it before recording, for "Record this walk-in?" (19 Nov).
+    assert checked.next_pickup_on == recorded.next_pickup_on
     actions = db.scalars(select(AuditLog.action).where(AuditLog.student_id == student.id).order_by(AuditLog.id)).all()
     assert actions == ["created_student", "recorded_walk_in"]
 
@@ -442,6 +444,7 @@ def test_a_walk_in_with_a_later_booking_cancels_it_if_the_volunteer_says_so(db, 
     recorded = counter.record_walk_in(db, ID_NUMBER, True, sam, COUNTER)
 
     assert (checked.can_serve, checked.cancels, checked.cancels_on) == (True, later, THURSDAY)
+    assert checked.next_pickup_on == recorded.next_pickup_on
     assert asked.message == f"They have a booking for Thursday, November 12 (bag {later.code}). Serving them now cancels it."
     assert recorded.cancelled == later
     assert (later.status, later.cancel_reason) == ("cancelled", "walk_in")

@@ -412,6 +412,7 @@ export type WalkInCheck = {
   new_account: boolean // no account for this card yet: recording the walk-in makes one
   cancels: { pickup_date: string; code: string } | null // W4: their booking for a later day
   booking_paused: { missed: number; back_on: string } | null // online booking paused by missed pickups (18 Nov)
+  next_pickup_on: string | null // if they're served today: said in "Record this walk-in?" (19 Nov)
 }
 
 // No food list: walk-ins choose from the shelf in person (19 Nov).

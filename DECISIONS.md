@@ -1198,3 +1198,15 @@ Prakash (19 Nov): the student is standing at the shelf and picks their food them
 Also gone with it: the extras list on the counter page (`GET /api/counter` no longer sends `extras`; nothing else used it) and the `ExtrasPicker` on the page. The load test no longer sends walk-in food or counts it in the stock check. The step boxes at the top of a desk card now make one column per step, however many (they were fixed at three), so Walk-in's two fill the row.
 
 Checked: 717 server tests (4 about walk-in food limits and stock removed, 1 new: a walk-in records no food and changes no number; the race over the last tin is now the same card at two walk-in desks at once), 72 page tests, all 13 browser tests (the walk-in one now checks there's no food list and the limits line shows). Screenshots in docs/explainers/counter.html.
+
+## 2026-11-19: "Record this walk-in?" before recording
+
+Prakash (19 Nov), after trying the new page: ask before recording, in case the button is pressed before the student has their food. A walk-in starts their pickup gap and can't be undone (Fix a pickup only fixes booked bags), so a press too early would block a student for 30 days.
+
+**The box:** "Record this walk-in?" / "Please confirm that the student has collected their food. Once recorded, this can't be undone, and their next pickup will be on Monday, December 21." / Not yet, Yes, record it. If it cancels a later booking (W4), it says that too. The same ConfirmDialog as Switch off a volunteer, so every "Are you sure?" in the app looks alike. The real date, not "30 days": the gap is a setting, and a closed day moves the date (the demo's Christmas break makes it December 28), and the volunteer can tell the student.
+
+**The date comes with the card check:** `POST /api/walk-ins/check` now answers `next_pickup_on` when they can be served, worked out like the date after recording (today plus the gap, moved to the first open pickup day).
+
+**Why not instead (Claude's other idea, not chosen):** new button words ("They have their food: record it") and an Undo after recording. Prakash chose the box. An Undo is still possible later if mistakes happen anyway: a box that shows up every time gets clicked through after a while.
+
+Checked: 717 server tests (the check's date tested against the date after recording, and not sent when they can't be served), 72 page tests, 13 browser tests (the walk-in one presses Not yet, sees nothing saved, then Yes, record it).
