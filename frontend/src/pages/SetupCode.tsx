@@ -10,7 +10,7 @@ import { NO_OLD_SYSTEM_ANSWER, oldSystemAnswer, oldSystemProblem, type OldSystem
 import { useValues } from '../useValues.ts'
 import { useMe } from '../me.ts'
 import { showDate, todayInNewfoundland } from '../time.ts'
-import { useTopOnNewStep } from '../ui/hooks.ts'
+import { nextStep, useTopOnNewStep } from '../ui/hooks.ts'
 import { Reveal } from '../ui/Reveal.tsx'
 
 // At the counter: the volunteer checks a student's MUN card and gives them a
@@ -79,10 +79,11 @@ export function StudentCodes({ issued, onIssued }: { issued: IssuedCode | null; 
     setOldSystem(NO_OLD_SYSTEM_ANSWER)
     setAskOldSystem(false)
     setLogOutEverywhere(false)
-    onIssued(answer.data)
+    // The code slides in like a new page (19 Nov). The number above is gone already.
+    nextStep(() => onIssued(answer.data))
   }
 
-  if (issued) return <StudentCodeBox issued={issued} onDone={() => onIssued(null)} />
+  if (issued) return <StudentCodeBox issued={issued} onDone={() => nextStep(() => onIssued(null))} />
 
   return (
     <>

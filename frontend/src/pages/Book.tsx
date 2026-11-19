@@ -21,7 +21,7 @@ import { WalkInsOnly } from '../PickupDayList.tsx'
 import { PageHeading } from '../PageHeading.tsx'
 import { BookingSteps } from '../ui/BookingSteps.tsx'
 import { Empty } from '../ui/Empty.tsx'
-import { prefersLessMotion, useNow, useTopOnNewStep } from '../ui/hooks.ts'
+import { nextStep, prefersLessMotion, useNow, useTopOnNewStep } from '../ui/hooks.ts'
 import { Icon } from '../ui/Icon.tsx'
 import { Loading } from '../ui/Loading.tsx'
 import { untilText } from '../ui/timing.ts'
@@ -48,6 +48,12 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T
 }
 
+/** Which stage the page shows: 'time', 'food' or 'booked', or 'loading' and 'failed'. */
+function stageOf(data: Data): string {
+  if (data.state !== 'ready') return data.state
+  return data.mine.booking ? 'booked' : data.mine.hold ? 'food' : 'time'
+}
+
 export function Book() {
   const { forget } = useMe()
 
@@ -65,6 +71,13 @@ export function Book() {
   const [justBooked, setJustBooked] = useState(false)
   // The time that just ran out, or couldn't be booked any more, and why (review S-1, S-5b).
   const [ranOut, setRanOut] = useState<{ hold: HeldTime; message: string } | null>(null)
+  // The stage on screen: choose a time, choose your food, or booked. A new one slides
+  // in like a new page (19 Nov); the same one refreshed (new times every 20 seconds) doesn't move.
+  const stage = stageOf(data)
+  const stageShown = useRef(stage)
+  useEffect(() => {
+    stageShown.current = stage
+  }, [stage])
   const reload = useCallback(
     (also: { days?: boolean; food?: boolean } = {}) =>
       setWanted((old) => ({ version: old.version + 1, days: also.days ?? true, food: also.food ?? false })),
@@ -99,7 +112,11 @@ export function Book() {
       const food = freshFood ?? lastFood.current!
       lastDays.current = days
       lastFood.current = food
-      if (request.stillWanted) setData({ state: 'ready', mine, days, food })
+      if (!request.stillWanted) return
+      const ready: Data = { state: 'ready', mine, days, food }
+      const shown = stageShown.current
+      if (shown !== 'loading' && shown !== stageOf(ready)) nextStep(() => setData(ready))
+      else setData(ready)
     }
     load().catch((error: Error) => {
       if (!request.stillWanted) return
@@ -129,7 +146,7 @@ export function Book() {
   // Each stage starts at the top (18 Nov): a time tapped low on the list opens Choose
   // your food at its top, Book at the bottom opens "You're booked!", and a cancel or a
   // time running out opens the times with the message above them.
-  useTopOnNewStep(data.state !== 'ready' ? data.state : data.mine.booking ? 'booked' : data.mine.hold ? 'food' : 'time')
+  useTopOnNewStep(stage)
 
   if (data.state === 'loading') return <Loading shape="days" label="Getting the pickup days" />
   if (data.state === 'failed') return <p className="problem">Could not get your booking. Is the server running?</p>

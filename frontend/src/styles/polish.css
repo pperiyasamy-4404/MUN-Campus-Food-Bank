@@ -129,6 +129,11 @@
   box-shadow: var(--shadow-raised);
 }
 
+/* Pressed: it gives like every button (19 Nov), after the hover lift so it wins. */
+.account-links a.header-login:active {
+  transform: scale(0.97);
+}
+
 .account-links button.header-logout {
   min-height: 2.5rem;
   padding: 0 1.1rem;

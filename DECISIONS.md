@@ -1210,3 +1210,19 @@ Prakash (19 Nov), after trying the new page: ask before recording, in case the b
 **Why not instead (Claude's other idea, not chosen):** new button words ("They have their food: record it") and an Undo after recording. Prakash chose the box. An Undo is still possible later if mistakes happen anyway: a box that shows up every time gets clicked through after a while.
 
 Checked: 717 server tests (the check's date tested against the date after recording, and not sent when they can't be served), 72 page tests, 13 browser tests (the walk-in one presses Not yet, sees nothing saved, then Yes, record it).
+
+## 2026-11-19: the same movement everywhere
+
+Prakash (19 Nov): the page slide works for some buttons and not others; make it the same everywhere, the button press too ("both").
+
+**Why it was uneven:** a new page (a tab, a link) slides because React's `<ViewTransition>` in Layout.tsx animates every update made inside a transition, and the router makes page changes transitions. A new step on the same page (Check the card, Find the bag, keeping a time, Book, Next student) was an ordinary update, so the content just swapped.
+
+**The fix:** `nextStep()` in ui/hooks.ts makes a step change a transition, so it slides by the very same rule as a tab: the old step fades and lifts away, the new one rises in. One animation, not a second copy to keep in step. Used on Walk-in, Hand over, Accounts (the setup code) and Book. Book's stage comes from the server, so it slides only when the stage really changes; the times refreshed every 20 seconds never move the page.
+
+**What doesn't slide, on purpose:** small changes on the same screen, like ticking Picked, adding food, opening a box or the old-system question. The whole page sliding for each would be tiring at a busy desk. Rule: a new page or a new step slides; anything else stays put.
+
+**Why not a CSS animation on each step instead:** it would move the page with a transform, and anything fixed to the screen inside it (the hold bar, the Book bar) would jump while it ran. The view transition animates a picture of the page, so nothing jumps.
+
+**The button press:** every button and every link that looks like one now gives a little when pressed (scale 0.97). Three didn't: a time's button on a laptop (its hover lift hid the press), the header's Log in link, and the Student/Staff switch on the login page. The food name that opens a food card stays as it is: it's text, not a button.
+
+Checked: a new browser test (e2e/motion.e2e.ts) counts the browser's view transitions: each step on Walk-in, Hand over and Book slides exactly once, and adding food or the old-system question doesn't slide. On the old code all 3 tests fail. 72 page tests, all 16 browser tests.
