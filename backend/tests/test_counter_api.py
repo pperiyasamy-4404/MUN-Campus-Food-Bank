@@ -72,8 +72,9 @@ def test_the_counter_page_lists_the_shelf(client, setup):
     assert (page["pickup_date"], page["is_open"], page["why_not"]) == ("2026-11-09", True, None)
     assert (page["walk_ins_open"], page["walk_ins_why_not"]) == (True, None)
     assert page["limits"] == {"item_limit": 13, "max_per_item": 1}
+    # Extras aren't listed: nothing at the counter picks them since walk-ins stopped (19 Nov).
     assert [line["variety"] for line in page["food"]] == ["Quick oats"]
-    assert [(line["variety"], line["stock"]) for line in page["extras"]] == [("White bread", 3)]
+    assert "extras" not in page
 
 
 def test_the_counter_page_says_when_it_opens(client, setup):
@@ -137,19 +138,12 @@ def test_a_walk_in_from_start_to_end(client, setup):
     checked = client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": OTHER_ID_NUMBER}).json()
     assert checked == {"can_serve": True, "why_not": None, "new_account": True, "cancels": None, "booking_paused": None}
 
-    response = client.post(
-        "/api/walk-ins",
-        json={
-            "id_number": OTHER_ID_NUMBER,
-            "never_in_old_system": True,
-            "food": [{"variety_id": setup["food"]["quick oats"].id}],
-            "extras": [setup["food"]["white bread"].id],
-        },
-    )
+    # No food list: they choose from the shelf in person (19 Nov).
+    response = client.post("/api/walk-ins", json={"id_number": OTHER_ID_NUMBER, "never_in_old_system": True})
 
     assert response.status_code == 201
     done = response.json()
-    assert (done["things"], done["extras"], done["new_account"], done["cancelled"]) == (1, 1, True, None)
+    assert (done["new_account"], done["cancelled"]) == (True, None)
     assert done["next_pickup_on"] == "2026-12-10"
     again = client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": OTHER_ID_NUMBER}).json()
     assert (again["can_serve"], again["why_not"]) == (False, "Not yet. Their next pickup can be on Thursday, December 10.")
@@ -249,9 +243,7 @@ def test_a_card_new_here_is_asked_about_the_old_system(client, setup):
     question = 'This card is new here. Choose their last pickup in the old system, or tick "No pickup in the old system".'
 
     checked = client.post("/api/walk-ins/check", json={"id_number": OTHER_ID_NUMBER})
-    recorded = client.post(
-        "/api/walk-ins", json={"id_number": OTHER_ID_NUMBER, "food": [{"variety_id": setup["food"]["quick oats"].id}]}
-    )
+    recorded = client.post("/api/walk-ins", json={"id_number": OTHER_ID_NUMBER})
 
     for response in (checked, recorded):
         assert response.status_code == 422

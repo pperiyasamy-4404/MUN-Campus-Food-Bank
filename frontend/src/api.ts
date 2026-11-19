@@ -381,9 +381,8 @@ export type CounterPage = {
   // Walk-ins only during pickup hours (W3).
   walk_ins_open: boolean
   walk_ins_why_not: string | null // like "Walk-ins are served from 3:30 p.m. to 5:30 p.m., during pickup hours."
-  limits: { item_limit: number; max_per_item: number }
-  food: ShelfFood[]
-  extras: ShelfFood[] // one of each extra item (E3)
+  limits: { item_limit: number; max_per_item: number } // shown on the Walk-in page as a reminder
+  food: ShelfFood[] // for a gap in a bag (U6)
 }
 
 export type BagAtCounter = {
@@ -415,10 +414,9 @@ export type WalkInCheck = {
   booking_paused: { missed: number; back_on: string } | null // online booking paused by missed pickups (18 Nov)
 }
 
+// No food list: walk-ins choose from the shelf in person (19 Nov).
 export type WalkInDone = {
   served_at: string
-  things: number
-  extras: number
   new_account: boolean
   cancelled: { pickup_date: string; code: string } | null
   next_pickup_on: string

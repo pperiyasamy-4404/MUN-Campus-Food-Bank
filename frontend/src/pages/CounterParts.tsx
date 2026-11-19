@@ -19,8 +19,8 @@ export function CounterNav() {
 }
 
 /**
- * Food taken from the shelf: a walk-in's food (W1), or a student's choice for a
- * gap in their bag (U6). Only food nobody booked is listed, with how many are left.
+ * Food taken from the shelf: a student's choice for a gap in their bag (U6). Walk-ins
+ * used it too until 19 Nov. Only food nobody booked is listed, with how many are left.
  */
 export function ShelfPicker({
   lines,
@@ -85,7 +85,7 @@ export function ShelfPicker({
 /**
  * The shelf as a short list, not photo cards (UX review, 15 Nov): a small photo, the
  * food, and one line per variety, with a search box on top. The list scrolls inside
- * its own box, so the card box and Hand over (or Record) stay a short way below,
+ * its own box, so the card box and Hand over stay a short way below,
  * where a volunteer with a queue can find them. Before, 31 big cards pushed them
  * 2,400 pixels down on a laptop and 8,400 on a phone.
  */
@@ -155,45 +155,5 @@ function ShelfList({
         </ul>
       )}
     </div>
-  )
-}
-
-/** Extras the student asks for: one of each extra item, like one bread (E3). Tap again to take it off. */
-export function ExtrasPicker({
-  lines,
-  chosen,
-  onChange,
-}: {
-  lines: ShelfFood[]
-  chosen: Record<number, number>
-  onChange: (chosen: Record<number, number>) => void
-}) {
-  if (lines.length === 0) return <p className="muted">No extras today.</p>
-  // By variety, to mark what's chosen: chosen holds one variety per item.
-  const byVariety = Object.fromEntries(Object.values(chosen).map((varietyId) => [varietyId, 1]))
-  return (
-    <ShelfList
-      lines={lines}
-      chosen={byVariety}
-      action={(line) => {
-        const picked = chosen[line.item_id] === line.variety_id
-        return (
-          <button
-            type="button"
-            className={picked ? 'chosen-button' : 'add-button'}
-            aria-pressed={picked}
-            onClick={() => {
-              const next = { ...chosen }
-              if (picked) delete next[line.item_id]
-              else next[line.item_id] = line.variety_id
-              onChange(next)
-            }}
-          >
-            {picked ? '✓ Added' : 'Add'}
-            <span className="visually-hidden"> {line.variety}</span>
-          </button>
-        )
-      }}
-    />
   )
 }

@@ -157,7 +157,7 @@ def query(sql: str, **values) -> list:
         return connection.execute(text(sql), values).all()
 
 
-def check_the_rules(world: World, phase: str, walk_in_food: Counter, closed_thursday: bool) -> None:
+def check_the_rules(world: World, phase: str, closed_thursday: bool) -> None:
     """Rules that must hold whatever happened at the same time."""
     print(f"  Checking the database after {phase}...")
     found = len(bugs)
@@ -194,7 +194,8 @@ def check_the_rules(world: World, phase: str, walk_in_food: Counter, closed_thur
     for day_id, code, n in query("SELECT pickup_day_id, code, count(*) FROM bookings GROUP BY 1, 2 HAVING count(*) > 1"):
         bug(f"{phase}: code {code} is used {n} times on day {day_id}")
 
-    # Food with a number: what's left + what's in live bookings + what walk-ins took = what we started with.
+    # Food with a number: what's left + what's in live bookings = what we started with.
+    # Walk-ins choose in person and take nothing off in the app (19 Nov).
     held = defaultdict(int)
     for variety_id, quantity in query(
         """SELECT bi.variety_id, sum(bi.quantity) FROM booking_items bi JOIN bookings b ON b.id = bi.booking_id
@@ -207,12 +208,9 @@ def check_the_rules(world: World, phase: str, walk_in_food: Counter, closed_thur
             continue
         if stock < 0:
             bug(f"{phase}: variety {variety_id} has stock {stock}")
-        accounted = stock + held[variety_id] + walk_in_food[variety_id]
+        accounted = stock + held[variety_id]
         if accounted != start:
-            bug(
-                f"{phase}: variety {variety_id} started at {start}, now {stock} left + {held[variety_id]} booked "
-                f"+ {walk_in_food[variety_id]} to walk-ins = {accounted}"
-            )
+            bug(f"{phase}: variety {variety_id} started at {start}, now {stock} left + {held[variety_id]} booked = {accounted}")
 
     if closed_thursday:
         for (n,) in query(
@@ -686,16 +684,12 @@ async def pack_everything(volunteers: list[Person], stats: Stats) -> float:
 # ---------- 4: the counter ----------
 
 
-async def counter_rush(students: list[Person], walk_ins: list[Person], volunteers: list[Person], stats: Stats,
-                       walk_in_food: Counter, food: dict) -> float:  # fmt: skip
+async def counter_rush(students: list[Person], walk_ins: list[Person], volunteers: list[Person], stats: Stats) -> float:
     rng = random.Random(13)
     coming = [p for p in students if p.booked_code and not p.cancelled]
     rng.shuffle(coming)
     coming = coming[: int(len(coming) * 0.85)]  # the rest won't come: no-shows at 6 pm
     clashes, wrong_card = coming[:5], coming[5:10]
-    numbered = [(i["id"], v["id"]) for c in food["bookable"] for i in c["items"] for v in i["varieties"]
-                if v["stock"] is not None and v["stock"] > 0]  # fmt: skip
-    plain = [(i["id"], v["id"]) for c in food["bookable"] for i in c["items"] for v in i["varieties"][:1] if v["stock"] is None]
 
     async def hand_over(volunteer: Person, student: Person, id_number: str):
         c = volunteer.client
@@ -723,13 +717,8 @@ async def counter_rush(students: list[Person], walk_ins: list[Person], volunteer
             student.outcome = f"counter refused: {detail(r)}"
 
     async def walks_in(student: Person, twice: bool):
-        picks = rng.sample(plain, min(3, len(plain)))
-        food_list = [{"variety_id": v, "quantity": 1} for _, v in picks]
-        # One food with a number too, from an item not picked yet (one of each item).
-        spare = [(i, v) for i, v in numbered if i not in {i for i, _ in picks}]
-        if spare:
-            food_list.append({"variety_id": rng.choice(spare)[1], "quantity": 1})
-        body = {"id_number": student.name, "never_in_old_system": True, "food": food_list, "extras": []}
+        # No food list: they choose from the shelf in person (19 Nov).
+        body = {"id_number": student.name, "never_in_old_system": True}
         counters = rng.sample(volunteers, 2 if twice else 1)
         answers = await asyncio.gather(*(call(stats, v.client, "POST", "/api/walk-ins", "record a walk-in", body) for v in counters))
         oks = [x for x in answers if x is not None and x.status_code == 201]
@@ -737,8 +726,6 @@ async def counter_rush(students: list[Person], walk_ins: list[Person], volunteer
             bug(f"Walk-in {student.name} served twice at two counters at once")
         if oks:
             student.walked_in = True
-            for f in food_list:
-                walk_in_food[f["variety_id"]] += f["quantity"]
         else:
             student.outcome = f"walk-in refused: {detail(next(a for a in answers if a is not None))}"
 
@@ -798,7 +785,6 @@ async def main(args) -> int:
     world = seed(args.students, args.thursday, args.capacity)
     server = Server(args.workers, args.one_core)
     print(f"Server: {args.workers} worker(s){', ONE CPU core' if args.one_core else ''}, the app's own database pool.")
-    walk_in_food: Counter = Counter()
     rng = random.Random(3)
 
     monday = [Person(n, new_client()) for n in world.monday_students]
@@ -827,7 +813,7 @@ async def main(args) -> int:
         outcomes = Counter(p.outcome for p in monday)
         print("    Monday outcomes: " + ", ".join(f"{n} {o}" for o, n in outcomes.most_common()))
         print("    Thursday outcomes: " + ", ".join(f"{n} {o}" for o, n in Counter(p.outcome for p in thursday).most_common()))
-        check_the_rules(world, "the booking rush", walk_in_food, closed_thursday=True)
+        check_the_rules(world, "the booking rush", closed_thursday=True)
 
         # What each student was told agrees with the database.
         told_booked = {p.booked_code for p in monday if p.booked_code and not p.cancelled}
@@ -852,7 +838,7 @@ async def main(args) -> int:
                      "WHERE d.pickup_date = :day AND b.status = 'booked'", day=MONDAY)[0][0]  # fmt: skip
         if left:
             bug(f"{left} Monday bags are still not packed")
-        check_the_rules(world, "packing", walk_in_food, closed_thursday=True)
+        check_the_rules(world, "packing", closed_thursday=True)
         server.stop()
 
         # 4.
@@ -862,8 +848,7 @@ async def main(args) -> int:
         walk_ins = rng.sample(no_booking, min(30, len(no_booking)))
         print(f"   (5 codes typed at two counters at once, 5 tried with the wrong card first, {len(walk_ins)} walk-ins, 5 of them at two counters)")
         stats = Stats()
-        food = (await call(stats, volunteers[0].client, "GET", "/api/food", "see the food")).json()
-        seconds = await counter_rush(monday, walk_ins, volunteers[:3], stats, walk_in_food, food)
+        seconds = await counter_rush(monday, walk_ins, volunteers[:3], stats)
         phase_end(server, stats, seconds, "counter")
         told = {p.booked_code for p in monday if p.picked_up}
         in_db = {code for (code,) in query(
@@ -878,7 +863,7 @@ async def main(args) -> int:
             if n > 1:
                 bug(f"Student {student_id} has {n} walk-ins on one day")
         print(f"  {len(walked)} walk-ins recorded ({sum(p.walked_in for p in walk_ins)} told yes).")
-        check_the_rules(world, "the counter", walk_in_food, closed_thursday=True)
+        check_the_rules(world, "the counter", closed_thursday=True)
 
         # 5.
         # 5 minutes after Monday's no-show time, whatever the settings say (8 pm since 13 Nov).
@@ -910,7 +895,7 @@ async def main(args) -> int:
             bug(f"{expected} bags weren't collected, but the jobs marked {marked} no-shows")
         else:
             print(f"  {marked} uncollected bags became no-shows exactly once, and their food went back once.")
-        check_the_rules(world, "the jobs", walk_in_food, closed_thursday=True)
+        check_the_rules(world, "the jobs", closed_thursday=True)
         server.stop()
 
         # 6.

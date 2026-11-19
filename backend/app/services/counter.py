@@ -6,7 +6,8 @@ app/routes/counter.py commit.
 
 The counter is open on a pickup day from when booking closes (the bags are
 being packed) until the no-show time. Two lines run side by side (W3): booked
-bags are handed over by their code, and walk-ins are served from the shelf.
+bags are handed over by their code, and walk-ins choose from the shelf in
+person: only that they came is recorded, not what they took (19 Nov).
 Walk-ins only during pickup hours, like 3:30 to 5:30 pm (the user's answer, 9 Nov).
 
 Locks, in the same order everywhere: the student, then the slot, then the hold
@@ -195,10 +196,12 @@ def _take_from_shelf(
     found: dict[int, tuple[Variety, Item]],
     choices: list[Choice],
     extras: list[int],
-    booking: Booking | None = None,
-    walk_in: WalkIn | None = None,
+    booking: Booking,
 ) -> None:
-    """Take the food off stock (I4) and record it, for a booking or a walk-in. The food must be locked."""
+    """Take the food off stock (I4) and record it with the booking. The food must be locked.
+
+    Walk-ins' food isn't recorded since 19 Nov: they choose in person (W1).
+    """
     for variety_id, quantity in [(c.variety_id, c.quantity) for c in choices] + [(e, 1) for e in extras]:
         variety, item = found[variety_id]
         if not variety.has(quantity):
@@ -206,8 +209,7 @@ def _take_from_shelf(
         variety.take(quantity)
         db.add(
             CounterItem(
-                booking_id=booking.id if booking else None,
-                walk_in_id=walk_in.id if walk_in else None,
+                booking_id=booking.id,
                 variety_id=variety.id,
                 item_id=item.id,
                 is_extra=item.is_extra,
@@ -447,25 +449,25 @@ class RecordedWalkIn:
 def record_walk_in(
     db: Session,
     id_number: str,
-    food: list[Choice],
-    extras: list[int],
     cancel_booking: bool,
     staff: Staff,
     now: datetime,
     old_system_pickup_on: date | None = None,
     old_system_answered: bool = True,
 ) -> RecordedWalkIn:
-    """A walk-in took this food from the shelf, in one transaction (W1, W4).
+    """A walk-in was served, in one transaction (W1, W4).
+
+    They choose their food from the shelf in person, and the volunteer doesn't
+    list it here (the user's call, 19 Nov: listing it was slow, busy work at the
+    desk). What's recorded is that they came, so the pickup gap is fair.
 
     1. Find the student by their card, or make their account (a first visit).
        Lock them.
     2. The pickup gap, with no exception. A booking for today means they get
        that bag instead.
     3. A booking for a later day is cancelled, if the volunteer said so (W4).
-    4. The food: the same limits as booking, extras one of each.
-    5. Lock all the food, lowest id first: the cancelled booking's goes back,
-       then the walk-in's comes off.
-    6. Record the walk-in. The pickup gap counts from today (F1).
+       Its food goes back, locked lowest id first.
+    4. Record the walk-in. The pickup gap counts from today (F1).
 
     Only during pickup hours (W3).
     """
@@ -487,8 +489,7 @@ def record_walk_in(
     if reason is not None:
         raise Problem(reason)
 
-    # 3. Locks: the student is held, then the slot, then the booking.
-    returned: list[packing.InTheBag] = []
+    # 3. Locks: the student is held, then the slot, then the booking, then its food.
     if upcoming is not None:
         upcoming_day = db.get(PickupDay, upcoming.pickup_day_id)
         if not cancel_booking:
@@ -503,29 +504,17 @@ def record_walk_in(
             upcoming = None
         else:
             returned = packing.bag_contents(packing.food_in(db, upcoming), packing.substitutes_of(db, upcoming))
+            _lock_food(db, {thing.variety.id for thing in returned})
+            for thing in returned:
+                thing.variety.put_back(thing.quantity)
+            slot.booked_count -= 1
+            upcoming.status = "cancelled"
+            upcoming.cancelled_at = now
+            upcoming.cancel_reason = "walk_in"
 
     # 4.
-    if not food and not extras:
-        raise Problem("Choose what they took.")
-    found = _check_shelf_food(
-        db, food, extras, Counter(), settings.item_limit, f"A walk-in can take up to {settings.item_limit} things.", settings
-    )
-
-    # 5.
-    _lock_food(db, set(found) | {thing.variety.id for thing in returned})
-    if upcoming is not None:
-        for thing in returned:
-            thing.variety.put_back(thing.quantity)
-        slot.booked_count -= 1
-        upcoming.status = "cancelled"
-        upcoming.cancelled_at = now
-        upcoming.cancel_reason = "walk_in"
     walk_in = WalkIn(student_id=student.id, pickup_day_id=day.id, served_at=now, served_by_staff_id=staff.id)
     db.add(walk_in)
-    db.flush()
-    _take_from_shelf(db, found, food, extras, walk_in=walk_in)
-
-    # 6.
     count_pickup(student, day)
     db.add(AuditLog(at=now, staff_id=staff.id, action="recorded_walk_in", student_id=student.id))
     db.flush()
