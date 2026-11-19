@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 // Small hooks shared by the pages (13 Nov). Kept out of the component files, so
 // the lint rule about fast refresh stays happy.
@@ -51,6 +51,22 @@ export function useTopOnNewStep(step: string | number): void {
     shown.current = step
     goToTheTop()
   }, [step])
+}
+
+/**
+ * Show the next step the way a new page is shown (19 Nov, Prakash: "the transition
+ * works for some buttons and not others"). The old step fades and lifts away and the
+ * new one rises in, exactly like changing tab: React's <ViewTransition> in Layout.tsx
+ * animates every update made inside a transition, and this makes the step change one.
+ *
+ * Only for a new step or screen (Check the card, Find the bag, a time kept, Book,
+ * Next student), never for small changes on the same screen, like ticking Picked or
+ * opening a box: the whole page sliding for those would be tiring at a busy desk.
+ * Browsers without view transitions just show the new step. Less movement asked for:
+ * no movement (polish.css).
+ */
+export function nextStep(change: () => void): void {
+  startTransition(change)
 }
 
 /** True if the person's phone or computer asks for less movement on screen. */

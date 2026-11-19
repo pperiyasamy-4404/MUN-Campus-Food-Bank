@@ -12,7 +12,7 @@ import { useValues } from '../useValues.ts'
 import { useCounterPage } from './counterTools.ts'
 import { ConfirmDialog } from '../ui/ConfirmDialog.tsx'
 import { DeskCard, DeskDone } from '../ui/DeskCard.tsx'
-import { useTopOnNewStep } from '../ui/hooks.ts'
+import { nextStep, useTopOnNewStep } from '../ui/hooks.ts'
 import { Loading } from '../ui/Loading.tsx'
 import { Reveal } from '../ui/Reveal.tsx'
 import { StudentCodeBox } from './SetupCode.tsx'
@@ -68,7 +68,7 @@ export function WalkIn() {
       ...(askOldSystem ? oldSystemAnswer(oldSystem) : {}),
     })
     setSending(false)
-    if (answer.ok) return setChecked(answer.data)
+    if (answer.ok) return nextStep(() => setChecked(answer.data))
     if (answer.status === 401) return forget()
     // A new card isn't a mistake: the question opens with a calm note, like Setup code,
     // and red only if they check again without answering.
@@ -82,15 +82,17 @@ export function WalkIn() {
 
   function nextStudent() {
     // The number leaves the screen, and the shelf is asked for again.
-    clear()
-    setOldSystem(NO_OLD_SYSTEM_ANSWER)
-    setAskOldSystem(false)
-    setChecked(null)
-    setDone(null)
-    setIssued(null)
-    setProblem(null)
-    setFields({})
-    setVersion((old) => old + 1)
+    nextStep(() => {
+      clear()
+      setOldSystem(NO_OLD_SYSTEM_ANSWER)
+      setAskOldSystem(false)
+      setChecked(null)
+      setDone(null)
+      setIssued(null)
+      setProblem(null)
+      setFields({})
+      setVersion((old) => old + 1)
+    })
   }
 
   /** The number checked twice for the walk-in is still here, so it isn't typed again (review S-3). */
@@ -99,7 +101,7 @@ export function WalkIn() {
     setSending(true)
     const answer = await send<IssuedCode>('/api/student-setup-codes', { id_number: values.id_number })
     setSending(false)
-    if (answer.ok) return setIssued(answer.data)
+    if (answer.ok) return nextStep(() => setIssued(answer.data))
     if (answer.status === 401) return forget()
     setProblem(answer.message)
   }
@@ -248,7 +250,7 @@ function RecordWalkIn({
       cancel_booking: cancelBooking,
     })
     setSending(false)
-    if (answer.ok) return onDone(answer.data)
+    if (answer.ok) return nextStep(() => onDone(answer.data))
     setAsking(false)
     if (answer.status === 401) return onLoggedOut()
     setProblem(answer.message)

@@ -7,7 +7,7 @@ import { showClock, showDate } from '../time.ts'
 import { CounterNav, ShelfPicker } from './CounterParts.tsx'
 import { asChoices, total, useCounterPage, type Chosen } from './counterTools.ts'
 import { DeskCard, DeskDone } from '../ui/DeskCard.tsx'
-import { useTopOnNewStep } from '../ui/hooks.ts'
+import { nextStep, useTopOnNewStep } from '../ui/hooks.ts'
 import { Loading } from '../ui/Loading.tsx'
 
 // Handing over a booked bag (P5, B3, U6, E3). The student says their code, the
@@ -42,8 +42,10 @@ export function HandOver() {
       : await send<BagAtCounter>('/api/counter/find', { code })
     setFinding(false)
     if (answer.ok) {
-      setFoundByCard(byCard ? card : '')
-      return setBag(answer.data)
+      return nextStep(() => {
+        setFoundByCard(byCard ? card : '')
+        setBag(answer.data)
+      })
     }
     if (answer.status === 401) return forget()
     setProblem(answer.fields.code ?? answer.fields.id_number ?? answer.message)
@@ -56,15 +58,17 @@ export function HandOver() {
   }
 
   function nextStudent() {
-    setCode('')
-    setCard('')
-    setFoundByCard('')
-    setByCard(false)
-    setBag(null)
-    setDone(null)
-    setProblem(null)
-    // The shelf changed: ask for it again.
-    setVersion((old) => old + 1)
+    nextStep(() => {
+      setCode('')
+      setCard('')
+      setFoundByCard('')
+      setByCard(false)
+      setBag(null)
+      setDone(null)
+      setProblem(null)
+      // The shelf changed: ask for it again.
+      setVersion((old) => old + 1)
+    })
   }
 
   // Which step is lit up: find the bag, check the card, handed over.
@@ -192,7 +196,7 @@ function TheBag({
       extras: [],
     })
     setSending(false)
-    if (answer.ok) return onDone(answer.data)
+    if (answer.ok) return nextStep(() => onDone(answer.data))
     if (answer.status === 401) return onLoggedOut()
     setProblem(answer.message)
     setFields(answer.fields)

@@ -153,9 +153,20 @@ a.button {
     box-shadow var(--duration-fast) ease;
 }
 
+/* Every button, and every link made to look like one, gives a little when pressed
+   (19 Nov: the same everywhere). The rules below that lift a thing on hover end
+   with their own pressed rule, so the lift doesn't hide the press. */
 button:active:not(:disabled),
-a.button:active {
+a.button:active,
+.login-switch a:active,
+.account-links a.header-login:active {
   transform: scale(0.97);
+}
+
+.login-switch a {
+  transition:
+    background-color var(--duration-fast) ease,
+    transform var(--duration-fast) ease;
 }
 
 .card,
@@ -167,11 +178,25 @@ a.button:active {
     border-color var(--duration-fast) ease;
 }
 
+/* A time's button changes colour too, like any button. */
+.slot-button {
+  transition:
+    background-color var(--duration-fast) ease,
+    transform var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out),
+    border-color var(--duration-fast) ease;
+}
+
 @media (hover: hover) {
   .food-card:hover,
   .slot-button:hover:not(:disabled) {
     transform: translateY(-3px);
     box-shadow: var(--shadow-raised);
+  }
+
+  /* Pressed while the mouse lifts it: it gives like every other button. */
+  .slot-button:hover:active:not(:disabled) {
+    transform: scale(0.97);
   }
 }
 
