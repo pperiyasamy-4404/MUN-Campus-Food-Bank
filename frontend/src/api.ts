@@ -443,6 +443,8 @@ export type FixBag = {
   cancelled?: string | null // after a fix to picked up: their later booking, cancelled as now too soon (decided 12 Nov)
   // A no-show toward pausing online booking (18 Nov). null: not a no-show, or the rule is off.
   missed: 'counts' | 'excused' | 'forgiven' | null
+  // Picked up: where the visit is with Link2Feed (L14). 'waiting': saved when they next type their MCP.
+  link2feed?: 'saved' | 'waiting' | null
 }
 
 export type FixPage = {

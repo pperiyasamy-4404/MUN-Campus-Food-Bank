@@ -72,8 +72,14 @@ class Booking(Base):
     cancelled_at: Mapped[datetime | None]
     cancel_reason: Mapped[str | None]
     no_show_at: Mapped[datetime | None]
+    # Where the visit is with Link2Feed (L13, L14). Empty: not through Link2Feed.
+    # 'saved': handed over with both cards, saved there; it can't be fixed back to a no-show.
+    # 'waiting': fixed to picked up after the day; saved when the student next types their MCP.
+    link2feed_visit: Mapped[str | None]
 
     __table_args__ = (
+        CheckConstraint("link2feed_visit IN ('saved', 'waiting')", name="link2feed_visit_is_known"),
+        CheckConstraint("link2feed_visit IS NULL OR status = 'picked_up'", name="link2feed_visit_only_when_picked_up"),
         # The pair (slot, day) must exist in slots, so the day always matches the slot's day.
         ForeignKeyConstraint(["slot_id", "pickup_day_id"], ["slots.id", "slots.pickup_day_id"]),
         CheckConstraint(

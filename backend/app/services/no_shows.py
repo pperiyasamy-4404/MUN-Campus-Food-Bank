@@ -103,6 +103,9 @@ def why_not_fix(booking: Booking, day: PickupDay, now: datetime) -> str | None:
         return f"Bag {booking.code} isn't a no-show or picked up, so there's nothing to fix."
     if booking.status == "no_show" and booking.packed_at is None:
         return f"Bag {booking.code} was never packed, so it can't have been handed over."
+    if booking.status == "picked_up" and booking.link2feed_visit == "saved":
+        # L14: handed over with both cards checked, and already in Link2Feed.
+        return f"Bag {booking.code} was handed over with both cards checked, and the visit is in Link2Feed, so it can't be changed here."
     return None
 
 
@@ -176,6 +179,9 @@ def fix_to_picked_up(db: Session, booking_id: int, staff: Staff, now: datetime) 
     booking.no_show_at = None
     booking.picked_up_at = now
     booking.picked_up_by_staff_id = staff.id
+    # L14: the student isn't here, so there's no MCP to tell Link2Feed whose visit it was.
+    # It's saved the next time they type their MCP (services/link2feed_check.py).
+    booking.link2feed_visit = "waiting"
     count_pickup(student, day)
     # It was never a miss, so it doesn't count toward pausing online booking.
     missed_pickups.unnote_missed(db, booking)
@@ -213,6 +219,8 @@ def fix_to_no_show(db: Session, booking_id: int, staff: Staff, now: datetime) ->
     booking.no_show_at = day.no_show_at
     booking.picked_up_at = None
     booking.picked_up_by_staff_id = None
+    # Only ever 'waiting' here: a visit already saved in Link2Feed can't be fixed (why_not_fix).
+    booking.link2feed_visit = None
     db.flush()
     student.last_pickup_on = last_pickup_on_record(db, student)
     missed_pickups.note_missed(db, booking)

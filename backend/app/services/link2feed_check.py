@@ -18,10 +18,11 @@ import hmac
 import re
 from datetime import date, datetime, timedelta
 
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.link2feed import Link2Feed
-from app.models import Student
+from app.models import Booking, PickupDay, Student
 from app.problems import Problem
 from app.security.keyed_hash import id_hash, keyed_hash
 from app.security.wrong_tries import count_wrong_try, forget_wrong_tries, wait_until
@@ -56,7 +57,28 @@ def check(db: Session, student: Student, mcp: str, link2feed: Link2Feed, now: da
         count_wrong_try(db, counted_under, now)
         raise NoMatch(NO_MATCH)
     forget_wrong_tries(db, counted_under)
+    save_waiting_visits(db, link2feed, student.id, client.client_id)
     return visits_allow(db, link2feed, client.client_id)
+
+
+def save_waiting_visits(db: Session, link2feed: Link2Feed, student_id: int, client_id: str) -> int:
+    """Pickups fixed after the day, waiting for the student's MCP (L14), saved in Link2Feed
+    now, with their real dates. Called whenever the student's MCP is typed and matches:
+    booking, a hand-over, a walk-in. Returns how many.
+
+    Marked saved first, then sent: a fix back to a no-show at the same moment either
+    waits for this, then can't undo it, or went first, and this doesn't send it. If
+    Link2Feed refuses, the caller's transaction is undone, and they stay waiting.
+    """
+    marked = db.execute(
+        update(Booking)
+        .where(Booking.student_id == student_id, Booking.link2feed_visit == "waiting")
+        .values(link2feed_visit="saved")
+        .returning(Booking.pickup_day_id)
+    ).scalars().all()
+    for pickup_date in db.scalars(select(PickupDay.pickup_date).where(PickupDay.id.in_(marked)).order_by(PickupDay.pickup_date)):
+        link2feed.save_visit(client_id, pickup_date)
+    return len(marked)
 
 
 def visits_allow(db: Session, link2feed: Link2Feed, client_id: str) -> date | None:

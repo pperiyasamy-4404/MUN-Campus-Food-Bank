@@ -242,6 +242,8 @@ def hand_over(details: HandOver, staff: CurrentStaff, db: DB, now: Now, link2fee
         now,
     )
     link2feed.save_visit(client_id, db.get(PickupDay, booking.pickup_day_id).pickup_date)
+    booking.link2feed_visit = "saved"
+    link2feed_check.save_waiting_visits(db, link2feed, booking.student_id, client_id)
     db.commit()
     student = db.get(Student, booking.student_id)
     return HandedOver(
@@ -289,7 +291,8 @@ class WalkInCheckOut(BaseModel):
 
 @router.post("/walk-ins/check")
 def check_a_walk_in(details: Card, staff: CurrentStaff, db: DB, now: Now, link2feed: Link2FeedAnswers) -> WalkInCheckOut:
-    """Can this student be served now? Saves nothing but a line saying someone looked (review X3b).
+    """Can this student be served now? Saves nothing but a line saying someone looked (review X3b),
+    and any of their visits waiting for Link2Feed (L14): their MCP is here, and it matches.
 
     Link2Feed first (L15): the MCP's record must have the number on their MUN card, and
     their last visit at any food bank counts toward the gap.
@@ -297,6 +300,9 @@ def check_a_walk_in(details: Card, staff: CurrentStaff, db: DB, now: Now, link2f
     looked_up(db, staff, "checked_walk_in", now)
     id_number = details.id_number.get_secret_value()
     client_id = link2feed_check.match_at_counter(link2feed, id_number, details.mcp.get_secret_value())
+    student = db.scalar(select(Student).where(Student.id_hash == id_hash(id_number)))
+    if student is not None and link2feed_check.save_waiting_visits(db, link2feed, student.id, client_id):
+        db.commit()
     checked = counter.check_walk_in(db, id_number, now, link2feed_allows=link2feed_check.visits_allow(db, link2feed, client_id))
     return WalkInCheckOut(
         can_serve=checked.can_serve,
@@ -365,6 +371,7 @@ def record_a_walk_in(details: WalkInIn, staff: CurrentStaff, db: DB, now: Now, l
         link2feed_allows=link2feed_check.visits_allow(db, link2feed, client_id),
     )
     link2feed.save_visit(client_id, db.get(PickupDay, recorded.walk_in.pickup_day_id).pickup_date)
+    link2feed_check.save_waiting_visits(db, link2feed, recorded.walk_in.student_id, client_id)
     db.commit()
     cancelled = None
     if recorded.cancelled is not None:
