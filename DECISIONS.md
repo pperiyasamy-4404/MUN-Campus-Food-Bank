@@ -1313,3 +1313,16 @@ The demo, the dev accounts and the tests make students who already have a passwo
 Tests of setup codes for students and of the old-system question went with them (28 server tests, 2 page tests); their replacements are in test_password_links.py and test_counter_api.py (Link2Feed at the walk-in desk).
 
 Checked: 742 server tests, 71 page tests, 22 browser tests.
+
+## 2026-11-19: Link2Feed, step 7: fixing a pickup after the day
+
+**Where each visit is with Link2Feed (L14).** Bookings get one column, `link2feed_visit` (a migration that only adds):
+- **empty:** not through Link2Feed, like a bag from before it. Fixes work as they always have (B6).
+- **"saved":** handed over with both cards checked, and saved in Link2Feed. It can't be fixed back to a no-show: the Fix page says why. With both cards checked, the wrong student getting the bag should almost never happen, and taking a visit back out of Link2Feed would mean keeping Link2Feed's number for it.
+- **"waiting":** fixed to picked up after the day. The student isn't there, so there's no MCP to tell Link2Feed whose visit it was. The Fix page says "Not in Link2Feed yet". Our own pickup gap counts it at once.
+
+**When a waiting visit is saved:** the next time the student's MCP is typed and matches: the booking page's check, a hand-over, or the walk-in desk's check (even when they can't be served that day: their MCP matched, so Link2Feed should know). It goes in with its real date. The booking is marked "saved" first, then sent, all in one transaction: a fix back at the same moment either waits and then can't undo it, or goes first and nothing is sent. Saving it twice is one visit.
+
+**Why not keep the MCP until then:** the rule is to keep nothing from Link2Feed (L2). The column says only where the visit is, nothing about the person.
+
+Checked: 750 server tests (8 new in test_link2feed_fixes.py), 71 page tests, 23 browser tests (1 new: fix a no-show to picked up, see "Not in Link2Feed yet", fix it back).

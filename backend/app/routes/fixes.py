@@ -41,6 +41,9 @@ class FixBag(BaseModel):
     # A no-show toward pausing online booking (18 Nov): "counts", "excused" (by a coordinator),
     # "forgiven" (booking turned back on at the counter), or None (not a no-show, or the rule is off).
     missed: str | None = None
+    # Picked up: where the visit is with Link2Feed (L14). "saved", "waiting" (fixed after the
+    # day, saved when they next type their MCP), or None (not through Link2Feed).
+    link2feed: str | None = None
 
 
 class FixPage(BaseModel):
@@ -64,6 +67,7 @@ def _bag_out(db: DB, booking: Booking, slot: Slot, day: PickupDay, now: datetime
         picked_up_by=giver.username if giver else None,
         why_not=no_shows.why_not_fix(booking, day, now),
         missed=missed_pickups.state_of(db, booking, food_bank_settings(db)),
+        link2feed=booking.link2feed_visit,
     )
 
 

@@ -188,6 +188,12 @@ function FixRow({
         </button>
       )}
       {bag.missed && <MissedLine bag={bag} coordinator={coordinator} onExcused={onExcused} onLoggedOut={onLoggedOut} />}
+      {/* L14: fixed to picked up after the day, so Link2Feed hasn't heard yet. */}
+      {bag.status === 'picked_up' && bag.link2feed === 'waiting' && (
+        <p className="muted link2feed-waiting">
+          Not in Link2Feed yet: it's saved there, with this date, the next time they type their MCP.
+        </p>
+      )}
     </li>
   )
 }
