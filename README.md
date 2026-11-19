@@ -8,7 +8,9 @@ A booking system for a university campus food bank. Students book a pickup time 
 
 It was built for the Campus Food Bank at Memorial University of Newfoundland (MUN) in St. John's. **It is a working prototype with made-up data.** It's an independent project, not an official MUN or Campus Food Bank system, and real students don't use it yet.
 
-**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (669 tests) · Vitest (63 page tests) · Playwright (7 browser tests) · GitHub Actions
+**Link2Feed (this branch, `feature/link2feed`):** it works with Link2Feed, the client records the food banks in St. John's share, against a pretend Link2Feed with made-up people until there's an API key. Students type their MCP before booking and Link2Feed checks it's theirs and when they last had food anywhere; passwords come by email; the counter checks both cards and saves each visit in Link2Feed by itself. Nothing Link2Feed answers is kept. [docs/explainers/link2feed-built.html](docs/explainers/link2feed-built.html) explains it, with a demo script.
+
+**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (750 tests) · Vitest (71 page tests) · Playwright (23 browser tests) · GitHub Actions
 
 <p>
   <img src="docs/screenshots/2-choose-food.png" alt="A student choosing food: cards with photos, dietary tags and stock badges, a 10-minute hold countdown, and a Book button" width="68%">
@@ -33,7 +35,8 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 ## What it does
 
 **Students** (on their phone)
-- Get an account at the counter. A volunteer checks their MUN card and gives them a one-time setup code. The student then chooses their own password on their phone.
+- Sign up in Link2Feed at the counter, then get a password by email: they type their MUN number and MCP, and if Link2Feed matches them, a one-time link goes to the email on their record. The same link works for a forgotten password.
+- Type their MCP before choosing a time. Link2Feed checks it's theirs, and their last visit at any food bank counts toward the 30 days.
 - Pick a 10-minute pickup time. The time is held for 10 minutes while they choose their food, with a countdown.
 - If they do nothing for 3 minutes, a box asks "Are you still there?" and, with no answer in 20 seconds, the time goes to someone else, like a bank app. The server decides, so a locked phone counts as away too.
 - Choose up to 13 things from food cards with photos and dietary tags (vegetarian, halal, gluten-free, contains nuts), plus up to 5 substitutes in order, in case something runs out. Extras like bread and eggs are booked too, one of each, on top of the 13.
@@ -44,15 +47,15 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 **Volunteers**
 - **Packing queue:** bags for today, earliest first. It shows "Sam is packing" so two people don't pack the same bag.
 - **Pack a bag:** tick each item as Picked or Out of stock. Substitutes are filled in automatically in the student's order. Any swap goes on a sticky note, like "Sunflower oil → rice". Marking a food out of stock flags every other bag that booked it.
-- **Counter:** find the bag by its code, or by MUN card number if the student has no code. Type the number from the card to check it matches, and hand it over. Booked extras are in the bag; any others asked for there are handed out but not recorded (see E4). Walk-ins have a page of their own, and a first-time walk-in can get a setup code straight away.
+- **Counter:** find the bag by its code, or by MUN card number if the student has no code. Type the numbers from the MUN card and the MCP card: the MUN card must match the booking, and Link2Feed checks the MCP belongs to the same person. Hand it over, and the visit is saved in Link2Feed by itself. Booked extras are in the bag; any others asked for there are handed out but not recorded (see E4). Walk-ins have a page of their own, with the same two cards.
 - **Stock:** two tabs. **Check the shelf** has each category as a heading (Breakfast, Canned, Cooking...) and under it a box for each food (all the cereals together, all the canned food together), each variety with In stock, Few left, Out of stock and Count, for the check before booking opens; food worth sharing out exactly, like 6 jars from one donation, gets a number. **Food list** is photo cards, one per food, under their category: click one to change its photo, name, category or tags, hide it, or delete it; **In use | Hidden** shows the hidden food on its own; + Add food makes a new category or tag right in the form. Any volunteer can do both.
-- **Fix a pickup:** after the day is over, change a no-show to picked up or back. Every fix is logged with who made it.
+- **Fix a pickup:** after the day is over, change a no-show to picked up or back. Every fix is logged with who made it. A no-show fixed to picked up reaches Link2Feed the next time the student types their MCP; a bag handed over with both cards can't be changed back.
 
 **Coordinators**
 - Close a day, or a range of dates, for a holiday or a snowstorm, with a reason students see. Every booking that day is cancelled, and packed food goes back to stock.
 - Move one day's booking times, for example if the website was down.
 - Change settings such as the pickup gap, item limit, pickup hours and slot size.
-- Manage staff accounts on the **Accounts** tab, next to students' setup codes: add a volunteer, give a new setup code, make someone a coordinator, switch an account off. There can be several coordinators.
+- Manage staff accounts on the **Accounts** tab (coordinators only): add a volunteer, give a new setup code, make someone a coordinator, switch an account off. There can be several coordinators.
 - See weekly totals only: bags picked up, walk-ins, no-shows and food given out.
 
 **A jobs script** (`python -m app.jobs`, every 15 minutes) makes pickup days a week ahead. It marks bags not collected by 8 pm as no-shows and puts their food back. It also saves weekly totals and then deletes old booking details, and deletes accounts with no pickup for a year.
@@ -236,7 +239,7 @@ cd backend
 .venv\Scripts\python -m pytest
 ```
 
-669 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
+750 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
 
 - **every rule** in CONSTRAINTS.md, through the service functions and through the HTTP API
 - **database rules:** a bad row is refused by the database itself, and the test checks the name of the constraint that refused it
@@ -248,14 +251,14 @@ cd backend
 - **the lock order:** every lock in every request and race test is checked against the one order, so a lock out of order fails the test it happens in
 - **random days:** Hypothesis makes up 150 pickup days of booking, cancelling, packing, handing over, no-shows, fixes and closing, and checks after every step that every tin is either on the shelf or in a live booking
 
-The pages have 63 tests of their own (Vitest), for the rules they check before asking the server: what still needs a tap before Packed, one of each item at the counter, the old-system question, what needs checking on the Stock page and what its search finds, the food list kept when time runs out, the calendar file, and Newfoundland times shown right wherever the browser is:
+The pages have 71 tests of their own (Vitest), for the rules they check before asking the server: what still needs a tap before Packed, one of each item at the counter, what needs checking on the Stock page and what its search finds, the food list kept when time runs out, the calendar file, and Newfoundland times shown right wherever the browser is:
 
 ```powershell
 cd frontend
 npm test
 ```
 
-And 7 browser tests (Playwright) use the real pages on a fresh demo, by themselves: a student books, a volunteer packs a bag and hands it over, a volunteer checks the shelf and adds and edits food on Stock, a first walk-in gets a setup code, the coordinator closes a day, and the coordinator adds a volunteer on the Accounts tab:
+And 23 browser tests (Playwright) use the real pages on a fresh demo, by themselves: a student books after the MCP check, a first password comes by email, a volunteer packs a bag and hands it over with both cards, walk-ins with Link2Feed, fixing a pickup, checking the shelf and editing food on Stock, the coordinator closes a day and adds a volunteer on the Accounts tab, missed pickups, and the pages sliding and opening at the top:
 
 ```powershell
 cd frontend

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link2Feed prototype</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --bg: #f8fafc; --card: #ffffff;
+    --claret: #862633; --claret-bg: #f5e9eb;
+    --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --green: #065f46; --green-bg: #d1fae5;
+    --amber: #92400e; --amber-bg: #fef3c7;
+    --slate-bg: #f1f5f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --ink: #e2e8f0; --muted: #a7b3c4; --line: #334155; --bg: #0f172a; --card: #1e293b;
+      --claret: #f0a3ae; --claret-bg: #3b1820;
+      --blue: #93c5fd; --blue-bg: #1e3a5f;
+      --green: #6ee7b7; --green-bg: #064e3b;
+      --amber: #fcd34d; --amber-bg: #451a03;
+      --slate-bg: #273449;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 920px; margin: 0 auto; padding: 36px 16px 100px; }
+  .eyebrow { margin: 0; color: var(--claret); font-weight: 700; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 4px 0 10px; }
+  h2 { font-size: 1.5rem; line-height: 1.3; margin: 56px 0 12px; padding-top: 20px; border-top: 2px solid var(--line); }
+  h2 .num { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-right: 10px; border-radius: 50%; background: var(--claret); color: #fff; font-size: 1rem; vertical-align: 3px; }
+  @media (prefers-color-scheme: dark) { h2 .num { color: #1b0a0d; } }
+  h3 { font-size: 1.15rem; line-height: 1.35; margin: 24px 0 6px; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 8px 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  .lead { color: var(--muted); font-size: 1.08rem; }
+  a { color: var(--blue); }
+  code, kbd { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--slate-bg); padding: 1px 6px; border-radius: 5px; }
+  pre { background: var(--slate-bg); border-radius: 10px; padding: 12px 16px; overflow-x: auto; font-size: .92rem; }
+  .toc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 20px; margin: 20px 0; }
+  .toc ol { columns: 2; column-gap: 32px; margin: 6px 0; }
+  @media (max-width: 640px) { .toc ol { columns: 1; } }
+  .short { background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--claret); border-radius: 14px; padding: 14px 22px; margin: 22px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 20px; margin: 14px 0; }
+  .note { border-left: 4px solid var(--amber); background: var(--amber-bg); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; }
+  .note p { margin: 4px 0; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: .95rem; border: 1px solid var(--line); margin: 14px 0; }
+  th, td { border-bottom: 1px solid var(--line); padding: 9px 11px; text-align: left; vertical-align: top; }
+  th { background: var(--slate-bg); }
+  td.what { font-weight: 700; white-space: nowrap; }
+  .tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--green-bg); color: var(--green); }
+
+  /* the picture */
+  .picture { display: grid; grid-template-columns: 1fr auto 1.3fr auto 1fr; align-items: center; gap: 10px; margin: 18px 0 8px; }
+  .picture .box { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; text-align: center; }
+  .picture .box h4 { margin: 0 0 4px; }
+  .picture .box p { margin: 0; font-size: .88rem; color: var(--muted); }
+  .picture .ours { border-color: var(--claret); background: var(--claret-bg); }
+  .picture .pretend { border-style: dashed; border-color: var(--blue); background: var(--blue-bg); }
+  .picture .stack { display: grid; gap: 10px; }
+  .picture .arrow { text-align: center; font-size: .82rem; color: var(--muted); line-height: 1.35; }
+  .picture .arrow b { display: block; font-size: 1.5rem; color: var(--ink); line-height: 1; }
+  @media (max-width: 760px) {
+    .picture { grid-template-columns: 1fr; }
+    .picture .arrow b { transform: rotate(90deg); display: inline-block; margin: 4px 0; }
+  }
+
+  /* demo scenes */
+  .scene { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 20px; margin: 14px 0; }
+  .scene h3 { margin: 4px 0 6px; }
+  .scene .who { color: var(--claret); font-weight: 700; }
+  .scene ol { padding-left: 22px; }
+  .scene .see { background: var(--green-bg); border-radius: 8px; padding: 6px 10px; margin: 8px 0 4px; }
+</style>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Campus Food Bank · 19 November 2026 · built on the <code>feature/link2feed</code> branch</p>
+<h1>The Link2Feed prototype</h1>
+<p class="lead">All 16 Link2Feed rules from <a href="link2feed-rules.html">The Link2Feed rules</a> that could be built are built, against a <b>pretend Link2Feed</b> with made-up people. This page says what changed, how to try it, and what's left before it could go live. Main is untouched: it's the version the president saw, tagged <code>v0.1.0</code>.</p>
+
+<div class="short">
+  <h3 style="margin-top:6px">The short version</h3>
+  <ul>
+    <li><b>Booking:</b> students type their MCP first. Link2Feed checks it's theirs and when they last had food <i>anywhere</i>.</li>
+    <li><b>Passwords:</b> by email, after Link2Feed matches the MUN number and MCP. No setup codes for students.</li>
+    <li><b>Counter:</b> hand-overs and walk-ins check both cards with Link2Feed, and save the visit there by themselves. Volunteers stop typing visits in by hand.</li>
+    <li><b>Kept:</b> nothing from Link2Feed. Not the MCP, not the email, not Link2Feed's number for the person.</li>
+    <li><b>Not built:</b> the item limit by household size (waits for the president's rules), and the real Link2Feed and email (wait for an API key and an email service).</li>
+  </ul>
+</div>
+
+<nav class="toc" aria-label="On this page">
+  <ol>
+    <li><a href="#picture">How the pieces fit</a></li>
+    <li><a href="#run">Running it</a></li>
+    <li><a href="#demo">A demo, scene by scene</a></li>
+    <li><a href="#who">What changed, for whom</a></li>
+    <li><a href="#kept">What's kept, and what isn't</a></li>
+    <li><a href="#steps">The seven steps, and the tests</a></li>
+    <li><a href="#left">What's left before going live</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="picture"><span class="num">1</span>How the pieces fit</h2>
+
+<div class="picture" role="img" aria-label="Phones and counter screens talk only to our system. Our system talks to Link2Feed through one file, and sends email through another. Both are pretend for now.">
+  <div class="stack">
+    <div class="box"><h4>Student's phone</h4><p>MCP to book, password by email</p></div>
+    <div class="box"><h4>Counter screen</h4><p>both cards at hand-over and walk-in</p></div>
+  </div>
+  <div class="arrow"><b>&rarr;</b>only talk<br>to us</div>
+  <div class="box ours"><h4>Our system</h4><p>booking, packing, the counter.<br><code>link2feed.py</code> and <code>mail.py</code> are the only doors out</p></div>
+  <div class="arrow"><b>&rarr;</b>asks, tells,<br>sends</div>
+  <div class="stack">
+    <div class="box pretend"><h4>Pretend Link2Feed</h4><p>made-up people in a file</p></div>
+    <div class="box pretend"><h4>Pretend email</h4><p>the Pretend inbox page</p></div>
+  </div>
+</div>
+<p><b>Why "pretend":</b> there's no API key or manual yet. Everything else is real: the checks, the rules, the pages, the tests. When the key comes, only <code>backend/app/link2feed.py</code> changes (the same three functions: find by MCP, last visit, save a visit). When there's an email service, only <code>backend/app/mail.py</code> changes.</p>
+<p><b>Why not wait for the key:</b> we'd learn nothing until then. Now the board can see it working, and the only unknowns left are the ones the manual answers.</p>
+
+<!-- ============================================================ -->
+<h2 id="run"><span class="num">2</span>Running it</h2>
+
+<p>Switch to the branch, build the pages once, and start the demo. The demo empties and refills the <i>test</i> database, so your working database is never touched.</p>
+<pre>git switch feature/link2feed
+cd frontend
+npm run build
+cd ../backend
+.venv\Scripts\python -m app.demo</pre>
+<p>Open <a href="http://localhost:8000">http://localhost:8000</a>. Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd>. To go back to the old version, stop the demo, then <code>git switch main</code> and build the pages again.</p>
+
+<div class="note">
+  <p><b>Don't run the working server (uvicorn on the working database) on this branch.</b> The branch changes the tables a little (a new column on bookings, and a student account may have no volunteer), and the working database hasn't been changed to match, so main keeps working with it. The demo builds its own tables, so it's always fine.</p>
+</div>
+
+<h3>The demo's people</h3>
+<p>Every student's password is <code>Student123</code>. Staff: <code>Admin</code> / <code>Admin123</code> (coordinator), <code>Staff</code> / <code>Staff123</code> (volunteer). Each student's made-up MCP is <b>the last 3 digits of their ID number, 4 times</b>: 202300005 has <code>005005005005</code>.</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>ID number</th><th>MCP</th><th>What they show</th></tr></thead>
+  <tbody>
+    <tr><td class="what">202300005</td><td><code>005005005005</code></td><td>Can book next Monday</td></tr>
+    <tr><td class="what">202300021</td><td><code>021021021021</code></td><td>Had food at another food bank 10 days ago: too soon, here and at the walk-in desk</td></tr>
+    <tr><td class="what">202300022 to 025</td><td><code>022022022022</code> …</td><td>In Link2Feed only, never here: a first password by email, or a first walk-in</td></tr>
+    <tr><td class="what">202300001</td><td><code>001001001001</code></td><td>A packed bag, ready to hand over (the demo prints its code)</td></tr>
+    <tr><td class="what">202300004</td><td><code>004004004004</code></td><td>Picked up last Monday: too soon</td></tr>
+    <tr><td class="what">202300006</td><td><code>006006006006</code></td><td>Didn't come last Monday: on Fix a pickup</td></tr>
+    <tr><td class="what">202300020</td><td><code>020020020020</code></td><td>3 missed pickups: online booking paused</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="demo"><span class="num">3</span>A demo, scene by scene</h2>
+<p>About 8 minutes. A laptop for the counter and a phone (or a narrow browser window) for the student is the clearest.</p>
+
+<div class="scene">
+  <h3>1. A first password, by email <span class="tag">L7, L8</span></h3>
+  <p class="who">As a new student, 202300022</p>
+  <ol>
+    <li>Log in &rarr; <b>Get a password link by email</b>.</li>
+    <li>ID number <code>202300022</code>, MCP <code>022022022022</code> &rarr; <b>Email me a link</b>.</li>
+    <li>Open the <b>pretend inbox</b> link &rarr; <b>Choose your password</b> &rarr; choose one.</li>
+  </ol>
+  <p class="see">You're logged in and on Book. Try it again with a wrong MCP: the page says exactly the same words, and no email arrives. That's what stops anyone finding out who uses a food bank.</p>
+</div>
+
+<div class="scene">
+  <h3>2. Booking, with the MCP check <span class="tag">L10, L11</span></h3>
+  <p class="who">As 202300005 (password Student123)</p>
+  <ol>
+    <li>Book &rarr; type <code>999999999999</code> &rarr; it doesn't match.</li>
+    <li>Type <code>005005005005</code> &rarr; the times appear. Book as before.</li>
+    <li>Log out, log in as <code>202300021</code>, MCP <code>021021021021</code>.</li>
+  </ol>
+  <p class="see">202300021 is told when they can book again: their visit at another food bank counts.</p>
+</div>
+
+<div class="scene">
+  <h3>3. A hand-over, saved in Link2Feed <span class="tag">L12, L13</span></h3>
+  <p class="who">As Staff, on Counter</p>
+  <ol>
+    <li>Type 202300001's bag code (the demo prints it) &rarr; <b>Find the bag</b>.</li>
+    <li>MUN card <code>202300001</code>, MCP card <code>001001001001</code> &rarr; <b>Hand over</b>.</li>
+  </ol>
+  <p class="see">"The visit is saved in Link2Feed." Try a wrong MCP first: it's refused, and nothing changes on either side.</p>
+</div>
+
+<div class="scene">
+  <h3>4. A walk-in from Link2Feed <span class="tag">L4, L15</span></h3>
+  <p class="who">As Staff, on Walk-in</p>
+  <ol>
+    <li>MUN card <code>202300023</code>, MCP <code>023023023023</code> &rarr; <b>Check the cards</b> &rarr; <b>Record the walk-in</b>.</li>
+    <li>Then <code>202300021</code> with <code>021021021021</code>.</li>
+  </ol>
+  <p class="see">The first is served, with no old-system question and no setup code. The second can't be: food downtown 10 days ago.</p>
+</div>
+
+<div class="scene">
+  <h3>5. Fixing a pickup after the day <span class="tag">L14</span></h3>
+  <p class="who">As Staff, on Counter &rarr; Fix a pickup</p>
+  <ol>
+    <li>Last Monday's no-show &rarr; <b>They did take it</b> &rarr; <b>Yes</b>.</li>
+    <li>It says "Not in Link2Feed yet". Change it back if you like: it's allowed until then.</li>
+  </ol>
+  <p class="see">The visit goes to Link2Feed, with Monday's date, the next time that student types their MCP. A bag handed over with both cards, like scene 3's, can't be changed back once its day is over: it's in Link2Feed.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="who"><span class="num">4</span>What changed, for whom</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th></th><th>Before (main, v0.1.0)</th><th>Now (this branch)</th></tr></thead>
+  <tbody>
+    <tr><td class="what">A new student</td><td>Gets an account and a setup code at our counter</td><td>Signs up in Link2Feed at the counter, then gets their password by email</td></tr>
+    <tr><td class="what">Forgot password</td><td>Back to the counter for a new code</td><td>A link by email, from home</td></tr>
+    <tr><td class="what">Booking</td><td>Log in, choose a time</td><td>Log in, type the MCP once (it lasts 2 hours), choose a time</td></tr>
+    <tr><td class="what">The 30 days</td><td>Our pickups, and an old-system date typed at the counter</td><td>Our pickups and visits at every food bank in Link2Feed</td></tr>
+    <tr><td class="what">Hand-over</td><td>MUN card, then the visit typed into Link2Feed by hand</td><td>MUN card and MCP card; the visit saved by itself</td></tr>
+    <tr><td class="what">Walk-in</td><td>MUN card twice, the old-system question, maybe a setup code</td><td>MUN card and MCP card; the visit saved by itself</td></tr>
+    <tr><td class="what">Accounts tab</td><td>Every volunteer (students' codes)</td><td>Coordinators only (staff accounts)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="kept"><span class="num">5</span>What's kept, and what isn't</h2>
+<p>Nothing Link2Feed answers is kept (L2): no MCP, email, name, household or Link2Feed number, in the database, the logs or the crash reports. Tests search every answer, cookie, log line and database row for them. Three small things <i>are</i> kept, and none of them says anything about the person:</p>
+<ul>
+  <li><b>A 2-hour "checked" pass,</b> in a cookie on the student's own phone: "student 12, may book from 5 December, until 7:30 pm", signed with our key so it can't be changed.</li>
+  <li><b>The password link's keyed hash,</b> for an hour, like a setup code. Not the link itself.</li>
+  <li><b>One word on a picked-up bag:</b> "saved" or "waiting", so a fixed pickup reaches Link2Feed later (L14).</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="steps"><span class="num">6</span>The seven steps, and the tests</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Step</th><th>What</th><th>Pull request</th></tr></thead>
+  <tbody>
+    <tr><td class="what">1</td><td>The pretend Link2Feed, behind one file</td><td>#25</td></tr>
+    <tr><td class="what">2</td><td>The MCP check before booking</td><td>#26</td></tr>
+    <tr><td class="what">3</td><td>Both cards at hand-over, the visit saved</td><td>#27</td></tr>
+    <tr><td class="what">4</td><td>Walk-ins with Link2Feed</td><td>#28</td></tr>
+    <tr><td class="what">5</td><td>A password by email, and the pretend inbox</td><td>#29</td></tr>
+    <tr><td class="what">6</td><td>Students' setup codes and the old-system question go</td><td>#30</td></tr>
+    <tr><td class="what">7</td><td>Fixing a pickup after the day</td><td>#31</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Each went into <code>feature/link2feed</code> through its own pull request, with every test passing on GitHub first. <b>750 server tests</b>, <b>71 page tests</b> and <b>23 browser tests</b> pass on the branch. The "why" behind each step is in DECISIONS.md, and the rules are L1 to L16 in CONSTRAINTS.md.</p>
+
+<!-- ============================================================ -->
+<h2 id="left"><span class="num">7</span>What's left before going live</h2>
+<ul>
+  <li><b>The API key and the manual,</b> then a real Link2Feed in <code>link2feed.py</code>, tried on Link2Feed's test site first.</li>
+  <li><b>The president's answers:</b> P1 to P9 on <a href="link2feed-rules.html#open">the rules page</a>. Two matter most: does every record have the MUN number (every match needs it), and can we see visits at other food banks.</li>
+  <li><b>An email service,</b> sending from the address the food bank chooses, and <code>SITE_URL</code> set to the real address. The Pretend inbox page goes.</li>
+  <li><b>The item limit by household size</b> (L16), when her rule book comes.</li>
+  <li><b>The load test,</b> last, as you planned: it needs the MCP step added first, and Link2Feed's answers taking their real time.</li>
+  <li><b>Merging into main,</b> when you say so.</li>
+</ul>
+
+</main>
+</body>
+</html>
