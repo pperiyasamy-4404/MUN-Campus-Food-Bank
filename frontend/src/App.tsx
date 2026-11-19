@@ -9,9 +9,10 @@ import { Accounts } from './pages/Accounts.tsx'
 import { Home } from './pages/Home.tsx'
 import { StaffLogIn, StudentLogIn } from './pages/LogIn.tsx'
 import { PackBag } from './pages/PackBag.tsx'
+import { PasswordLink, PretendInbox, SetPassword } from './pages/PasswordByEmail.tsx'
 import { Packing } from './pages/Packing.tsx'
 import { Settings } from './pages/Settings.tsx'
-import { StaffSetUp, StudentSetUp } from './pages/SetUp.tsx'
+import { StaffSetUp } from './pages/SetUp.tsx'
 import { Stock } from './pages/Stock.tsx'
 import { Totals } from './pages/Totals.tsx'
 import { WalkIn } from './pages/WalkIn.tsx'
@@ -31,7 +32,12 @@ function App() {
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="login" element={<StudentLogIn />} />
-            <Route path="setup" element={<StudentSetUp />} />
+            {/* A first or forgotten password by email (L7, 19 Nov), not a setup code. The old address still works. */}
+            <Route path="password-link" element={<PasswordLink />} />
+            <Route path="set-password" element={<SetPassword />} />
+            <Route path="setup" element={<Navigate to="/password-link" replace />} />
+            {/* Until there's a real email service (app/mail.py). */}
+            <Route path="pretend-inbox" element={<PretendInbox />} />
             <Route path="staff/login" element={<StaffLogIn />} />
             <Route path="staff/setup" element={<StaffSetUp />} />
             <Route

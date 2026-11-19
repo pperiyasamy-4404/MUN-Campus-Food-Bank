@@ -1,4 +1,5 @@
-"""Logging in and out, and setting a password with a setup code (P6, R1, R3).
+"""Logging in and out, setting a password with a setup code (P6, R1, R3), and a
+student's first or forgotten password by email (L7, L8).
 
 ID numbers and passwords only ever come in the body of a POST, never in the
 web address, so they can't end up in a browser's history or a server log (P10).
@@ -7,17 +8,20 @@ web address, so they can't end up in a browser's history or a server log (P10).
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Request, Response
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, BackgroundTasks, Request, Response
+from pydantic import BaseModel, Field, SecretStr
 
+from app.config import config
 from app.deps import DB, DeviceCookie, Login, LoginTicket, Now
+from app.link2feed import Link2FeedAnswers
+from app.mail import Email, MailerToUse
 from app.models import Staff, Student
-from app.security.inputs import IdNumber, NewPassword, Password, SetupCode, Username
+from app.security.inputs import IdNumber, McpNumber, NewPassword, Password, SetupCode, Username
 from app.security.keyed_hash import id_hash, username_hash
 from app.security.link2feed_pass import clear_pass_cookie
 from app.security.sessions import clear_login_cookie, end_session, set_login_cookie, start_session
 from app.security.wrong_tries import set_device_cookie
-from app.services import accounts
+from app.services import accounts, password_links
 from app.services.pickup_days import NEWFOUNDLAND
 
 router = APIRouter(prefix="/api")
@@ -124,6 +128,60 @@ def student_setup(
         client_ip=client_ip(request),
     )
     return logged_in(db, response, student, id_hash(id_number), now)  # type: ignore[return-value]
+
+
+# ---------- a first or forgotten password, by email (L7, L8) ----------
+
+
+class PasswordLinkIn(BaseModel):
+    id_number: IdNumber
+    mcp: McpNumber
+
+
+class PasswordLinkOut(BaseModel):
+    # Always the same words (L8).
+    message: str
+
+
+@router.post("/password-link")
+def ask_for_a_password_link(
+    details: PasswordLinkIn,
+    db: DB,
+    now: Now,
+    request: Request,
+    link2feed: Link2FeedAnswers,
+    mailer: MailerToUse,
+    background: BackgroundTasks,
+) -> PasswordLinkOut:
+    """MUN number and MCP: if Link2Feed matches them, a link goes to the email on their record.
+
+    The same answer whatever happened (L8). The email goes after the answer, so the
+    time it takes doesn't tell anyone that it was sent.
+    """
+    link = password_links.ask_for_a_link(
+        db, details.id_number.get_secret_value(), details.mcp.get_secret_value(), link2feed, client_ip(request), now
+    )
+    db.commit()
+    if link is not None:
+        subject, body = password_links.the_email(link, config.site_url)
+        background.add_task(mailer.send, Email(to=link.to, subject=subject, body=body, sent_at=now))
+    return PasswordLinkOut(message=password_links.SENT)
+
+
+class ChoosePassword(BaseModel):
+    # The secret at the end of the emailed link, after the #.
+    link: SecretStr
+    new_password: NewPassword
+
+
+@router.post("/set-password")
+def choose_a_password(details: ChoosePassword, db: DB, now: Now, response: Response) -> StudentMe:
+    """The emailed link was tapped: the new password, and they're logged in."""
+    secret = details.link.get_secret_value()
+    if len(secret) > 200:
+        raise password_links.LinkGone(password_links.LINK_GONE)
+    student = password_links.choose_password(db, secret, details.new_password.get_secret_value(), now)
+    return logged_in(db, response, student, student.id_hash, now)  # type: ignore[return-value]
 
 
 @router.post("/staff/login")

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.config import BACKEND_DIR, config
 from app.deps import get_db, get_link2feed_allows
 from app.link2feed import PretendLink2Feed, get_link2feed
+from app.mail import PretendMailer, get_mailer
 from app.main import app
 from app.models import PickupHours
 from app.routes import pickup_days as pickup_days_route
@@ -67,6 +68,15 @@ def link2feed():
     yield pretend
     app.dependency_overrides.pop(get_link2feed, None)
     app.dependency_overrides.pop(get_link2feed_allows, None)
+
+
+@pytest.fixture(autouse=True)
+def mailer():
+    """A pretend email service of the test's own, in memory: nothing is sent or written."""
+    pretend = PretendMailer()
+    app.dependency_overrides[get_mailer] = lambda: pretend
+    yield pretend
+    app.dependency_overrides.pop(get_mailer, None)
 
 
 @pytest.fixture

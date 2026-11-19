@@ -171,16 +171,16 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
         {/* Setting up is a one-time thing, so it lives here, under the form, and not in
             the top bar (13 Nov night). */}
         <div className="auth-divider">
-          <span>{student ? 'New here?' : 'Got a setup code?'}</span>
+          <span>{student ? 'New here, or forgot your password?' : 'Got a setup code?'}</span>
         </div>
         {student ? (
           <>
-            <Link className="button ghost auth-secondary" to="/setup" state={location.state}>
-              Set up your account
+            {/* By email since 19 Nov (L7): no setup code, no trip to the counter. */}
+            <Link className="button ghost auth-secondary" to="/password-link" state={location.state}>
+              Get a password link by email
             </Link>
             <p className="auth-small">
-              Get a setup code at the food bank counter first. Forgot your password? Ask at the counter for a new
-              code.
+              Never been to the food bank? Come to the counter first: a volunteer signs you up.
             </p>
           </>
         ) : (

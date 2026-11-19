@@ -44,7 +44,9 @@ class Student(Base):
     # Empty until they set a password with their setup code.
     password_hash: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
-    created_by_staff_id: Mapped[int] = mapped_column(ForeignKey("staff.id"))
+    # The volunteer who served them first. Empty when the student made it themselves,
+    # asking for their first password by email (L7).
+    created_by_staff_id: Mapped[int | None] = mapped_column(ForeignKey("staff.id"))
     # Shown to the student as "password reset on DATE" (R4).
     password_reset_at: Mapped[datetime | None]
     # The Newfoundland date of the last pickup. Booking details are deleted after

@@ -26,6 +26,7 @@ from app.routes import (
     packing,
     photos,
     pickup_days,
+    pretend_inbox,
     settings,
     stock,
     totals,
@@ -75,6 +76,8 @@ app.include_router(days.router)
 app.include_router(settings.router)
 app.include_router(totals.router)
 app.include_router(health.router)
+# Until there's a real email service (app/mail.py).
+app.include_router(pretend_inbox.router)
 
 
 @app.exception_handler(Problem)

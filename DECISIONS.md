@@ -1284,3 +1284,19 @@ Checked: 751 server tests (6 new), 73 page tests, 17 browser tests (the hand-ove
 **Demo:** 202300022 to 202300025 are in the pretend Link2Feed only, never here yet: first walk-ins, and later first passwords by email.
 
 Checked: 754 server tests, 73 page tests, 19 browser tests (walk-in.e2e.ts rewritten: a first walk-in from Link2Feed, a walk-in too soon after last week, a visit at another food bank, and someone else's MCP).
+
+## 2026-11-19: Link2Feed, step 5: a password by email
+
+**No setup code (L7).** "Log in" has "New here, or forgot your password? Get a password link by email". The student types their MUN number and MCP. If Link2Feed's record for the MCP has that MUN number and an email, our system makes their account (the first time, with no volunteer named: a migration lets `students.created_by_staff_id` be empty) and emails a link to that address. The link works once, for an hour, and a new one replaces the old. Tapping it: choose a password, logged in, straight to Book. A forgotten password is the same link, and counts as a reset (R4), ending every other login.
+
+**The same answer every time (L8):** "If these numbers match a Campus Food Bank record, we've emailed you a link...". Someone else's MCP, an MCP nobody has, a record with no email, and the right numbers all get those words. The email is sent after the answer (a background task), so the time taken doesn't give it away either.
+
+**Limits:** wrong numbers count like wrong passwords, 5 per 15 minutes for a number and 50 for a computer, but on their own: someone trying numbers here can't slow the real student's logging in. And one email every 2 minutes at most, so nobody can fill someone's inbox.
+
+**The link:** `SITE_URL/set-password#secret`. The address comes from the `site_url` setting, never from the request: a request claiming to be for another website would otherwise get a link pointing there (password-reset poisoning). The secret is after the #, which browsers never send to a server, so it can't land in a server log; the page reads it and takes it out of the address bar. Only its keyed hash is saved, in setup_codes, like a setup code.
+
+**Email:** app/mail.py, like app/link2feed.py: one file, a `send()`, and a pretend service until the food bank has a real one (question P9: from which address). The pretend one writes to a file that stands for the students' inboxes, and the Pretend inbox page (/pretend-inbox) shows it, for the demo. Our database never keeps the address (L2): a test searches every answer, log line and row for it, the MCP and the link's secret.
+
+**Not yet:** the old student setup page redirects to the new one; the counter's student setup codes go in step 6.
+
+Checked: 769 server tests (15 new), 73 page tests, 22 browser tests (3 new: the whole email flow from Log in to Book, the same words for numbers that don't match, and a used link).
