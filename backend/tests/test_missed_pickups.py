@@ -20,7 +20,7 @@ from app.services import missed_pickups, no_shows, packing, retention
 from app.services.booking import Choice
 from app.services.missed_pickups import NotPaused
 from app.services.pickup_days import make_pickup_day
-from tests.helpers import ID_NUMBER, MONDAY, add, coordinator, log_in, make_staff, refused_by, stop_the_clock_at
+from tests.helpers import ID_NUMBER, MONDAY, add, coordinator, log_in, make_staff, mcp_of, refused_by, sign_up, stop_the_clock_at
 
 OPEN = datetime(2026, 11, 8, 21, 0, tzinfo=UTC)  # Sunday 5:30 pm: booking for Monday is open
 TODAY = date(2026, 11, 8)  # that Sunday, in St. John's
@@ -290,15 +290,16 @@ def test_nothing_about_misses_while_the_rule_is_off(client, db, student_logged_i
 
 
 @pytest.fixture
-def at_the_counter(client, db, monday, student):
+def at_the_counter(client, db, monday, student, link2feed):
     """Monday 3:40 pm, walk-ins open, Sam logged in, and the student paused by 3 misses."""
+    sign_up(link2feed, ID_NUMBER)
     missed(db, student, 300, 200, 10)
     log_in(client, db, make_staff(db, "Sam"), COUNTER)
     stop_the_clock_at(COUNTER)
 
 
 def test_the_walk_in_check_shows_the_pause(client, at_the_counter):
-    checked = client.post("/api/walk-ins/check", json={"id_number": ID_NUMBER}).json()
+    checked = client.post("/api/walk-ins/check", json={"id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)}).json()
 
     assert checked["can_serve"] is True  # walk-ins still work
     assert checked["booking_paused"] == {"missed": 3, "back_on": "2027-01-12"}
@@ -308,7 +309,7 @@ def test_a_volunteer_turns_booking_back_on_at_the_counter(client, at_the_counter
     response = client.post("/api/walk-ins/turn-booking-back-on", json={"id_number": ID_NUMBER})
 
     assert (response.status_code, response.json()) == (200, {"forgiven": 3})
-    assert client.post("/api/walk-ins/check", json={"id_number": ID_NUMBER}).json()["booking_paused"] is None
+    assert client.post("/api/walk-ins/check", json={"id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)}).json()["booking_paused"] is None
     again = client.post("/api/walk-ins/turn-booking-back-on", json={"id_number": ID_NUMBER})
     assert (again.status_code, again.json()) == (409, {"detail": "Online booking isn't paused for this student."})
 

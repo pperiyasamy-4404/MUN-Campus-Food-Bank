@@ -1270,3 +1270,17 @@ Checked: 745 server tests (28 new), 73 page tests, 17 browser tests (1 new). Scr
 **No wrong-try limit at the counter,** unlike the booking page: the volunteer is logged in, holds both cards, and looks people up in Link2Feed every day anyway.
 
 Checked: 751 server tests (6 new), 73 page tests, 17 browser tests (the hand-over ones type the MCP and see "The visit is saved in Link2Feed.").
+
+## 2026-11-19: Link2Feed, step 4: walk-ins
+
+**Both cards, like a hand-over (L15).** The Walk-in page asks for the MUN card and the MCP card. Link2Feed's record for the MCP must have the same MUN number, their last visit at any food bank joins the pickup gap, and recording the walk-in saves the visit in Link2Feed, in the same order as a hand-over: Link2Feed's match, ours, Link2Feed's save, our commit.
+
+**Gone from the Walk-in page:** the old-system question (Link2Feed is the old system), the "Give them a setup code now" button (passwords will come by email, L7), and typing the ID number twice. It was typed twice so a typo wouldn't block the wrong student for 30 days. Now a typo in either number doesn't match the Link2Feed record, so the check catches it without the second box.
+
+**A first-timer** signs up in Link2Feed at the counter first (L4). The refusal says so: "New here? Sign them up in Link2Feed first." Our system still makes its own record of the card (a keyed hash) the first time it serves them, as before: that's how the pickup gap and the weekly totals count them.
+
+**The services keep their old-system arguments for now,** unused by the pages, so the counter's own tests didn't change. They go with the setup codes (step 6).
+
+**Demo:** 202300022 to 202300025 are in the pretend Link2Feed only, never here yet: first walk-ins, and later first passwords by email.
+
+Checked: 754 server tests, 73 page tests, 19 browser tests (walk-in.e2e.ts rewritten: a first walk-in from Link2Feed, a walk-in too soon after last week, a visit at another food bank, and someone else's MCP).

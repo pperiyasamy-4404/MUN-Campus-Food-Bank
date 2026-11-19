@@ -146,11 +146,11 @@ def test_the_id_number_never_leaks_at_the_counter(every_log_line, client, db_wit
         answers.append(response)
         return response
 
-    send("/api/walk-ins/check", {"never_in_old_system": True, "id_number": TYPO})
-    send("/api/walk-ins/check", {"never_in_old_system": True, "id_number": ID_NUMBER})
-    send("/api/walk-ins", {"never_in_old_system": True, "id_number": ID_NUMBER})
-    send("/api/walk-ins", {"never_in_old_system": True, "id_number": ID_NUMBER})
-    send("/api/walk-ins", {"never_in_old_system": True, "id_number": TYPO})
+    send("/api/walk-ins/check", {"id_number": TYPO, "mcp": mcp_of(ID_NUMBER)})
+    send("/api/walk-ins/check", {"id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)})
+    send("/api/walk-ins", {"id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)})
+    send("/api/walk-ins", {"id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)})
+    send("/api/walk-ins", {"id_number": TYPO, "mcp": mcp_of(ID_NUMBER)})
     send("/api/counter/find-by-card", {"id_number": TYPO})
     send("/api/counter/find-by-card", {"id_number": ID_NUMBER})
     send("/api/counter/pickups", {"code": bag.code, "id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)})

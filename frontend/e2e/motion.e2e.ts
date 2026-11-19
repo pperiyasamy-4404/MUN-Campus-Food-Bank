@@ -4,7 +4,7 @@ import { checkMcp, demoMcp, logInStaff, logInStudent } from './helpers.ts'
 // The same movement everywhere (19 Nov, Prakash: "the transition works for some buttons
 // and not others"). A new page or a new step slides in the same way: one view transition,
 // started by React's <ViewTransition> in Layout.tsx. Small changes on the same screen,
-// like adding food or the old-system question, don't move the page.
+// like adding food, don't move the page.
 // The browser's startViewTransition is counted, so the test sees each slide even with
 // less movement asked for (playwright.config.ts), where it ends at once.
 
@@ -45,14 +45,10 @@ test('every step on the desk pages slides in like a new page', async ({ page }) 
     expect(page.getByRole('heading', { name: 'Walk-in' })).toBeVisible(),
   )
 
-  // Walk-in: the old-system question opens in place (no slide), then each step slides.
-  await page.getByLabel('ID number on their MUN card').fill('202399802')
-  await page.getByLabel('Re-enter ID number').fill('202399802')
-  await expectSlides(page, 0, () => page.getByRole('button', { name: 'Check the card' }).click(), () =>
-    expect(page.getByLabel('No pickup in the old system')).toBeVisible(),
-  )
-  await page.getByLabel('No pickup in the old system').check()
-  await expectSlides(page, 1, () => page.getByRole('button', { name: 'Check the card' }).click(), () =>
+  // Walk-in: each step slides (both cards since 19 Nov, no old-system question).
+  await page.getByLabel('ID number on their MUN card').fill('202300023')
+  await page.getByLabel('MCP number on their MCP card').fill(demoMcp('202300023'))
+  await expectSlides(page, 1, () => page.getByRole('button', { name: 'Check the cards' }).click(), () =>
     expect(page.getByText('They can be served.')).toBeVisible(),
   )
   await page.getByRole('button', { name: 'Record the walk-in' }).click()
@@ -61,9 +57,6 @@ test('every step on the desk pages slides in like a new page', async ({ page }) 
     1,
     () => page.getByRole('dialog', { name: 'Record this walk-in?' }).getByRole('button', { name: 'Yes, record it' }).click(),
     () => expect(page.getByRole('heading', { name: 'Walk-in recorded' })).toBeVisible(),
-  )
-  await expectSlides(page, 1, () => page.getByRole('button', { name: 'Give them a setup code now' }).click(), () =>
-    expect(page.locator('.code-box .code')).toBeVisible(),
   )
 
   // Hand over, by card: find the bag, hand it over, next student.

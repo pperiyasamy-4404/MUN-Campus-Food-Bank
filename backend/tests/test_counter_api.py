@@ -183,7 +183,7 @@ def test_a_bag_not_handed_over_saves_no_visit(client, setup, link2feed):
 
 
 def test_a_mistyped_card_number_answers_422(client, setup):
-    response = client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": "12345"})
+    response = client.post("/api/walk-ins/check", json={"id_number": "12345", "mcp": mcp_of(ID_NUMBER)})
 
     assert response.status_code == 422
     assert response.json()["detail"] == [
@@ -192,7 +192,7 @@ def test_a_mistyped_card_number_answers_422(client, setup):
 
 
 def test_a_walk_in_from_start_to_end(client, setup):
-    checked = client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": OTHER_ID_NUMBER}).json()
+    checked = walk_in_check(client, OTHER_ID_NUMBER).json()
     assert checked == {
         "can_serve": True,
         "why_not": None,
@@ -203,18 +203,18 @@ def test_a_walk_in_from_start_to_end(client, setup):
     }
 
     # No food list: they choose from the shelf in person (19 Nov).
-    response = client.post("/api/walk-ins", json={"id_number": OTHER_ID_NUMBER, "never_in_old_system": True})
+    response = walk_in(client, OTHER_ID_NUMBER)
 
     assert response.status_code == 201
     done = response.json()
     assert (done["new_account"], done["cancelled"]) == (True, None)
     assert done["next_pickup_on"] == "2026-12-10"
-    again = client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": OTHER_ID_NUMBER}).json()
+    again = walk_in_check(client, OTHER_ID_NUMBER).json()
     assert (again["can_serve"], again["why_not"]) == (False, "Not yet. Their next pickup can be on Thursday, December 10.")
 
 
 def test_a_student_with_a_bag_today_is_sent_to_their_bag(client, setup):
-    checked = client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": ID_NUMBER}).json()
+    checked = walk_in_check(client, ID_NUMBER).json()
 
     assert checked["can_serve"] is False
     assert checked["why_not"] == f"They booked for today: bag {setup['bag'].code}, at 3:30 p.m. Hand over that bag instead."
@@ -226,7 +226,7 @@ def test_counter_answers_show_nothing_about_the_student(client, setup):
     answers = [
         client.get("/api/counter").text,
         client.post("/api/counter/find", json={"code": setup["bag"].code}).text,
-        client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": ID_NUMBER}).text,
+        walk_in_check(client, ID_NUMBER).text,
         client.post("/api/counter/pickups", json={"code": setup["bag"].code, "id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)}).text,
     ]
 
@@ -262,7 +262,7 @@ def test_looking_up_a_card_leaves_a_trace_without_saying_whose(client, setup, db
     """X3b (review, 14 Nov): any volunteer can type any card number and learn whether it
     has an account and when it can next pick up. A line in the activity log, with who
     looked but not whose card, makes that visible without storing who was looked up."""
-    client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": OTHER_ID_NUMBER})
+    walk_in_check(client, OTHER_ID_NUMBER)
     client.post("/api/counter/find-by-card", json={"id_number": OTHER_ID_NUMBER})  # no bag: still a look-up
 
     sam = db.scalar(select(Staff).where(Staff.username == "Sam"))
@@ -293,26 +293,57 @@ def test_finding_by_card_waits_for_the_counter_to_open(client, setup):
     assert response.status_code == 400
 
 
-# ---------- the old-system question, only for a card new here (15 Nov, Prakash) ----------
+# ---------- walk-ins with Link2Feed (L15, 19 Nov) ----------
 
 
-def test_a_card_with_an_account_is_not_asked_about_the_old_system(client, setup):
-    """Its pickups here count, and it answered when its account was made."""
-    checked = client.post("/api/walk-ins/check", json={"id_number": ID_NUMBER})
-
-    assert checked.status_code == 200
-    assert checked.json()["new_account"] is False
+def walk_in_check(client, id_number, mcp=None):
+    return client.post("/api/walk-ins/check", json={"id_number": id_number, "mcp": mcp or mcp_of(id_number)})
 
 
-def test_a_card_new_here_is_asked_about_the_old_system(client, setup):
-    question = 'This card is new here. Choose their last pickup in the old system, or tick "No pickup in the old system".'
+def walk_in(client, id_number, mcp=None):
+    return client.post("/api/walk-ins", json={"id_number": id_number, "mcp": mcp or mcp_of(id_number)})
 
-    checked = client.post("/api/walk-ins/check", json={"id_number": OTHER_ID_NUMBER})
-    recorded = client.post("/api/walk-ins", json={"id_number": OTHER_ID_NUMBER})
+
+def test_a_walk_in_is_saved_in_link2feed(client, setup, link2feed):
+    """L13, L15: no typing the visit into Link2Feed by hand."""
+    assert walk_in(client, OTHER_ID_NUMBER).status_code == 201
+
+    assert visits(link2feed, OTHER_ID_NUMBER) == [(MONDAY, CAMPUS_FOOD_BANK)]
+
+
+def test_a_visit_at_another_food_bank_counts_for_a_walk_in(client, setup, link2feed):
+    """Food downtown on 1 November: with a 30-day gap, not before Thursday, December 3 (L11, L15)."""
+    link2feed.save_visit(link2feed.find_by_mcp(mcp_of(OTHER_ID_NUMBER)).client_id, MONDAY.replace(day=1))
+
+    checked = walk_in_check(client, OTHER_ID_NUMBER).json()
+    recorded = walk_in(client, OTHER_ID_NUMBER)
+
+    assert (checked["can_serve"], checked["why_not"]) == (False, "Not yet. Their next pickup can be on Thursday, December 3.")
+    assert recorded.status_code == 400
+    assert visits(link2feed, OTHER_ID_NUMBER) == [(MONDAY.replace(day=1), CAMPUS_FOOD_BANK)]
+
+
+def test_a_walk_in_whose_mcp_isnt_theirs_is_refused(client, setup, link2feed):
+    """L15: the same check as a hand-over. Nothing is recorded, here or in Link2Feed."""
+    checked = walk_in_check(client, OTHER_ID_NUMBER, mcp=mcp_of(ID_NUMBER))
+    recorded = walk_in(client, OTHER_ID_NUMBER, mcp=mcp_of(ID_NUMBER))
 
     for response in (checked, recorded):
-        assert response.status_code == 422
-        assert response.json()["detail"] == [{"loc": ["body", "old_system_pickup_on"], "msg": question, "type": "old_system"}]
-    # Nothing was made: the next try, with the answer, is still a new account.
-    answered = client.post("/api/walk-ins/check", json={"id_number": OTHER_ID_NUMBER, "never_in_old_system": True})
-    assert answered.json()["new_account"] is True
+        assert (response.status_code, response.json()) == (400, {"detail": COUNTER_NO_MATCH})
+    assert visits(link2feed, ID_NUMBER) == visits(link2feed, OTHER_ID_NUMBER) == []
+
+
+def test_someone_not_in_link2feed_signs_up_there_first(client, setup):
+    """L4: a first-timer signs up in Link2Feed at the counter, not here."""
+    response = walk_in_check(client, "202355555")
+
+    assert response.json() == {"detail": COUNTER_NO_MATCH}
+    assert "Sign them up in Link2Feed first" in COUNTER_NO_MATCH
+
+
+def test_no_old_system_question_any_more(client, setup):
+    """Link2Feed is the old system: a card new here is served without the question."""
+    checked = walk_in_check(client, OTHER_ID_NUMBER)
+
+    assert checked.status_code == 200
+    assert checked.json()["new_account"] is True
