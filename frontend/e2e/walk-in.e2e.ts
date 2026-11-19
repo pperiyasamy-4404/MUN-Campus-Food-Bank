@@ -23,6 +23,15 @@ test('a first walk-in is served and gets a setup code', async ({ page }) => {
   // Recorded from lower down: "Walk-in recorded" opens at the top (18 Nov).
   await scrollToTheBottom(page)
   await page.getByRole('button', { name: 'Record the walk-in' }).click()
+  // Asked first, since it can't be undone (19 Nov). "Not yet" goes back with nothing saved.
+  const confirm = page.getByRole('dialog', { name: 'Record this walk-in?' })
+  await expect(confirm).toContainText('Please confirm that the student has collected their food.')
+  await expect(confirm).toContainText('their next pickup will be on')
+  await confirm.getByRole('button', { name: 'Not yet' }).click()
+  await expect(confirm).toHaveCount(0)
+  await expect(page.getByText('They can be served.')).toBeVisible()
+  await page.getByRole('button', { name: 'Record the walk-in' }).click()
+  await page.getByRole('dialog', { name: 'Record this walk-in?' }).getByRole('button', { name: 'Yes, record it' }).click()
   await expect(page.getByRole('heading', { name: 'Walk-in recorded' })).toBeVisible()
   await expectAtTheTop(page)
 
