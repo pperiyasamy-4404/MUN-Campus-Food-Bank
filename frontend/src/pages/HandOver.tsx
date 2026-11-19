@@ -7,6 +7,7 @@ import { showClock, showDate } from '../time.ts'
 import { CounterNav, ShelfPicker } from './CounterParts.tsx'
 import { asChoices, total, useCounterPage, type Chosen } from './counterTools.ts'
 import { DeskCard, DeskDone } from '../ui/DeskCard.tsx'
+import { useTopOnNewStep } from '../ui/hooks.ts'
 import { Loading } from '../ui/Loading.tsx'
 
 // Handing over a booked bag (P5, B3, U6, E3). The student says their code, the
@@ -66,13 +67,16 @@ export function HandOver() {
     setVersion((old) => old + 1)
   }
 
-  if (load.state === 'loading') return <Loading shape="page" />
-  if (load.state === 'failed') return <p className="problem">Could not get the counter. Is the server running?</p>
-  const { page } = load
-
   // Which step is lit up: find the bag, check the card, handed over.
   // Done: every step gets its tick (UX review, 15 Nov).
   const step = done ? 4 : bag ? 2 : 1
+  // Each step starts at the top (18 Nov): Hand over pressed at the end of a long bag
+  // opens "handed over" at the top, and so does Next student.
+  useTopOnNewStep(step)
+
+  if (load.state === 'loading') return <Loading shape="page" />
+  if (load.state === 'failed') return <p className="problem">Could not get the counter. Is the server running?</p>
+  const { page } = load
   const wide = !done && bag !== null && bag.short > 0
 
   return (

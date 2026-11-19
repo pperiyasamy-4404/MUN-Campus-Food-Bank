@@ -12,6 +12,7 @@ import { useValues } from '../useValues.ts'
 import { ExtrasPicker, ShelfPicker } from './CounterParts.tsx'
 import { asChoices, total, useCounterPage, type Chosen } from './counterTools.ts'
 import { DeskCard, DeskDone } from '../ui/DeskCard.tsx'
+import { useTopOnNewStep } from '../ui/hooks.ts'
 import { Loading } from '../ui/Loading.tsx'
 import { Reveal } from '../ui/Reveal.tsx'
 import { StudentCodeBox } from './SetupCode.tsx'
@@ -101,13 +102,18 @@ export function WalkIn() {
     setProblem(answer.message)
   }
 
-  if (load.state === 'loading') return <Loading shape="page" />
-  if (load.state === 'failed') return <p className="problem">Could not get the counter. Is the server running?</p>
-  const { page } = load
-
   // Which step is lit up: check the card, choose the food, recorded.
   // Done: every step gets its tick, "Record it" too (UX review, 15 Nov).
   const step = done ? 4 : checked?.can_serve ? 2 : 1
+  // Each step starts at the top (18 Nov), and so does what's shown inside one:
+  // "Can't be served" and the setup code are their own steps here.
+  useTopOnNewStep(
+    done && issued ? 'code' : done ? 'done' : checked === null ? 'check' : checked.can_serve ? 'take' : 'refused',
+  )
+
+  if (load.state === 'loading') return <Loading shape="page" />
+  if (load.state === 'failed') return <p className="problem">Could not get the counter. Is the server running?</p>
+  const { page } = load
   const choosing = !done && checked !== null && checked.can_serve
 
   return (

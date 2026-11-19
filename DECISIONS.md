@@ -1134,3 +1134,13 @@ The meeting with the Campus Food Bank moved to Tuesday 17 November, 2 pm, and Pr
 **Why not the formatter as well (`ruff format`):** it would rewrite 2,400 to 9,700 lines, depending on the line length, and bury every line's history under one commit, with no change in behaviour. It can come later, in a commit of its own, if wanted.
 
 **CI runs once per push to a pull request.** It ran on every push and on every pull request, so each push to a pull request's branch tested the same code twice. Now it runs for pull requests, after every merge to main, and by hand from the Actions tab. A newer push to the same pull request stops the older, out-of-date run. The library checks (`pip-audit`, `npm audit`, M4 above) run at those times too.
+
+## 2026-11-18 (evening): every page and every step opens at the top
+
+Prakash (17 Nov): pages opened scrolled to the bottom, for example after booking. The cause: changing page only swaps what's under the header, so the browser kept the old place on the page. A tab clicked at the end of a long page opened the next page at the same height, which on a shorter page is its bottom. The same happened inside a page when it moves to its next step without changing address: Book (the times, the food, "You're booked!"), Hand over, Walk-in and the setup code.
+
+**What it does now.** `Layout.tsx` goes to the top on every new address. `useTopOnNewStep` (ui/hooks.ts) goes to the top when a page moves to a new step, but not when the same step just shows new data (the times refreshed every 20 seconds, say), so the page never moves under someone's finger. Both run before the browser paints, so the old place never flashes. Packing already went to the top after Packed and Undo, and is left as it was. The two smooth scrolls to the top in Book (after booking, after cancelling) are gone, because the step change covers them.
+
+**Back and Forward open at the top too.** Left to the browser, Back puts back where you were on that page. Prakash asked for every page to open at the top, and the pages here are short enough that losing your place costs little, while landing at the bottom of a page confused people. So `main.tsx` tells the browser not to (`history.scrollRestoration = 'manual'`). Easy to undo if volunteers miss it.
+
+Checked: a new browser test clicks a tab with the page scrolled to the bottom, on a phone and on a laptop, and goes Back; the booking, walk-in and hand-over tests now check the top after each step. Without the fix, all of them failed (the page stayed 418 to 936 pixels down). All 9 browser tests and the 63 page tests pass.

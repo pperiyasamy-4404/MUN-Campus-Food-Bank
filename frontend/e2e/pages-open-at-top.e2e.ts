@@ -10,7 +10,7 @@ import { logInStaff } from './helpers.ts'
 test('a new page opens at the top, on a phone', async ({ page }) => {
   await logInStaff(page, 'Admin')
   await page.goto('/stock')
-  await expect(page.getByRole('heading', { name: 'Stock', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Food and stock', level: 1 })).toBeVisible()
   await scrollToTheBottom(page)
   await clickWhereItIs(page.locator('header a[href="/coordinator"]'))
   await expect(page).toHaveURL(/\/coordinator$/)

@@ -11,7 +11,7 @@ import { WalkInsOnly } from '../PickupDayList.tsx'
 import { PageHeading } from '../PageHeading.tsx'
 import { BookingSteps } from '../ui/BookingSteps.tsx'
 import { Empty } from '../ui/Empty.tsx'
-import { prefersLessMotion, useNow } from '../ui/hooks.ts'
+import { prefersLessMotion, useNow, useTopOnNewStep } from '../ui/hooks.ts'
 import { Icon } from '../ui/Icon.tsx'
 import { Loading } from '../ui/Loading.tsx'
 import { untilText } from '../ui/timing.ts'
@@ -116,6 +116,11 @@ export function Book() {
     if (booked) forgetDraft()
   }, [booked])
 
+  // Each stage starts at the top (18 Nov): a time tapped low on the list opens Choose
+  // your food at its top, Book at the bottom opens "You're booked!", and a cancel or a
+  // time running out opens the times with the message above them.
+  useTopOnNewStep(data.state !== 'ready' ? data.state : data.mine.booking ? 'booked' : data.mine.hold ? 'food' : 'time')
+
   if (data.state === 'loading') return <Loading shape="days" label="Getting the pickup days" />
   if (data.state === 'failed') return <p className="problem">Could not get your booking. Is the server running?</p>
 
@@ -138,9 +143,8 @@ export function Book() {
           celebrate={justBooked}
           onCancelled={() => {
             setJustBooked(false)
+            // At the top, where the times open (UX review B6, 15 Nov; useTopOnNewStep since 18 Nov).
             setNotice('Your booking is cancelled. The food and the time went back for someone else.')
-            // The notice is at the top: bring it into view, as after booking (UX review B6, 15 Nov).
-            window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' })
             reload()
           }}
           onLoggedOut={forget}
@@ -533,12 +537,8 @@ function YourBooking({
   const [askingToCancel, setAskingToCancel] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const toast = useToast()
-
-  // Just booked: the page starts at the top, with the code in view (15 Nov, Prakash).
-  // Before, it stayed scrolled down where the Book button was, below the code.
-  useEffect(() => {
-    if (celebrate) window.scrollTo({ top: 0, behavior: prefersLessMotion() ? 'auto' : 'smooth' })
-  }, [celebrate])
+  // Just booked, it starts at the top with the code in view (15 Nov, Prakash): Book's
+  // useTopOnNewStep does it, as for every stage.
 
   async function copyCode() {
     try {

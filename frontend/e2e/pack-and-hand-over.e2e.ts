@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { logInStaff } from './helpers.ts'
+import { expectAtTheTop, logInStaff, scrollToTheBottom } from './helpers.ts'
 
 // A volunteer packs student 202300003's bag (the 4:20 one, still to pack), with one
 // thing out of stock, then hands it over at the counter, checking the MUN card.
@@ -9,6 +9,8 @@ test('a volunteer packs a bag and hands it over at the counter', async ({ page }
   const row = page.locator('li.bag-row', { hasText: '4:20 p.m.' })
   const code = (await row.locator('.bag-code').innerText()).trim()
   await row.getByRole('link').click()
+  await expect(page.getByRole('button', { name: 'Out of stock' }).first()).toBeVisible()
+  await expectAtTheTop(page)
 
   await page.getByRole('button', { name: 'Out of stock' }).first().click()
   await expect(page.locator('.sticky-note')).toBeVisible()
@@ -19,12 +21,16 @@ test('a volunteer packs a bag and hands it over at the counter', async ({ page }
   }
   await page.getByRole('button', { name: 'Packed', exact: true }).click()
   await expect(page.getByRole('button', { name: /Undo/ }).first()).toBeVisible()
+  await expectAtTheTop(page)
 
   await page.goto('/counter')
   await page.getByLabel('Booking code').fill(code)
   await page.getByRole('button', { name: 'Find the bag' }).click()
   await page.getByLabel('ID number on their MUN card').fill('202300003')
+  // Handed over from the end of the bag: the "handed over" step opens at the top (18 Nov).
+  await scrollToTheBottom(page)
   await page.getByRole('button', { name: new RegExp(`^Hand over bag ${code}`) }).click()
 
   await expect(page.getByRole('heading', { name: `Bag ${code} handed over` })).toBeVisible()
+  await expectAtTheTop(page)
 })

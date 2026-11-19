@@ -10,6 +10,11 @@ import { startSmoothScrolling } from './ui/smoothScroll.ts'
 // The mouse wheel glides instead of jumping (15 Nov).
 startSmoothScrolling()
 
+// Back and Forward open the page at the top, like any page (18 Nov). Left to the
+// browser, it puts back the place you were at, which may be the bottom.
+// Layout.tsx does the going to the top.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, ViewTransition, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useMe } from './me.ts'
 import { PageHeading } from './PageHeading.tsx'
 import logoMark from './assets/logo-mark-white.png'
-import { useOnline } from './ui/hooks.ts'
+import { goToTheTop, useOnline } from './ui/hooks.ts'
 import { LineIcon, type LineShape } from './ui/LineIcon.tsx'
 import { Loading } from './ui/Loading.tsx'
 import { SiteFooter } from './ui/SiteFooter.tsx'
@@ -26,6 +26,12 @@ export function Layout() {
   const onLogInPage = /^\/(staff\/)?(login|setup)$/.test(location.pathname)
   // Logging out shows a goodbye screen (13 Nov night), so it feels like something happened.
   const [leaving, setLeaving] = useState(false)
+  // Every page opens at the top (18 Nov, Prakash: pages opened scrolled to the bottom).
+  // Changing page here only swaps what's under the header, so the browser kept the
+  // old place: a tab clicked at the end of a long page opened the next one at the
+  // same height, which on a shorter page is its bottom. The Back button too: main.tsx
+  // tells the browser not to put back the old place. Steps inside a page: useTopOnNewStep.
+  useLayoutEffect(() => goToTheTop(), [location.pathname])
   // On a phone the tabs are one row that scrolls sideways (UX review, 15 Nov): the tab
   // you're on is brought into view, so Stock or Coordinator isn't hidden off the edge.
   const tabs = useRef<HTMLElement>(null)
