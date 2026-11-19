@@ -18,6 +18,7 @@ AT_LEAST_ONE = [
     "slot_minutes",
     "slot_capacity",
     "hold_minutes",
+    "idle_minutes",
     "item_limit",
     "max_per_item",
     "setup_code_days",
@@ -41,6 +42,9 @@ class Settings(Base):
     slot_minutes: Mapped[int]
     slot_capacity: Mapped[int]
     hold_minutes: Mapped[int]
+    # A held time is let go sooner if the student does nothing on the page for this
+    # long (idle release, 18 Nov). Never past hold_minutes, so as many or more turns it off.
+    idle_minutes: Mapped[int]
     item_limit: Mapped[int]
     max_per_item: Mapped[int]
     substitute_limit: Mapped[int]

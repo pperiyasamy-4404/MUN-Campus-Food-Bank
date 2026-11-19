@@ -56,7 +56,13 @@ def test_only_a_logged_in_student_has_a_booking_page(client, db_with_sample_week
 def test_from_choosing_a_time_to_booked(client, db, setup):
     first = setup["slots"][0]
     assert mine(client)["booking"] is None
-    assert mine(client)["limits"] == {"item_limit": 13, "max_per_item": 1, "substitute_limit": 5, "hold_minutes": 10}
+    assert mine(client)["limits"] == {
+        "item_limit": 13,
+        "max_per_item": 1,
+        "substitute_limit": 5,
+        "hold_minutes": 10,
+        "idle_minutes": 10,
+    }
 
     # Choose a time: it's held, with a countdown.
     held = client.post("/api/holds", json={"slot_id": first.id})

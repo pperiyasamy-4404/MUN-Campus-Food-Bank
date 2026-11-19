@@ -20,6 +20,9 @@ SAMPLE_SETTINGS = dict(
     slot_minutes=10,
     slot_capacity=1,
     hold_minutes=10,
+    # Let go after 3 minutes of nothing done on the page (idle release, 18 Nov,
+    # Prakash's "let's say 3 minutes"), like a bank app.
+    idle_minutes=3,
     item_limit=13,
     max_per_item=1,
     substitute_limit=5,

@@ -64,6 +64,7 @@ class SettingsIn(BaseModel):
     slot_minutes: whole_number(5, 120)
     slot_capacity: whole_number(1, 50)
     hold_minutes: whole_number(1, 60)
+    idle_minutes: whole_number(1, 60)
     item_limit: whole_number(1, 100)
     max_per_item: whole_number(1, 100)
     substitute_limit: whole_number(0, 20)
@@ -94,6 +95,7 @@ class SettingsOut(BaseModel):
     slot_minutes: int
     slot_capacity: int
     hold_minutes: int
+    idle_minutes: int
     item_limit: int
     max_per_item: int
     substitute_limit: int

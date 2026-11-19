@@ -17,10 +17,16 @@ from app.db import Base
 
 
 class Hold(Base):
-    """A slot kept for a student for 10 minutes while they choose items (S8).
+    """A slot kept for a student while they choose items (S8): 10 minutes at most,
+    and only while they're still there (idle release, 18 Nov).
 
     student_id is the primary key, so a student holds at most one slot.
     A hold past held_until counts as free, so nothing has to delete it on time.
+
+    held_until: when it's let go if nothing more happens. At first 3 minutes on
+    (the idle minutes). While the student uses the page, it says so, and this
+    moves on to 3 minutes after they last did something.
+    held_at_most_until: the end of the 10 minutes. held_until never goes past it.
     """
 
     __tablename__ = "holds"
@@ -30,6 +36,9 @@ class Hold(Base):
     )
     slot_id: Mapped[int] = mapped_column(ForeignKey("slots.id", ondelete="CASCADE"), index=True)
     held_until: Mapped[datetime]
+    held_at_most_until: Mapped[datetime]
+
+    __table_args__ = (CheckConstraint("held_until <= held_at_most_until", name="held_within_its_minutes"),)
 
 
 class Booking(Base):

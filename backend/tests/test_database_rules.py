@@ -76,6 +76,7 @@ def test_settings_has_only_one_row(db):
         ({"slot_minutes": 0}, "ck_settings_slot_minutes_at_least_1"),
         ({"slot_capacity": 0}, "ck_settings_slot_capacity_at_least_1"),
         ({"hold_minutes": 0}, "ck_settings_hold_minutes_at_least_1"),
+        ({"idle_minutes": 0}, "ck_settings_idle_minutes_at_least_1"),
         ({"item_limit": 0}, "ck_settings_item_limit_at_least_1"),
         ({"max_per_item": 0}, "ck_settings_max_per_item_at_least_1"),
         ({"setup_code_days": 0}, "ck_settings_setup_code_days_at_least_1"),
@@ -443,9 +444,16 @@ def test_a_student_holds_one_slot_at_a_time(db):
     student = make_student(db)
     day = make_day(db)
     first, second = make_slot(db, day=day), make_slot(db, day=day, minutes_in=10)
-    add(db, Hold(student_id=student.id, slot_id=first.id, held_until=NOW))
+    add(db, Hold(student_id=student.id, slot_id=first.id, held_until=NOW, held_at_most_until=NOW))
     with refused_by(db, "pk_holds"):
-        db.execute(insert(Hold).values(student_id=student.id, slot_id=second.id, held_until=NOW))
+        db.execute(insert(Hold).values(student_id=student.id, slot_id=second.id, held_until=NOW, held_at_most_until=NOW))
+
+
+def test_a_hold_is_never_kept_past_its_minutes(db):
+    """Idle release (18 Nov) moves held_until on, but never past the end of the 10 minutes."""
+    student = make_student(db)
+    with refused_by(db, "ck_holds_held_within_its_minutes"):
+        db.add(Hold(student_id=student.id, slot_id=make_slot(db).id, held_until=NOW + timedelta(seconds=1), held_at_most_until=NOW))
 
 
 # ---------- bookings ----------

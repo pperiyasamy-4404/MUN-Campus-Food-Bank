@@ -26,7 +26,7 @@ function food(rice: Variety[], cereal: Variety[]): Food {
   }
 }
 
-const LIMITS: Limits = { item_limit: 13, max_per_item: 1, substitute_limit: 5, hold_minutes: 10 }
+const LIMITS: Limits = { item_limit: 13, max_per_item: 1, substitute_limit: 5, hold_minutes: 10, idle_minutes: 3 }
 
 describe('fitDraft', () => {
   it('brings the whole list back when nothing changed', () => {

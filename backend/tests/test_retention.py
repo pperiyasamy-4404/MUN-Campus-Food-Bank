@@ -302,8 +302,9 @@ def test_tidying_up_deletes_what_ran_out_and_keeps_the_rest(db_with_settings):
     for minutes_ago in [15, 14]:
         add(db, LoginFailure(who_hash=new_hash(), failed_at=TIDY_AT - timedelta(minutes=minutes_ago)))
     # Monday's pickup is over. Thursday's isn't, even though this hold ran out.
-    add(db, Hold(student_id=student.id, slot_id=make_slot(db, make_day(db, MONDAY)).id, held_until=TIDY_AT - timedelta(days=1)))
-    later = add(db, Hold(student_id=make_student(db).id, slot_id=make_slot(db, make_day(db, THURSDAY)).id, held_until=TIDY_AT - timedelta(hours=1)))
+    monday_end, thursday_end = TIDY_AT - timedelta(days=1), TIDY_AT - timedelta(hours=1)
+    add(db, Hold(student_id=student.id, slot_id=make_slot(db, make_day(db, MONDAY)).id, held_until=monday_end, held_at_most_until=monday_end))
+    later = add(db, Hold(student_id=make_student(db).id, slot_id=make_slot(db, make_day(db, THURSDAY)).id, held_until=thursday_end, held_at_most_until=thursday_end))
 
     tidied = retention.tidy_up(db, TIDY_AT)
 

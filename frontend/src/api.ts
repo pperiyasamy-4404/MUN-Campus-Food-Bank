@@ -221,14 +221,17 @@ export type Limits = {
   max_per_item: number
   substitute_limit: number
   hold_minutes: number
+  idle_minutes: number // let go sooner after this long with nothing done (idle release, 18 Nov)
 }
 
 export type HeldTime = {
   slot_id: number
   pickup_date: string
   starts_at: string
-  held_until: string
-  seconds_left: number // counted by the server, so a phone with a wrong clock still counts down right
+  held_until: string // when it's let go if the student does nothing more
+  held_at_most_until: string // the end of the 10 minutes
+  seconds_left: number // to the end of the 10 minutes, counted by the server, so a phone with a wrong clock still counts down right
+  seconds_until_let_go: number // to held_until: the page warns 15 seconds before
 }
 
 export type BookingDetails = {
@@ -472,6 +475,7 @@ export type SettingsValues = {
   slot_minutes: number
   slot_capacity: number
   hold_minutes: number
+  idle_minutes: number
   item_limit: number
   max_per_item: number
   substitute_limit: number

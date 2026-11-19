@@ -27,15 +27,23 @@ class Limits(BaseModel):
     max_per_item: int
     substitute_limit: int
     hold_minutes: int
+    # Let go sooner after this long with nothing done on the page (idle release, 18 Nov).
+    idle_minutes: int
 
 
 class HoldOut(BaseModel):
     slot_id: int
     pickup_date: date
     starts_at: datetime
+    # When it's let go if the student does nothing more (idle release, 18 Nov).
     held_until: datetime
+    # The end of the 10 minutes, however busy they are.
+    held_at_most_until: datetime
     # Counted by the server, so a phone with its clock wrong still counts down right.
+    # To the end of the 10 minutes: what the bar on the page shows.
     seconds_left: int
+    # To held_until: the page warns 15 seconds before.
+    seconds_until_let_go: int
 
 
 class FoodLine(BaseModel):
@@ -110,7 +118,9 @@ def hold_out(hold: Hold, db: DB, now: datetime) -> HoldOut:
         pickup_date=day.pickup_date,
         starts_at=slot.starts_at.astimezone(NEWFOUNDLAND),
         held_until=hold.held_until.astimezone(NEWFOUNDLAND),
-        seconds_left=max(0, int((hold.held_until - now).total_seconds())),
+        held_at_most_until=hold.held_at_most_until.astimezone(NEWFOUNDLAND),
+        seconds_left=max(0, int((hold.held_at_most_until - now).total_seconds())),
+        seconds_until_let_go=max(0, int((hold.held_until - now).total_seconds())),
     )
 
 
@@ -190,6 +200,7 @@ def my_booking(student: CurrentStudent, db: DB, now: Now) -> MyBooking:
             max_per_item=settings.max_per_item,
             substitute_limit=settings.substitute_limit,
             hold_minutes=settings.hold_minutes,
+            idle_minutes=settings.idle_minutes,
         ),
         booking=booking_out(upcoming, db, now) if upcoming else None,
         hold=hold_out(hold, db, now) if still_bookable(db, student, hold, now) else None,
@@ -249,6 +260,23 @@ class HoldIn(BaseModel):
 @router.post("/holds", status_code=201)
 def hold_a_time(details: HoldIn, student: CurrentStudent, db: DB, now: Now) -> HoldOut:
     hold = booking_rules.hold_slot(db, student, details.slot_id, now)
+    db.commit()
+    return hold_out(hold, db, now)
+
+
+class StillHereIn(BaseModel):
+    # How long ago the student last did something on the page, by the page's own count.
+    seconds_since_active: int = Field(ge=0, le=booking_rules.MOST_SECONDS_SINCE_ACTIVE)
+
+
+@router.post("/holds/still-here")
+def still_here(details: StillHereIn, student: CurrentStudent, db: DB, now: Now) -> HoldOut:
+    """The student is still choosing: their time is kept a few minutes more (idle release, 18 Nov).
+
+    410 if it was let go already, and the page says why. Sent at most about once a
+    minute while they use the page, and when they press "I'm still here".
+    """
+    hold = booking_rules.still_here(db, student, details.seconds_since_active, now)
     db.commit()
     return hold_out(hold, db, now)
 
