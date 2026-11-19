@@ -13,8 +13,8 @@ type WeeklyHours = { weekday: number; day: string; starts: string; ends: string 
  *
  * Rebuilt 19 Nov (Prakash: "looks very simple, like a skeleton"): the logo and a line
  * on what the app is for, an icon by each heading, the hours as a list with today
- * marked, and a last line on how the student number is kept. Only facts the app
- * already has: nothing made up about the food bank.
+ * marked, and a last line with the food bank's name. Only facts the app already
+ * has: nothing made up about the food bank.
  */
 export function SiteFooter() {
   const hours = useServerData<WeeklyHours[]>('/api/pickup-hours')
@@ -82,7 +82,6 @@ export function SiteFooter() {
       <div className="site-footer-base">
         <div className="site-footer-base-inner">
           <p>Campus Food Bank · Memorial University of Newfoundland</p>
-          <p>Your student number is only kept in a coded form.</p>
         </div>
       </div>
     </footer>
