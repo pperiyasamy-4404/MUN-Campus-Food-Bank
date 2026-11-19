@@ -7,6 +7,8 @@ import { demoMcp } from './helpers.ts'
 test('a student gets their first password by email, then books', async ({ page }) => {
   await page.goto('/login')
   await page.getByRole('link', { name: 'Get a password link by email' }).click()
+  // The Log in page has an ID number box too: wait until the new page has slid in.
+  await expect(page.getByRole('heading', { name: 'Get a password link' })).toBeVisible()
   await page.getByLabel('ID number').fill('202300024')
   await page.getByLabel('MCP number').fill(demoMcp('202300024'))
   await page.getByRole('button', { name: 'Email me a link' }).click()
