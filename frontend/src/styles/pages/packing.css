@@ -206,3 +206,16 @@
 .bag-list-gone .bag-row {
   background: var(--bg-surface);
 }
+
+/* Fix a pickup: whether a no-show counts toward pausing online booking (18 Nov), on its own line. */
+.fix-missed {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.fix-missed .undo-box {
+  flex-basis: 100%;
+}

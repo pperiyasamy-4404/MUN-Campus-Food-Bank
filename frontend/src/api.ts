@@ -260,6 +260,17 @@ export type MyBooking = {
   closed_day: { pickup_date: string; reason: string } | null
   // Days they had a booking for, now cancelled: those can't be booked again (S6, 13 Nov).
   cancelled_days: { pickup_date: string; you_cancelled: boolean }[]
+  // Missed pickups pause online booking (18 Nov). null while the rule is off.
+  missed_pickups: MissedPickups | null
+}
+
+export type MissedPickups = {
+  limit: number // this many in the last year pause online booking
+  count: number // counted now
+  paused: boolean
+  back_on: string | null // when it comes back by itself, if paused
+  level: 'note' | 'warning' | 'paused' | null // how strongly the page says it
+  saying: string | null // the words, from the server
 }
 
 // ---------- packing, for staff (backend/app/routes/packing.py) ----------
@@ -401,6 +412,7 @@ export type WalkInCheck = {
   why_not: string | null
   new_account: boolean // no account for this card yet: recording the walk-in makes one
   cancels: { pickup_date: string; code: string } | null // W4: their booking for a later day
+  booking_paused: { missed: number; back_on: string } | null // online booking paused by missed pickups (18 Nov)
 }
 
 export type WalkInDone = {
@@ -423,6 +435,8 @@ export type FixBag = {
   picked_up_by: string | null
   why_not: string | null // like "Bag K3P was never packed, so it can't have been handed over."
   cancelled?: string | null // after a fix to picked up: their later booking, cancelled as now too soon (decided 12 Nov)
+  // A no-show toward pausing online booking (18 Nov). null: not a no-show, or the rule is off.
+  missed: 'counts' | 'excused' | 'forgiven' | null
 }
 
 export type FixPage = {
@@ -484,6 +498,8 @@ export type SettingsValues = {
   booking_closes_time: string
   no_show_time: string
   no_shows_count: boolean
+  no_show_limit: number // missed pickups that pause online booking (18 Nov); 0 turns it off
+  no_show_window_days: number // a missed pickup counts for this many days
   retention_days: number
   setup_code_days: number
   login_tries: number

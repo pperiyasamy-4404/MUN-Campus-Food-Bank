@@ -1162,3 +1162,23 @@ Prakash (18 Nov): like a bank app, a student holding a time who does nothing for
 **A setting:** "Let go if away, minutes" on Settings, 3 by default, 1 to 60. As long as the hold time turns it off. The tests turn it off (tests/helpers.py) so each test of the 10 minutes stays about the 10 minutes; tests/test_idle_release.py turns it on.
 
 Checked: 692 server tests (21 new), 72 page tests (9 new, the rules of what the page does each second), and all 10 browser tests, one new: a student holds a time, waits, gets the warning, presses "I'm still here", waits again, and loses the time, with the browser's clock moved on so it takes a second. Screenshots on a phone and a laptop in docs/explainers/idle-release.html.
+
+## 2026-11-18 (night): 3 missed pickups in a year pause online booking
+
+The president's ask after the 17 Nov meeting: after 3 no-shows, no more online booking. Prakash said "go with your recommendations" on docs/explainers/no-shows-plan.html, which has the full reasoning.
+
+**Rolling 12 months.** Each miss counts for 365 days after its pickup day, then drops off. Not from when the account was made (Prakash's first idea): two students with the same three misses would be paused for a week or for almost a year, depending only on the account's date. Not per term (term dates to keep, and a miss on 20 December would vanish on 1 January), not "3 in a row" (one pickup in between resets it), not a fixed pause (when it ends, the misses are still recent).
+
+**Only online booking pauses.** Walk-ins still work: they only take food nobody booked, so they waste nothing, and food is a basic need. The check sits in `why_not`, so it runs before holding a time and again at Book.
+
+**Told first.** The times page says the rule, a note after one miss, a warning when one more would pause it, and the pause itself with the day it ends. The booking page's "If you can't come, you don't need to do anything" (after cancelling closes) was wrong under this rule, so it now says a missed pickup counts. Before then: "Cancelling doesn't count as a missed pickup."
+
+**A short chat ends it.** Any volunteer can turn online booking back on from the Walk-in page (`POST /api/walk-ins/turn-booking-back-on`), logged as `turned_booking_back_on`; the misses so far are marked forgiven and stop counting. Any volunteer, not only a coordinator: they're the ones who meet the student. A coordinator can excuse one miss for a good reason on Fix a pickup (`POST /api/fixes/{id}/excuse`, coordinator only, logged, and undoable with "Count it again"); the bag stays a no-show in the weekly totals. A no-show fixed to picked up stops counting.
+
+**What's kept:** a new `missed_pickups` table with only the date of each miss (and the bag, while its details exist), because booking details go after 90 days (P7) and a year needs more. The jobs delete each row once it stops counting (P14). No-shows from before today aren't copied in: nobody was told they'd count. Two settings: `no_show_limit` (3; 0 turns it off) and `no_show_window_days` (365).
+
+**Left for later (Prakash's choice):** an "I can't come" button after cancelling closes, so a student who falls ill at 2 pm can say so and the food goes back on the shelf sooner. It touches packing.
+
+**Demo:** 202300020 is paused (3 misses), and 202300006 has the warning (2).
+
+Checked: 720 server tests (25 new in test_missed_pickups.py, and settings and database rules), 72 page tests, 13 browser tests (3 new: the paused student, the warned student, and a volunteer turning booking back on). Screenshots on the plan page.

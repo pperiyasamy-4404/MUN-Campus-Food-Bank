@@ -126,6 +126,10 @@ export function WalkIn() {
       wide={choosing}
     >
       {!page.walk_ins_open && <p className="notice">{page.walk_ins_why_not}</p>}
+      {/* Paused by missed pickups (18 Nov): shown whether or not they can be served today. */}
+      {checked?.booking_paused && !done && (
+        <BookingPausedBox idNumber={values.id_number} paused={checked.booking_paused} onLoggedOut={forget} />
+      )}
 
       {done && issued ? (
         <StudentCodeBox issued={issued} justMade={done?.new_account} onDone={nextStudent} />
@@ -309,4 +313,59 @@ function TakeFood({
 function thingsWords(things: number, extras: number): string {
   const food = `${things} ${things === 1 ? 'thing' : 'things'}`
   return extras === 0 ? food : `${food} + ${extras} ${extras === 1 ? 'extra' : 'extras'}`
+}
+
+/**
+ * Online booking paused by missed pickups (the president's ask, 18 Nov). Any volunteer
+ * can turn it back on after a quick word: they're the ones who meet the student.
+ * Their misses so far stop counting. Logged with the volunteer's name.
+ */
+function BookingPausedBox({
+  idNumber,
+  paused,
+  onLoggedOut,
+}: {
+  idNumber: string
+  paused: NonNullable<WalkInCheck['booking_paused']>
+  onLoggedOut: () => void
+}) {
+  const [state, setState] = useState<'paused' | 'sending' | 'on'>('paused')
+  const [problem, setProblem] = useState<string | null>(null)
+
+  async function turnOn() {
+    setProblem(null)
+    setState('sending')
+    const answer = await send('/api/walk-ins/turn-booking-back-on', { id_number: idNumber })
+    if (answer.ok) return setState('on')
+    setState('paused')
+    if (answer.status === 401) return onLoggedOut()
+    setProblem(answer.message)
+  }
+
+  if (state === 'on') {
+    return (
+      <p className="done-box" role="status">
+        Online booking is back on. Their missed pickups don't count any more.
+      </p>
+    )
+  }
+  return (
+    <div className="notice booking-paused" role="status">
+      <p>
+        <strong>Their online booking is paused:</strong> {paused.missed} missed pickups in the last year. It comes back
+        by itself on {showDate(paused.back_on)}.
+      </p>
+      <p>Have a quick word: if they can't come, they can cancel before booking closes. Then you can turn it back on.</p>
+      <Problem message={problem} />
+      <button
+        type="button"
+        className="secondary"
+        onClick={turnOn}
+        disabled={state === 'sending'}
+        aria-busy={state === 'sending'}
+      >
+        {state === 'sending' ? 'Turning it on...' : 'Turn online booking back on'}
+      </button>
+    </div>
+  )
 }

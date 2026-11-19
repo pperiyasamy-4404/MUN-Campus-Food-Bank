@@ -33,6 +33,10 @@ SAMPLE_SETTINGS = dict(
     booking_closes_time=time(12, 0),
     no_show_time=time(20, 0),
     no_shows_count=False,
+    # 3 missed pickups in a year pause online booking (the president's ask, 18 Nov).
+    # Each counts for 365 days after it, rolling. Walk-ins still work.
+    no_show_limit=3,
+    no_show_window_days=365,
     retention_days=90,
     setup_code_days=7,
     login_tries=5,

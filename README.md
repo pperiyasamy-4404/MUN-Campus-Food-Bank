@@ -39,6 +39,7 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 - Choose up to 13 things from food cards with photos and dietary tags (vegetarian, halal, gluten-free, contains nuts), plus up to 5 substitutes in order, in case something runs out. Extras like bread and eggs are booked too, one of each, on top of the 13.
 - Get a three-character booking code, like `K3P`, to say at the counter, and add the time to their own calendar. They can cancel until booking closes.
 - If their 10 minutes run out, their food list is kept, and they can keep the same time if it's still free.
+- 3 missed pickups in a year pause their online booking. They're warned first, they can still come as walk-ins, and a volunteer can turn online booking back on after a short chat.
 
 **Volunteers**
 - **Packing queue:** bags for today, earliest first. It shows "Sam is packing" so two people don't pack the same bag.

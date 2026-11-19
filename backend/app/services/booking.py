@@ -36,7 +36,7 @@ from app.models import (
     Variety,
 )
 from app.problems import NotFound, Problem
-from app.services import locks
+from app.services import locks, missed_pickups
 from app.services.pickup_days import booking_status, say_day, say_moment
 from app.services.settings import food_bank_settings
 
@@ -164,6 +164,11 @@ def why_not(db: Session, student: Student, day: PickupDay, settings: Settings, n
     if upcoming is not None:  # F2
         upcoming_day = db.get(PickupDay, upcoming.pickup_day_id)
         return f"You already have a booking, for {say_day(upcoming_day.pickup_date)}. You can book again after it."
+
+    # 3 missed pickups in a year pause online booking (18 Nov). Walk-ins still work.
+    paused = missed_pickups.why_paused(db, student, settings, now)
+    if paused is not None:
+        return paused
 
     allowed_on = next_pickup_allowed_on(db, student, settings)
     if allowed_on is not None and day.pickup_date < allowed_on:  # F1

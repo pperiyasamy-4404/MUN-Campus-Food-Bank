@@ -26,6 +26,7 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 - **P11** The secret key is backed up somewhere safe, outside the database. Without it, no card can be matched to an account.
 - **P12** The coordinator sees totals by week, and any number from 1 to 4 shows as "fewer than 5". 0 shows as 0. The server hides the small numbers, so the real number never reaches the browser.
 - **P13** Accounts with no pickup for a year are deleted. An account that never had a pickup counts from when it was made. An account is kept while it has a booking or walk-in on record, or a setup code that hasn't run out.
+- **P14** For pausing online booking (B7), only the date of each missed pickup is kept, and it's deleted once it stops counting, a year after it (18 November). Nothing else about the miss.
 
 ### How often
 
@@ -91,6 +92,7 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 - **B3** Volunteers mark a booking picked up when they hand over the bag. Only a volunteer's click counts: students can't mark their own pickup. A booking that isn't picked up by the no-show time becomes a no-show. The system does this by itself. A closed day has no no-shows.
 - **B4** Clicking "Book" twice creates only one booking.
 - **B6** A volunteer can fix a mistake afterwards: change a no-show to picked up, or back. Every fix is logged with who made it. Fixes should be made before the next booking window opens, so the pickup gap and the stock count are right in time. Fixes start once the day is over, at the no-show time. A bag that was never packed can't be fixed to picked up.
+- **B7** Missed pickups pause online booking (the president's ask, 18 November). 3 no-shows in the last 12 months, rolling (each counts for 365 days after its pickup day), pause a student's online booking. Walk-ins still work, so nobody is refused food. Students are told before booking, get a note after a miss and a warning when one more would pause it. Any volunteer can turn online booking back on at the Walk-in desk, after a short chat, and the misses so far stop counting; otherwise it comes back by itself when the oldest is a year old. A coordinator can excuse one miss for a good reason on Fix a pickup: it stays a no-show in the totals but doesn't count. A no-show fixed to picked up doesn't count. No-shows from before 18 November don't count. The number and the days are settings; 0 turns it off. Cancelling before booking closes is never a miss.
 
 ### Roles
 
@@ -121,6 +123,7 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 | Extras per student | 1 of each extra item |
 | No-show time | 8 pm on the pickup day (half an hour after pickup ends) |
 | No-shows count toward the pickup gap | No |
+| Missed pickups that pause online booking | 3 in 365 days, rolling (18 November; 0 turns it off) |
 | Retention period | 90 days |
 | Category limits inside the item limit | None |
 | Setup code lifetime | 7 days |

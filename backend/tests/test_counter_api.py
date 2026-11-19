@@ -135,7 +135,7 @@ def test_a_mistyped_card_number_answers_422(client, setup):
 
 def test_a_walk_in_from_start_to_end(client, setup):
     checked = client.post("/api/walk-ins/check", json={"never_in_old_system": True, "id_number": OTHER_ID_NUMBER}).json()
-    assert checked == {"can_serve": True, "why_not": None, "new_account": True, "cancels": None}
+    assert checked == {"can_serve": True, "why_not": None, "new_account": True, "cancels": None, "booking_paused": None}
 
     response = client.post(
         "/api/walk-ins",

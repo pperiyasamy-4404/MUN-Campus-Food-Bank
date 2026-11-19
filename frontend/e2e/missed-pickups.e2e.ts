@@ -1,0 +1,37 @@
+import { expect, test } from '@playwright/test'
+import { logInStaff, logInStudent } from './helpers.ts'
+
+// Missed pickups pause online booking (the president's ask, 18 Nov). In the demo,
+// 202300020 missed 3 pickups this year, and 202300006 missed 2.
+// In this order: the last test turns 202300020's online booking back on.
+
+test('a student with 3 missed pickups sees online booking paused, and no times', async ({ page }) => {
+  await logInStudent(page, '202300020')
+  await page.goto('/book')
+
+  await expect(page.getByText('Online booking is paused: you missed 3 pickups in the last year.')).toBeVisible()
+  await expect(page.getByText('You can still come as a walk-in during pickup hours.')).toBeVisible()
+  await expect(page.locator('button.slot-button')).toHaveCount(0)
+})
+
+test('a student with 2 missed pickups is warned before they book', async ({ page }) => {
+  await logInStudent(page, '202300006')
+  await page.goto('/book')
+
+  await expect(page.getByText("You've missed 2 pickups in the last year. One more pauses online booking")).toBeVisible()
+  await expect(page.locator('button.slot-button:not([disabled])').first()).toBeVisible()
+})
+
+test('a volunteer turns online booking back on at the walk-in desk', async ({ page }) => {
+  await logInStaff(page, 'Staff')
+  await page.goto('/walk-in')
+  await page.getByLabel('ID number on their MUN card').fill('202300020')
+  await page.getByLabel('Re-enter ID number').fill('202300020')
+  await page.getByRole('button', { name: 'Check the card' }).click()
+
+  // Walk-ins still work: they can be served today.
+  await expect(page.getByText('They can be served.')).toBeVisible()
+  await expect(page.getByText('Their online booking is paused:')).toBeVisible()
+  await page.getByRole('button', { name: 'Turn online booking back on' }).click()
+  await expect(page.getByText('Online booking is back on.')).toBeVisible()
+})

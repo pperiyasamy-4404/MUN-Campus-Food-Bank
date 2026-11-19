@@ -87,6 +87,7 @@ class Report:
             said.append(
                 f"Tidied up {_count(t.logins, 'login')}, {_count(t.setup_codes, 'setup code')}, "
                 f"{_count(t.wrong_tries, 'wrong try', 'wrong tries')} and {_count(t.holds, 'hold')} that ran out."
+                + (f" Deleted {_count(t.missed_pickups, 'missed pickup')} that no longer count." if t.missed_pickups else "")
             )
         said += self.problems
         return said or ["Nothing was due."]

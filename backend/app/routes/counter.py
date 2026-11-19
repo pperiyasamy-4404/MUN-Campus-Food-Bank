@@ -12,9 +12,11 @@ from sqlalchemy import select
 
 from app.deps import DB, CurrentStaff, Now
 from app.models import AuditLog, Booking, CounterItem, Item, PickupDay, Slot, Staff, Student, Variety
+from app.problems import NotFound
 from app.routes.accounts import OldSystemIfNew, old_system_question
 from app.security.inputs import IdNumber
-from app.services import accounts, counter, packing
+from app.security.keyed_hash import id_hash
+from app.services import accounts, counter, missed_pickups, packing
 from app.services import booking as booking_rules
 from app.services.booking import Choice
 from app.services.photos import photo_urls
@@ -247,6 +249,14 @@ class BookingToCancelOut(BaseModel):
     code: str
 
 
+class BookingPausedOut(BaseModel):
+    """Online booking paused by missed pickups (18 Nov), for the volunteer."""
+
+    missed: int
+    # When it comes back by itself, if nobody turns it back on.
+    back_on: date
+
+
 class WalkInCheckOut(BaseModel):
     can_serve: bool
     why_not: str | None
@@ -254,6 +264,8 @@ class WalkInCheckOut(BaseModel):
     new_account: bool
     # W4: their booking for a later day, which serving them now cancels.
     cancels: BookingToCancelOut | None
+    # Their online booking is paused: the volunteer can turn it back on after a chat.
+    booking_paused: BookingPausedOut | None = None
 
 
 @router.post("/walk-ins/check")
@@ -275,7 +287,34 @@ def check_a_walk_in(details: Card, staff: CurrentStaff, db: DB, now: Now) -> Wal
         why_not=checked.why_not,
         new_account=checked.new_account,
         cancels=BookingToCancelOut(pickup_date=checked.cancels_on, code=checked.cancels.code) if checked.cancels else None,
+        booking_paused=(
+            BookingPausedOut(missed=checked.paused.count, back_on=checked.paused.back_on) if checked.paused else None
+        ),
     )
+
+
+class TurnBackOnIn(BaseModel):
+    # The card checked a moment ago on the Walk-in page, so it isn't typed again.
+    id_number: IdNumber
+
+
+class TurnedBackOn(BaseModel):
+    # How many missed pickups stopped counting.
+    forgiven: int
+
+
+@router.post("/walk-ins/turn-booking-back-on")
+def turn_booking_back_on(details: TurnBackOnIn, staff: CurrentStaff, db: DB, now: Now) -> TurnedBackOn:
+    """Online booking back on for a student paused by missed pickups, after a short chat (18 Nov).
+
+    Any volunteer can, at the counter: they're the ones who meet the student. Logged with who.
+    """
+    student = db.scalar(select(Student).where(Student.id_hash == id_hash(details.id_number.get_secret_value())))
+    if student is None:
+        raise NotFound("There's no account for this card.")
+    forgiven = missed_pickups.turn_booking_back_on(db, student, food_bank_settings(db), staff, now)
+    db.commit()
+    return TurnedBackOn(forgiven=forgiven)
 
 
 class WalkInIn(OldSystemIfNew):

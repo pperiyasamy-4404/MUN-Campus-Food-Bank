@@ -207,7 +207,11 @@ def test_the_booking_page_says_where_the_bag_is(client, db, setup):
     stop_the_clock_at(datetime(2026, 11, 9, 16, 0, tzinfo=UTC))  # Monday 12:30 pm: booking closed
     booking = mine(client)["booking"]
     assert booking["news"] == "Your bag is being packed."
-    assert booking["if_you_cant_come"].startswith("If you can't come, you don't need to do anything")
+    # Not "you don't need to do anything" since 18 Nov: a missed pickup counts toward the pause.
+    assert booking["if_you_cant_come"] == (
+        "If you can't come, your food goes back on the shelf for others, but it counts as a missed pickup: "
+        "3 in a year pause online booking."
+    )
 
     bag = db.scalars(select(Booking).where(Booking.code == booking["code"])).one()
     bag.status, bag.packed_at, bag.packed_by_staff_id = "packed", datetime(2026, 11, 9, 16, 0, tzinfo=UTC), make_staff(db).id

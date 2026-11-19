@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three no-shows plan</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --bg: #f8fafc; --card: #ffffff;
+    --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --green: #065f46; --green-bg: #d1fae5;
+    --amber: #92400e; --amber-bg: #fef3c7;
+    --red: #b91c1c; --red-bg: #fee2e2;
+    --slate-bg: #f1f5f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --ink: #e2e8f0; --muted: #a7b3c4; --line: #334155; --bg: #0f172a; --card: #1e293b;
+      --blue: #93c5fd; --blue-bg: #1e3a5f;
+      --green: #6ee7b7; --green-bg: #064e3b;
+      --amber: #fcd34d; --amber-bg: #451a03;
+      --red: #fca5a5; --red-bg: #450a0a;
+      --slate-bg: #273449;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 960px; margin: 0 auto; padding: 36px 16px 90px; }
+  .eyebrow { margin: 0; color: var(--blue); font-weight: 700; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 4px 0 10px; }
+  h2 { font-size: 1.45rem; line-height: 1.3; margin: 56px 0 12px; padding-top: 18px; border-top: 2px solid var(--line); }
+  h3 { font-size: 1.15rem; line-height: 1.35; margin: 30px 0 6px; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 8px 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  .lead { color: var(--muted); font-size: 1.05rem; }
+  a { color: var(--blue); }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--slate-bg); padding: 1px 5px; border-radius: 5px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--blue); border-radius: 14px; padding: 12px 20px; margin: 14px 0; }
+  .card.good { border-left-color: var(--green); }
+  .card p { margin: 6px 0; }
+  .card h3 { margin: 4px 0 6px; }
+  .example { background: var(--slate-bg); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+  .example p { margin: 4px 0; }
+  .note { border-left: 4px solid var(--amber); background: var(--amber-bg); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; }
+  .note p { margin: 4px 0; }
+  .options { margin: 6px 0; padding-left: 0; list-style: none; }
+  .options li { background: var(--slate-bg); border-radius: 10px; padding: 8px 14px; margin: 6px 0; }
+  .options b.opt { color: var(--blue); }
+  .options b.no { color: var(--red); }
+  .screen { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; margin: 6px 0; display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: baseline; }
+  .screen .when { font-weight: 700; color: var(--muted); font-size: .92rem; }
+  .screen .says { font-style: italic; }
+  @media (max-width: 560px) { .screen { grid-template-columns: 1fr; gap: 2px; } }
+  ol.asks li { margin: 10px 0; }
+  .say { background: var(--green-bg); border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+  .say p { margin: 4px 0; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 14px 0; }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); }
+  figcaption { font-size: .92rem; color: var(--muted); margin-top: 8px; }
+  figure.wide { grid-column: 1 / -1; }
+  /* The pictures keep the same colours in light and dark mode. */
+  .diagram { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 14px 0; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+</style>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Campus Food Bank · 18 November 2026 · built the same night</p>
+<h1>Three no-shows: how to approach it</h1>
+<p class="lead">The president asked: after 3 no-shows, a student can't book online any more. A <b>no-show</b> is a booked bag nobody picked up, so it was packed for nothing. This page is the way we chose to do it, why, and what else we could have done and why not. You said "go with your recommendations" on 18 November, so it's built as described here. <a href="#looks">What it looks like</a> is near the end.</p>
+
+<h2>The short answer</h2>
+<div class="card good">
+  <ol>
+    <li><b>Count the last 12 months, rolling.</b> Each missed pickup counts for one year from the day it happened, then drops off by itself.</li>
+    <li><b>At 3, pause online booking only.</b> Walk-ins still work, so <b>nobody is ever refused food</b>.</li>
+    <li><b>Warn first.</b> Students see the rule before they book, and a warning after the 1st and 2nd miss.</li>
+    <li><b>A short chat ends the pause.</b> At their next walk-in, a volunteer can turn online booking back on. Otherwise it comes back by itself when the oldest miss is a year old.</li>
+    <li><b>Mistakes and good reasons don't count.</b> A wrong no-show is fixed as today. A real reason (sick, an emergency) can be excused.</li>
+  </ol>
+  <p><b>Built 18 November</b>, with tests, ready for the board meeting on 28 November. In the demo, student 202300020 is paused and 202300006 has the warning.</p>
+</div>
+
+<!-- ================================================================ -->
+<h2>1. How to count: the last 12 months, rolling</h2>
+<p><b>Rolling</b> means the year moves along with today: on any day, we count the misses in the 12 months before it. A miss from 14 months ago doesn't count any more.</p>
+
+<div class="diagram" role="img" aria-label="A timeline from January 2027 to April 2028. Ana misses pickups in February, May and October 2027. After the third, in October, online booking pauses. In February 2028 the first miss is a year old and drops off, so she has 2 again and can book online.">
+<svg viewBox="0 0 900 250" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, Segoe UI, sans-serif">
+  <line x1="40" y1="130" x2="870" y2="130" stroke="#94a3b8" stroke-width="2"/>
+  <g font-size="12" fill="#475569" text-anchor="middle">
+    <text x="40" y="152">Jan 2027</text><text x="190" y="152">Apr</text><text x="340" y="152">Jul</text><text x="490" y="152">Oct</text>
+    <text x="640" y="152">Jan 2028</text><text x="790" y="152">Apr</text>
+  </g>
+  <!-- each miss counts for a year: a bar 12 months long (50 px a month) -->
+  <rect x="90" y="40" width="600" height="14" rx="7" fill="#fee2e2" stroke="#b91c1c"/>
+  <rect x="240" y="60" width="600" height="14" rx="7" fill="#fee2e2" stroke="#b91c1c"/>
+  <rect x="490" y="80" width="380" height="14" rx="7" fill="#fee2e2" stroke="#b91c1c"/>
+  <text x="96" y="35" font-size="12" fill="#b91c1c">each miss counts for 12 months (red bars)</text>
+  <circle cx="90" cy="130" r="7" fill="#b91c1c"/><circle cx="240" cy="130" r="7" fill="#b91c1c"/><circle cx="490" cy="130" r="7" fill="#b91c1c"/>
+  <g font-size="13" fill="#0f172a" text-anchor="middle">
+    <text x="90" y="175">miss 1</text><text x="240" y="175">miss 2</text><text x="490" y="175">miss 3</text>
+  </g>
+  <!-- paused -->
+  <rect x="490" y="196" width="200" height="26" rx="6" fill="#fef3c7" stroke="#92400e"/>
+  <text x="590" y="214" font-size="13" fill="#92400e" text-anchor="middle" font-weight="700">online booking paused</text>
+  <line x1="690" y1="30" x2="690" y2="232" stroke="#065f46" stroke-width="3"/>
+  <text x="698" y="214" font-size="13" fill="#065f46" font-weight="700">miss 1 drops off: back on</text>
+  <text x="240" y="245" font-size="12" fill="#475569" text-anchor="middle">walk-ins work the whole time</text>
+</svg>
+</div>
+
+<div class="example">
+  <p><b>Ana</b> misses pickups in February, May and October 2027. After October she has 3 in a year, so online booking pauses. In February 2028 the February miss is a year old and drops off: 2 left, so she can book online again. If she comes in as a walk-in before then, a volunteer can turn it back on right away.</p>
+</div>
+
+<h3>Why not count from when the account was made</h3>
+<p>That was your first idea, so here's why I'd change it. Two students, both accounts made on <b>1 September</b>:</p>
+<div class="example">
+  <p><b>Ben</b> misses 10, 20 and 25 August. Paused, but on 1 September his year starts again and all 3 are wiped. <b>Paused for one week.</b></p>
+  <p><b>Chen</b> misses 5, 10 and 15 September. Her year only starts again next 1 September. <b>Paused for almost a year.</b></p>
+</div>
+<p>The same three misses give very different results, depending only on the date someone typed in an account. That's hard to explain to a student and hard to defend to the board. With rolling 12 months, everyone is treated the same: each miss counts for exactly one year.</p>
+
+<h3>Other ways, and why not</h3>
+<ul class="options">
+  <li><b class="no">Per term (Fall, Winter, Spring):</b> easy to say, but someone has to type the term dates every year, and a miss on 20 December vanishes on 1 January. She also said "a year".</li>
+  <li><b class="no">3 in a row:</b> picking up once in between would reset it, so a student could miss 2 out of every 3 forever.</li>
+  <li><b class="no">A fixed pause, like 60 days:</b> simple, but when it ends the 3 misses are still recent. Does the next miss pause again straight away? Every answer to that needs another rule.</li>
+  <li><b class="no">No walk-ins either:</b> food is a basic need, and walk-ins only take food nobody booked, so they waste nothing. Blocking them would punish hunger, not the wasted packing.</li>
+</ul>
+
+<!-- ================================================================ -->
+<h2>2. What the student sees</h2>
+<p>No email or texts: everything is on the website, where they book.</p>
+<div class="screen"><span class="when">Before booking</span><span class="says">"If you can't come, cancel before 12 p.m. on the day. 3 missed pickups in a year pause online booking."</span></div>
+<div class="screen"><span class="when">After miss 1</span><span class="says">"You missed your pickup on Monday, November 23. Missed pickups count for a year."</span></div>
+<div class="screen"><span class="when">After miss 2</span><span class="says">"You've missed 2 pickups this year. One more pauses online booking. You can still come as a walk-in."</span></div>
+<div class="screen"><span class="when">After miss 3</span><span class="says">"Online booking is paused: you missed 3 pickups in a year. You can still come as a walk-in. A volunteer can turn online booking back on, or it comes back by itself on February 8, 2028."</span></div>
+<p>Telling them before it happens matters: it's fair, and the point is fewer wasted bags, not catching people out.</p>
+
+<div class="note">
+  <p><b>One thing to change either way:</b> after 12 p.m. the booking page says <i>"If you can't come, you don't need to do anything."</i> With this rule that becomes wrong: doing nothing would count against them. It will say what's true instead.</p>
+</div>
+
+<!-- ================================================================ -->
+<h2>3. Ending a pause, and fairness</h2>
+<h3>A volunteer can turn online booking back on</h3>
+<p>When a paused student comes in as a walk-in, the Walk-in page shows the volunteer: <i>"Online booking paused (3 missed pickups)"</i>, with a button <b>Turn online booking back on</b>. A quick chat ("remember to cancel if you can't come"), one press, and those misses no longer count. The volunteer's name is saved in the activity log, like other changes.</p>
+<p><b>Why:</b> the pause is a nudge, not a punishment. A conversation fixes the habit better than a year of waiting. It also gives the food bank a real person to explain things to.</p>
+
+<h3>Mistakes and good reasons</h3>
+<ul>
+  <li><b>A wrong no-show</b> (they did come, but nobody pressed Hand over): <b>Fix a pickup</b> already turns it into "picked up". It will stop counting too.</li>
+  <li><b>A good reason</b> (sick, a family emergency): a new <b>Excuse</b> button on Fix a pickup. The bag stays a no-show in the weekly totals, but doesn't count toward the 3. The student emails the food bank, and a coordinator decides.</li>
+</ul>
+
+<h3>Later, maybe: "I can't come" after 12 p.m.</h3>
+<p>Cancelling closes at 12 p.m. because packing starts. A student who gets sick at 2 p.m. has no way to tell anyone. An <b>I can't come</b> button until their pickup time would put the food back on the shelf earlier, for walk-ins that same afternoon. It touches the packing pages, so I'd do it as a second step, not now.</p>
+
+<!-- ================================================================ -->
+<h2>4. How it would work inside</h2>
+<h3>What's kept, and for how long</h3>
+<p>Booking details are deleted after 90 days (your privacy rule), so "3 in a year" can't be counted from old bookings. Instead, one small new table, <code>missed_pickups</code>, keeps <b>only the date of each miss</b> for each student: no food, no time, nothing else. The jobs script deletes each row after 12 months, and right away when a volunteer turns booking back on.</p>
+<div class="example">
+  <p>A row looks like: <code>student 41 · missed on 2027-02-08 · excused: no</code>. That's all.</p>
+</div>
+<p><b>Why a new table, not a number on the student:</b> a single count can't tell when each miss should drop off. Three dates can.</p>
+
+<h3>Where it's checked</h3>
+<ul>
+  <li><b>Marking:</b> the 8 p.m. no-show job adds a row when it marks a bag as a no-show.</li>
+  <li><b>Booking:</b> the same check that already says "too soon after your last pickup" also says "online booking is paused". It runs before holding a time and again at Book, so it can't be skipped.</li>
+  <li><b>Settings:</b> two new numbers for the coordinator: <i>missed pickups before online booking pauses</i> (3, and 0 turns the rule off) and <i>missed pickups count for, days</i> (365).</li>
+</ul>
+<p>The existing setting "a missed pickup counts like a pickup" (for the 30-day gap) stays separate. It's off now.</p>
+
+<!-- ================================================================ -->
+<h2>5. What was decided (18 November)</h2>
+<ol class="asks">
+  <li><b>Rolling 12 months</b>, not from the account date.</li>
+  <li><b>Any volunteer</b> can turn online booking back on at the counter. It's logged with their name.</li>
+  <li><b>An Excuse button</b> on Fix a pickup, for a coordinator only.</li>
+  <li><b>"I can't come" after 12 p.m.:</b> later, not now.</li>
+</ol>
+<p>Worth checking with the president: 2 and 3 are her rules. Each is a small change if she wants it different.</p>
+
+<h2 id="looks">What it looks like</h2>
+<div class="shots">
+  <figure>
+    <img src="no-shows/1-student-paused.jpg" width="390" height="860" alt="On a phone, Book a pickup says: Online booking is paused: you missed 3 pickups in the last year. You can still come as a walk-in during pickup hours. A volunteer can turn online booking back on, or it comes back by itself on Friday, March 12. A button: See the pickup days. No times to choose.">
+    <figcaption>Paused: no times, why, and when it comes back.</figcaption>
+  </figure>
+  <figure>
+    <img src="no-shows/2-student-warned.jpg" width="390" height="860" alt="On a phone, Book a pickup with a yellow note above the times: You've missed 2 pickups in the last year. One more pauses online booking, though you can still come as a walk-in. If you can't come, cancel before booking closes.">
+    <figcaption>After 2 misses: a warning above the times.</figcaption>
+  </figure>
+  <figure class="wide">
+    <img src="no-shows/3-walk-in-paused.jpg" width="1366" height="900" alt="The Walk-in page after checking a card: Their online booking is paused: 3 missed pickups in the last year. It comes back by itself on Friday, March 12. Have a quick word, then you can turn it back on. A button: Turn online booking back on. Below: They can be served.">
+    <figcaption>The volunteer at the Walk-in desk: the student can still be served, and one button turns online booking back on.</figcaption>
+  </figure>
+  <figure class="wide">
+    <img src="no-shows/5-fix-excuse-ask.jpg" width="1366" height="900" alt="Fix a pickup for the coordinator: bag V3Z is a no-show that counts toward pausing their online booking, with a box asking: Excuse bag V3Z's no-show? For a good reason, like being sick. It stays a no-show in the weekly totals. Buttons: Yes, excuse it, and Cancel.">
+    <figcaption>The coordinator excusing a miss on Fix a pickup.</figcaption>
+  </figure>
+</div>
+
+<h3>One line for the board</h3>
+<div class="say">
+  <p>"Three missed pickups in 12 months pauses online booking. Students are warned after each one, they can still come as walk-ins, so nobody loses food, and a volunteer can turn booking back on after a short chat."</p>
+</div>
+
+</main>
+</body>
+</html>
