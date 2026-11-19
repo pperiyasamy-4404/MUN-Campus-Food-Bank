@@ -14,6 +14,7 @@ from app.deps import DB, DeviceCookie, Login, LoginTicket, Now
 from app.models import Staff, Student
 from app.security.inputs import IdNumber, NewPassword, Password, SetupCode, Username
 from app.security.keyed_hash import id_hash, username_hash
+from app.security.link2feed_pass import clear_pass_cookie
 from app.security.sessions import clear_login_cookie, end_session, set_login_cookie, start_session
 from app.security.wrong_tries import set_device_cookie
 from app.services import accounts
@@ -153,11 +154,16 @@ def staff_setup(
 
 @router.post("/logout", status_code=204)
 def log_out(db: DB, response: Response, ticket: LoginTicket = None) -> None:
-    """Ends this login only. The trusted-device cookie stays: it isn't a login."""
+    """Ends this login only. The trusted-device cookie stays: it isn't a login.
+
+    The Link2Feed pass goes too (L10). It's only good for its own student anyway,
+    but on a shared computer it shouldn't outlive the login.
+    """
     if ticket is not None:
         end_session(db, ticket)
         db.commit()
     clear_login_cookie(response)
+    clear_pass_cookie(response)
 
 
 @router.get("/me")

@@ -13,6 +13,18 @@ export async function logInStudent(page: Page, idNumber: string) {
   await page.waitForURL((url) => !url.pathname.includes('/login'))
 }
 
+/** A demo student's made-up MCP in the pretend Link2Feed: the last 3 digits of their ID number, 4 times. */
+export function demoMcp(idNumber: string): string {
+  return idNumber.slice(-3).repeat(4)
+}
+
+/** The MCP check with the pretend Link2Feed, before the times (L10, 19 Nov). */
+export async function checkMcp(page: Page, idNumber: string) {
+  await page.getByLabel('MCP number').fill(demoMcp(idNumber))
+  await page.getByRole('button', { name: 'Check and choose a time' }).click()
+  await expect(page.locator('button.slot-button').first()).toBeVisible()
+}
+
 export async function logInStaff(page: Page, username: 'Admin' | 'Staff') {
   await page.goto('/staff/login')
   await page.getByLabel('Username').fill(username)

@@ -1,6 +1,6 @@
-"""The shapes of what people type: ID numbers, passwords, setup codes and usernames.
+"""The shapes of what people type: ID numbers, MCP numbers, passwords, setup codes and usernames.
 
-ID numbers, passwords and setup codes are SecretStr. If one is ever printed or
+ID numbers, MCP numbers, passwords and setup codes are SecretStr. If one is ever printed or
 logged by mistake it shows as '**********', never the real thing (P3, P10).
 """
 
@@ -22,6 +22,19 @@ def _tidy_id_number(typed: SecretStr) -> SecretStr:
     digits = re.sub(r"[\s-]", "", typed.get_secret_value())
     if not re.fullmatch(r"[0-9]{9}", digits):
         raise PydanticCustomError("id_number", "Enter the 9 digits on your MUN card.")
+    return SecretStr(digits)
+
+
+def _tidy_mcp(typed: SecretStr) -> SecretStr:
+    """'1234 5678 9012' and '123456789012' are the same MCP card. Only the 12 digits are kept.
+
+    An MCP is a health card number (L2): a SecretStr, so it can't be printed by mistake,
+    and never saved. 12 digits is Newfoundland and Labrador's MCP: to check with the
+    food bank before going live.
+    """
+    digits = re.sub(r"[\s-]", "", typed.get_secret_value())
+    if not re.fullmatch(r"[0-9]{12}", digits):
+        raise PydanticCustomError("mcp", "Enter the 12 digits on your MCP card.")
     return SecretStr(digits)
 
 
@@ -60,6 +73,7 @@ def _tidy_username(typed: str) -> str:
 
 
 IdNumber = Annotated[SecretStr, AfterValidator(_tidy_id_number)]
+McpNumber = Annotated[SecretStr, AfterValidator(_tidy_mcp)]
 Password = Annotated[SecretStr, AfterValidator(_not_too_long)]
 NewPassword = Annotated[SecretStr, AfterValidator(_good_new_password)]
 SetupCode = Annotated[SecretStr, AfterValidator(_tidy_setup_code)]

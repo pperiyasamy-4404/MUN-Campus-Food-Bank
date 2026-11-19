@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { logInStaff, logInStudent } from './helpers.ts'
+import { checkMcp, logInStaff, logInStudent } from './helpers.ts'
 
 // Missed pickups pause online booking (the president's ask, 18 Nov). In the demo,
 // 202300020 missed 3 pickups this year, and 202300006 missed 2.
@@ -17,6 +17,7 @@ test('a student with 3 missed pickups sees online booking paused, and no times',
 test('a student with 2 missed pickups is warned before they book', async ({ page }) => {
   await logInStudent(page, '202300006')
   await page.goto('/book')
+  await checkMcp(page, '202300006')
 
   await expect(page.getByText("You've missed 2 pickups in the last year. One more pauses online booking")).toBeVisible()
   await expect(page.locator('button.slot-button:not([disabled])').first()).toBeVisible()

@@ -10,7 +10,7 @@ route's own code starts, so no route can forget the check.
 """
 
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import Cookie, Depends, HTTPException, Response
@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.db import SessionLocal
 from app.models import LoginSession, Staff, Student
+from app.security.link2feed_pass import PASS_COOKIE, read_pass
 from app.security.sessions import COOKIE, STUDENT_LOGIN, find_session, keep_student_logged_in, set_login_cookie
 from app.security.wrong_tries import DEVICE_COOKIE
 
@@ -77,6 +78,22 @@ def get_staff(login: Login, db: DB) -> Staff:
 
 CurrentStudent = Annotated[Student, Depends(get_student)]
 CurrentStaff = Annotated[Staff, Depends(get_staff)]
+
+# The pass the MCP check with Link2Feed gives (security/link2feed_pass.py).
+PassCookie = Annotated[str | None, Cookie(alias=PASS_COOKIE)]
+
+
+def get_link2feed_allows(student: CurrentStudent, now: Now, link2feed_pass: PassCookie = None) -> date | None:
+    """The first date Link2Feed's visits allow this student, from their pass (L10, L11).
+
+    A route that says `allowed: Link2FeedChecked` only runs for a student Link2Feed
+    has checked in the last 2 hours. Anyone else gets 428, and the page asks for
+    their MCP. Tests that aren't about Link2Feed swap this for "checked, any date".
+    """
+    return read_pass(link2feed_pass, student, now)
+
+
+Link2FeedChecked = Annotated[date | None, Depends(get_link2feed_allows)]
 
 
 def get_coordinator(staff: CurrentStaff) -> Staff:

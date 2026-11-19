@@ -6,7 +6,8 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from app.config import BACKEND_DIR, config
-from app.deps import get_db
+from app.deps import get_db, get_link2feed_allows
+from app.link2feed import PretendLink2Feed, get_link2feed
 from app.main import app
 from app.models import PickupHours
 from app.routes import pickup_days as pickup_days_route
@@ -49,6 +50,23 @@ def nothing_kept_from_before(monkeypatch):
     photos.memory.forget_all()
     pickup_days_route.forget_kept()
     monkeypatch.setattr(config, "pickup_days_kept_seconds", 0)
+
+
+@pytest.fixture(autouse=True)
+def link2feed():
+    """A pretend Link2Feed of the test's own, in memory, with nobody signed up yet.
+
+    And every student counts as checked with Link2Feed, with no visits anywhere
+    (the MCP check, L10): holding a time in a test about something else needn't
+    type an MCP first. tests/test_link2feed_check.py takes that away, to test the
+    check itself.
+    """
+    pretend = PretendLink2Feed()
+    app.dependency_overrides[get_link2feed] = lambda: pretend
+    app.dependency_overrides[get_link2feed_allows] = lambda: None
+    yield pretend
+    app.dependency_overrides.pop(get_link2feed, None)
+    app.dependency_overrides.pop(get_link2feed_allows, None)
 
 
 @pytest.fixture
