@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link2Feed rules</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #0f172a; --muted: #475569; --line: #e2e8f0; --bg: #f8fafc; --card: #ffffff;
+    --claret: #862633; --claret-bg: #f5e9eb;
+    --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --green: #065f46; --green-bg: #d1fae5;
+    --amber: #92400e; --amber-bg: #fef3c7;
+    --slate-bg: #f1f5f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --ink: #e2e8f0; --muted: #a7b3c4; --line: #334155; --bg: #0f172a; --card: #1e293b;
+      --claret: #f0a3ae; --claret-bg: #3b1820;
+      --blue: #93c5fd; --blue-bg: #1e3a5f;
+      --green: #6ee7b7; --green-bg: #064e3b;
+      --amber: #fcd34d; --amber-bg: #451a03;
+      --slate-bg: #273449;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 900px; margin: 0 auto; padding: 36px 16px 100px; }
+  .eyebrow { margin: 0; color: var(--claret); font-weight: 700; }
+  h1 { font-size: 2.1rem; line-height: 1.2; margin: 4px 0 10px; }
+  h2 { font-size: 1.5rem; line-height: 1.3; margin: 56px 0 12px; padding-top: 20px; border-top: 2px solid var(--line); }
+  h2 .num { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; margin-right: 10px; border-radius: 50%; background: var(--claret); color: #fff; font-size: 1rem; vertical-align: 3px; }
+  @media (prefers-color-scheme: dark) { h2 .num { color: #1b0a0d; } }
+  h3 { font-size: 1.15rem; line-height: 1.35; margin: 24px 0 6px; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 8px 0; padding-left: 24px; }
+  li { margin: 4px 0; }
+  .lead { color: var(--muted); font-size: 1.08rem; }
+  a { color: var(--blue); }
+  .toc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 20px; margin: 20px 0; }
+  .toc ol { columns: 2; column-gap: 32px; margin: 6px 0; }
+  @media (max-width: 640px) { .toc ol { columns: 1; } }
+
+  .short { background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--claret); border-radius: 14px; padding: 14px 22px; margin: 22px 0; }
+  .short ul { padding-left: 20px; }
+
+  /* one rule */
+  .rule { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 20px; margin: 14px 0; }
+  .rule .head { display: flex; gap: 12px; align-items: baseline; }
+  .rule .id { flex: none; font-weight: 800; color: var(--claret); min-width: 2.6rem; }
+  .rule .text { font-weight: 600; }
+  .rule .body { margin-left: calc(2.6rem + 12px); }
+  @media (max-width: 560px) { .rule .body { margin-left: 0; } }
+  .rule .why { color: var(--muted); font-size: .95rem; margin: 6px 0; }
+  .example { background: var(--slate-bg); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: .96rem; }
+  .example p { margin: 4px 0; }
+  .example b.who { color: var(--claret); }
+  .tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: .78rem; font-weight: 700; letter-spacing: .02em; vertical-align: 2px; margin-left: 6px; white-space: nowrap; }
+  .tag.agreed { background: var(--green-bg); color: var(--green); }
+  .tag.later { background: var(--blue-bg); color: var(--blue); }
+
+  /* the journey picture */
+  .journey { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0; counter-reset: j; }
+  @media (max-width: 760px) { .journey { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 440px) { .journey { grid-template-columns: 1fr; } }
+  .journey > div { background: var(--card); border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; counter-increment: j; }
+  .journey h4 { margin: 0 0 6px; font-size: 1rem; }
+  .journey h4::before { content: counter(j) ". "; color: var(--claret); }
+  .journey p { margin: 4px 0; font-size: .9rem; }
+  .journey .types { color: var(--muted); }
+  .journey .check { background: var(--blue-bg); border-radius: 8px; padding: 4px 8px; }
+  .journey .where { font-size: .82rem; font-weight: 700; color: var(--claret); text-transform: uppercase; letter-spacing: .04em; }
+
+  .note { border-left: 4px solid var(--amber); background: var(--amber-bg); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 16px 0; }
+  .note p { margin: 4px 0; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: var(--card); font-size: .95rem; border: 1px solid var(--line); margin: 14px 0; }
+  th, td { border-bottom: 1px solid var(--line); padding: 9px 11px; text-align: left; vertical-align: top; }
+  th { background: var(--slate-bg); }
+  td.what { font-weight: 700; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+
+<p class="eyebrow">Campus Food Bank · 19 November 2026 · agreed rules, nothing built yet</p>
+<h1>The Link2Feed rules</h1>
+<p class="lead">These are the rules we agreed in chat today for connecting our system to Link2Feed, all in one place. Nothing is built. When you're happy with every rule here, and the president has answered her questions, building starts on your go.</p>
+<p class="lead">Every rule here was agreed on 19 November. What's still open is the president's questions, in section 10.</p>
+
+<div class="short">
+  <h3 style="margin-top:6px">The short version</h3>
+  <ul>
+    <li><b>Link2Feed is the record book.</b> Our system is the website for booking, plus packing and the counter.</li>
+    <li><b>We keep nothing from Link2Feed.</b> The MCP is typed, used and forgotten, with no exceptions.</li>
+    <li><b>Students log in with their MUN number and password,</b> as today. They get their first password by email, not with a setup code.</li>
+    <li><b>The MCP is typed when booking and at hand-over.</b> Each time, the MUN number on the Link2Feed record must match.</li>
+    <li><b>Link2Feed only hears about a student when they get food in person.</b> Our system saves that visit by itself.</li>
+  </ul>
+</div>
+
+<nav class="toc" aria-label="On this page">
+  <ol>
+    <li><a href="#journey">The journey in one picture</a></li>
+    <li><a href="#keeps">Who keeps what</a></li>
+    <li><a href="#signup">Signing up and finding the website</a></li>
+    <li><a href="#password">Passwords and logging in</a></li>
+    <li><a href="#booking">Booking</a></li>
+    <li><a href="#handover">Hand-over</a></li>
+    <li><a href="#walkin">Walk-ins</a></li>
+    <li><a href="#household">Item limit by household</a></li>
+    <li><a href="#goes">What goes away in our system</a></li>
+    <li><a href="#open">Still open</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="journey"><span class="num">1</span>The journey in one picture</h2>
+
+<div class="journey" role="list" aria-label="A student's journey in four steps">
+  <div role="listitem">
+    <p class="where">At the counter</p>
+    <h4>Sign up</h4>
+    <p class="types">The volunteer adds them to Link2Feed. They get food that day, plus an email with the website address.</p>
+  </div>
+  <div role="listitem">
+    <p class="where">On the website</p>
+    <h4>Get a password</h4>
+    <p class="types">They type their MUN number and MCP.</p>
+    <p class="check">Link2Feed: do the numbers match? Then we email a "choose your password" link.</p>
+  </div>
+  <div role="listitem">
+    <p class="where">On the website</p>
+    <h4>Book</h4>
+    <p class="types">They log in with their MUN number and password, then type their MCP.</p>
+    <p class="check">Link2Feed: do the numbers match? When was their last visit anywhere?</p>
+  </div>
+  <div role="listitem">
+    <p class="where">At the counter</p>
+    <h4>Pick up</h4>
+    <p class="types">The volunteer types the MUN number and the MCP from the two cards.</p>
+    <p class="check">Link2Feed: do the numbers match? Then the visit is saved.</p>
+  </div>
+</div>
+<p>The blue lines are the only times our system talks to Link2Feed, plus walk-ins (section 7). Every time it does, it checks that the MUN number and the MCP belong to the same person.</p>
+
+<!-- ============================================================ -->
+<h2 id="keeps"><span class="num">2</span>Who keeps what</h2>
+
+<div class="rule">
+  <div class="head"><span class="id">L1</span><span class="text">Link2Feed is the main record book. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>It keeps the student's name, email, MCP, MUN number, household, signed privacy agreement, and every visit at every food bank in St. John's.</p>
+    <p class="why">Why: every food bank in St. John's already shares it, and volunteers already use it every day. Keeping a second copy in our system would drift out of date.</p>
+  </div>
+</div>
+
+<div class="rule">
+  <div class="head"><span class="id">L2</span><span class="text">Our system keeps nothing it gets from Link2Feed. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>That covers the MCP, the email, the name, the household size and Link2Feed's own number for the person. Each one is used for that moment, then forgotten. It's never written in the server's logs or crash reports either.</p>
+    <p class="why">Why: the less we keep, the less can leak. An MCP is a health card number.</p>
+  </div>
+</div>
+
+<div class="rule">
+  <div class="head"><span class="id">L3</span><span class="text">Bookings stay in our system. Link2Feed only hears about a student when they get food in person. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>Booking, cancelling and missed pickups are never sent to Link2Feed. A visit is sent only when a bag is handed over or a walk-in is served.</p>
+    <p class="why">Why: copying every booking and cancellation into Link2Feed would be a lot of extra work and more ways to go wrong, and volunteers don't need it there.</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="signup"><span class="num">3</span>Signing up and finding the website</h2>
+
+<div class="rule">
+  <div class="head"><span class="id">L4</span><span class="text">First-timers sign up in person, in Link2Feed only. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>They sign the privacy agreement, a volunteer adds them to Link2Feed (with their MUN number and email), and they get food that day. Nothing is set up in our system at the counter.</p>
+  </div>
+</div>
+
+<div class="rule">
+  <div class="head"><span class="id">L5</span><span class="text">Students learn the website address by email. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>On go-live day, the food bank sends one email to everyone already in Link2Feed. After that, the volunteer who signs up a new student sends them the same email.</p>
+    <div class="example">
+      <p><b class="who">Priya</b> signs up at the counter in February. She missed the go-live email, so the volunteer sends it to her then. She now has the link on her phone.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="password"><span class="num">4</span>Passwords and logging in</h2>
+
+<div class="rule">
+  <div class="head"><span class="id">L6</span><span class="text">Students log in with their MUN number and password, as today. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>No MCP when logging in. They stay logged in for 30 days, as today.</p>
+  </div>
+</div>
+
+<div class="rule">
+  <div class="head"><span class="id">L7</span><span class="text">A first or forgotten password comes by email. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>The student types their MUN number and MCP. Our system asks Link2Feed who has that MCP and checks that the MUN number on that record matches. Then it emails a "choose your password" link to the email on the record. The link works once, and only for a short time.</p>
+    <div class="example">
+      <p><b class="who">Priya</b> opens the website, types 202312345 and her MCP, and taps "Email me a link". The email arrives, she taps it and chooses a password. Our system made her account at that moment, and never saved her email.</p>
+    </div>
+    <p class="why">Why: no setup codes at the counter, and no trip to the counter for a forgotten password.</p>
+  </div>
+</div>
+
+<div class="rule">
+  <div class="head"><span class="id">L8</span><span class="text">The password page gives the same answer every time. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>Whatever is typed, the page says: "If these numbers match a Campus Food Bank record, we've emailed you a link. No email within 10 minutes? Please come to the counter." Wrong tries are limited, as on the booking page (L10).</p>
+    <p class="why">Why: if the page said "Not found" for some numbers and "Email sent" for others, a roommate holding both of your cards could find out you use a food bank. With one answer, they learn nothing, and the link only goes to your inbox.</p>
+  </div>
+</div>
+
+<div class="rule">
+  <div class="head"><span class="id">L9</span><span class="text">Wrong or missing details are fixed at the counter, in Link2Feed. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>If the record has no MUN number, no email, or a typo, the student comes to the counter. A volunteer fixes it in Link2Feed, and our system has nothing to fix.</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="booking"><span class="num">5</span>Booking</h2>
+
+<div class="rule">
+  <div class="head"><span class="id">L10</span><span class="text">To book, the student types their MCP, and it must match their MUN number. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>Our system asks Link2Feed who has this MCP. The MUN number on that record must be the one the student logged in with. After a few wrong tries, they have to wait before trying again. This happens before they choose a time and food.</p>
+    <p class="why">Why: nobody can type someone else's MCP to find out whether that person uses a food bank.</p>
+  </div>
+</div>
+
+<div class="rule">
+  <div class="head"><span class="id">L11</span><span class="text">The 30-day check uses visits at every food bank. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>Link2Feed tells us the student's last visit anywhere in St. John's. If it was too recent, they can't book yet, and they see when they can.</p>
+    <div class="example">
+      <p><b class="who">Priya</b> picked up at a food bank downtown on 5 November. On 20 November she tries to book with us, and sees "You can book again from Saturday, December 5." Nothing is booked, so no volunteer packs a bag that would never be collected.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="handover"><span class="num">6</span>Hand-over</h2>
+
+<div class="rule">
+  <div class="head"><span class="id">L12</span><span class="text">The student brings their MUN card and MCP card, and the volunteer types both numbers. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>The MUN number must match the booking, as today (rule P5). The MCP's Link2Feed record must have that same MUN number. If either doesn't match, the screen says so and the volunteer checks the cards again.</p>
+    <p class="why">Why: if a volunteer mistypes an MCP, the visit can't land on a stranger's record and block that person for 30 days.</p>
+  </div>
+</div>
+
+<div class="rule">
+  <div class="head"><span class="id">L13</span><span class="text">Our system saves the visit in Link2Feed by itself. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>Volunteers stop typing visits into Link2Feed by hand. Today, every pickup is entered twice, once in each system. This is the biggest time saving.</p>
+  </div>
+</div>
+
+<div class="rule">
+  <div class="head"><span class="id">L14</span><span class="text">Fixing a pickup after the day. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>A volunteer can still change "missed" to "picked up" after the day (rule B6). The student isn't there, so there's no MCP to send. Our system marks the booking "not in Link2Feed yet". That's only a yes or no, with no MCP. It counts in our own 30-day check straight away. The next time the student types their MCP, when booking or as a walk-in, our system saves that visit in Link2Feed with its real date.</p>
+    <p>Changing it back to "missed" works only while the visit hasn't reached Link2Feed. A real hand-over, with both cards matched, can't be undone.</p>
+    <div class="example">
+      <p><b class="who">Priya</b> gets her bag on Thursday, but the volunteer forgets to press Hand over. On Friday a volunteer fixes it to "picked up". When Priya books again in December and types her MCP, our system first saves Thursday's visit in Link2Feed, then does the 30-day check.</p>
+    </div>
+    <p class="why">Why: the visit still reaches Link2Feed, and we keep nothing. Why not allow undoing a real hand-over: our system would have to keep Link2Feed's number for that visit, and with the two-card check, handing over the wrong bag should almost never happen.</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="walkin"><span class="num">7</span>Walk-ins</h2>
+
+<div class="rule">
+  <div class="head"><span class="id">L15</span><span class="text">Walk-ins show both cards. Our Walk-in page checks Link2Feed and saves the visit. <span class="tag agreed">agreed</span></span></div>
+  <div class="body">
+    <p>The volunteer types the MUN number and the MCP. Our system does the same match check and the 30-day check (visits anywhere), then saves the visit once the walk-in is recorded. There's no sign-up on our Walk-in page. A first-timer signs up in Link2Feed first (L4).</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="household"><span class="num">8</span>Item limit by household</h2>
+
+<div class="rule">
+  <div class="head"><span class="id">L16</span><span class="text">The item limit follows the household size in Link2Feed, read at booking. <span class="tag later">when her rules come</span></span></div>
+  <div class="body">
+    <p>The president asked for about 16 items for 1 person, 18 for 2 and 21 for 3. The exact numbers wait for her rule book. The household size is read at booking and then forgotten (L2).</p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="goes"><span class="num">9</span>What goes away in our system</h2>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Today</th><th>New</th></tr></thead>
+  <tbody>
+    <tr><td class="what">Student setup codes</td><td>Gone. The first password comes by email (L7). Volunteers' accounts don't change.</td></tr>
+    <tr><td class="what">"Last pickup in the old system"</td><td>Gone. Link2Feed <i>is</i> the old system (L11).</td></tr>
+    <tr><td class="what">Walk-in page making accounts</td><td>Gone. Sign-up happens in Link2Feed only (L4, L15).</td></tr>
+    <tr><td class="what">Fixing a pickup after the day (B6)</td><td>Changes. See L14.</td></tr>
+    <tr><td class="what">Rule P3: "no MCP numbers stored"</td><td>Stays as it is, with no exceptions.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="open"><span class="num">10</span>Still open</h2>
+
+<h3>For the president (or Link2Feed's manual)</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th></th><th>Question</th><th>What we know</th></tr></thead>
+  <tbody>
+    <tr><td class="what">P1</td><td>Does every student's Link2Feed record have their MUN number?</td><td>You believe so. Every match check (L7, L10, L12) needs it, so please confirm.</td></tr>
+    <tr><td class="what">P2</td><td>Does every record have a working email?</td><td>You believe so, and any email is fine. Please confirm.</td></tr>
+    <tr><td class="what">P3</td><td>Can we see visits at other food banks, or only ours?</td><td>Not known. L11 needs all of them.</td></tr>
+    <tr><td class="what">P4</td><td>What does a volunteer fill in for one visit today?</td><td>Not known. These are the boxes L13 must fill in.</td></tr>
+    <tr><td class="what">P5</td><td>How many questions a minute does Link2Feed allow?</td><td>Not known. It matters for the 5 pm rush.</td></tr>
+    <tr><td class="what">P6</td><td>Does the privacy agreement cover our system checking Link2Feed?</td><td>Not known.</td></tr>
+    <tr><td class="what">P7</td><td>What happens today when a student has no MCP card?</td><td>Not known. Without an MCP they can't get a password or book online.</td></tr>
+    <tr><td class="what">P8</td><td>Is the gap 28 or 30 days? Per person, or per household?</td><td>Not known. Needed for L11 and L16.</td></tr>
+    <tr><td class="what">P9</td><td>Which email address should the password emails come from?</td><td>Not known. For example foodbank@mun.ca, or a new address. L7 needs it.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Small details to settle while building (not rules)</h3>
+<ul>
+  <li>How long the password link works (for example, 1 hour).</li>
+  <li>How many wrong MCP tries before waiting, and for how long.</li>
+</ul>
+
+<div class="note">
+  <p><b>Nothing here is built.</b> When these rules are final, they go into CONSTRAINTS.md as rules L1 to L16, and building waits for your go.</p>
+</div>
+
+</main>
+</body>
+</html>
