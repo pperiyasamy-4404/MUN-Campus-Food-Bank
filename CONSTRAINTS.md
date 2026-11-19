@@ -105,6 +105,27 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 
 - **T1** Times are stored in UTC and shown in Newfoundland time (America/St_Johns: UTC−3:30, or UTC−2:30 in summer).
 
+### Link2Feed (agreed 19 November, being built on the `feature/link2feed` branch)
+
+The rules agreed with Prakash on 19 November, explained with examples in docs/explainers/link2feed-rules.html. Until the food bank has an API key, a pretend Link2Feed with made-up people answers (app/link2feed.py). Each rule says whether it's built yet. Where these change a rule above (R1, P3, F1, B6), the rule above still says how the system works today.
+
+- **L1** Link2Feed is the main record book: name, email, MCP, MUN number, household, the privacy agreement, and every visit at every food bank. (Link2Feed's own.)
+- **L2** Our system keeps nothing it gets from Link2Feed: no MCP, email, name, household size or Link2Feed number. Each is used for that moment and forgotten, and never written in a log. *Built for the MCP check (a test searches every answer, cookie, log line and row).*
+- **L3** Bookings, cancellations and missed pickups stay in our system. Link2Feed only hears about a student when they get food in person. *Not built yet.*
+- **L4** First-timers sign up in person, in Link2Feed only. *Not built yet (the counter still makes accounts).*
+- **L5** Students learn the website's address by email: one to everyone at go-live, then from the volunteer at each sign-up. (The food bank's, not code.)
+- **L6** Students log in with their MUN number and password, as today, with no MCP. *As built.*
+- **L7** A first or forgotten password comes by email: MUN number and MCP, Link2Feed checks they match, and a one-time link goes to the email on the record. *Not built yet.*
+- **L8** That page gives the same answer whatever is typed, and wrong tries are limited. *Not built yet.*
+- **L9** Wrong or missing details (no MUN number or email on the record, a typo) are fixed at the counter, in Link2Feed. *Built for the MCP check: a record with no MUN number never matches.*
+- **L10** To book, the student types their MCP first. Link2Feed's record for it must have the MUN number they logged in with. The same words whether it's someone else's MCP or nobody's, and 5 wrong tries per 15 minutes per student, like passwords. A right one gives a pass for 2 hours, in an HttpOnly cookie signed with our secret key and good only for that student, and holding a time needs it (428 without). *Built.*
+- **L11** The pickup gap (F1) counts their last visit at any food bank, from Link2Feed, as well as our own records: whichever allows the later date. *Built.*
+- **L12** At hand-over the student brings their MUN card and MCP card, the volunteer types both, and the MCP's record must have that MUN number. *Not built yet.*
+- **L13** Our system saves the visit in Link2Feed by itself. *Not built yet.*
+- **L14** Fixing "missed" to "picked up" after the day marks the booking "not in Link2Feed yet" (no MCP kept); the visit is saved, with its real date, the next time the student types their MCP. Changing it back only works before then. A real hand-over can't be undone. *Not built yet.*
+- **L15** Walk-ins show both cards. The Walk-in page checks Link2Feed (the match, and the gap) and saves the visit, with no sign-up. *Not built yet.*
+- **L16** The item limit follows the household size in Link2Feed, read at booking. *Waits for the president's rules.*
+
 ## Settings (sample values)
 
 | Setting | Sample value |

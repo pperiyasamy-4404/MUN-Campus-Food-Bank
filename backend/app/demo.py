@@ -33,6 +33,9 @@ The story it sets up (16 Nov: everything the pages can show, for a demo video):
   can turn it back on from the Walk-in page.
   The next Thursday opens on Tuesday. The Christmas break is closed ahead.
 - Weekly totals: six made-up past weeks, so the page has numbers (demo only).
+- Link2Feed (19 Nov): every student is in a pretend Link2Feed, with the MCP the last
+  3 digits of their ID number, 4 times. Booking asks for it first (L10). 202300021 had
+  food at another food bank 10 days ago, so Link2Feed's visit says too soon (L11).
 
 Nothing runs the jobs script here, so the 6 pm no-show stays undone unless you
 run it yourself. Stop the demo with Ctrl+C. Run it again for a fresh start.
@@ -41,6 +44,7 @@ run it yourself. Stop the demo with Ctrl+C. Run it again for a fresh start.
 import os
 import sys
 from datetime import UTC, date, datetime, time, timedelta
+from pathlib import Path
 
 from app.config import BACKEND_DIR, config
 
@@ -51,6 +55,8 @@ config.database_url = config.test_database_url
 # The demo is plain http on this computer. Browsers allow that for localhost even
 # with secure cookies, but this keeps the login working on 127.0.0.1 too.
 config.cookie_secure = False
+# The demo's own pretend Link2Feed, made fresh each run (fill_link2feed below).
+config.pretend_link2feed_file = str(BACKEND_DIR / "pretend_link2feed_demo.json")
 
 from alembic import command  # noqa: E402
 from alembic.config import Config as AlembicConfig  # noqa: E402
@@ -60,6 +66,7 @@ from sqlalchemy import create_engine, select, text  # noqa: E402
 
 from app.db import SessionLocal  # noqa: E402
 from app.deps import get_now  # noqa: E402
+from app.link2feed import CAMPUS_FOOD_BANK, PretendLink2Feed  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Item, MissedPickup, PickupDay, Slot, Student, Variety, WeeklyItemTotal, WeeklyTotal  # noqa: E402
 from app.sample_data import add_sample_data  # noqa: E402
@@ -241,6 +248,7 @@ def fill(now: datetime) -> dict[str, str]:
         ]:
             book(student(id_number), monday_next, food, when=now - timedelta(minutes=20))
         student("202300005")  # no booking yet: can book Monday
+        student("202300021")  # had food at another food bank 10 days ago: Link2Feed says too soon (L11)
 
         # The Christmas break, closed ahead of time (S7).
         christmas = date(thursday.year, 12, 21)
@@ -266,6 +274,41 @@ def fill(now: datetime) -> dict[str, str]:
             "202300003": to_pack.code,
             "202300009": late.code,
         }
+
+
+# Every demo student is in the pretend Link2Feed (19 Nov), with a made-up MCP: the
+# last 3 digits of their ID number, 4 times. 202300005's is 005005005005.
+DEMO_STUDENTS = [f"2023000{n:02d}" for n in range(1, 22)]
+ANOTHER_FOOD_BANK = "Another food bank (made up)"
+
+
+def demo_mcp(id_number: str) -> str:
+    return id_number[-3:] * 4
+
+
+def fill_link2feed(now: datetime) -> None:
+    """The pretend Link2Feed: every demo student signed up, with the visits it would know about.
+
+    The pickups in the story above (last Monday's, today's, the walk-in), as our system
+    will save them at the counter, and one at another food bank, for 202300021.
+    """
+    thursday = now.astimezone(NEWFOUNDLAND).date()
+    last_monday = thursday - timedelta(days=3)
+    ours = {
+        "202300004": last_monday,
+        "202300018": last_monday,
+        "202300019": last_monday,
+        "202300007": thursday,
+        "202300008": thursday,
+        "202300014": thursday,
+    }
+    elsewhere = {"202300021": thursday - timedelta(days=10)}
+    link2feed = PretendLink2Feed(Path(config.pretend_link2feed_file))
+    link2feed.start_empty()
+    for id_number in DEMO_STUDENTS:
+        visits = [(ours[id_number], CAMPUS_FOOD_BANK)] if id_number in ours else []
+        visits += [(elsewhere[id_number], ANOTHER_FOOD_BANK)] if id_number in elsewhere else []
+        link2feed.add_person(demo_mcp(id_number), id_number, f"student{id_number[-3:]}@example.com", visits=tuple(visits))
 
 
 def serve_the_website() -> None:
@@ -299,6 +342,7 @@ def main() -> None:
     print("Emptying the test database and filling it with the demo...")
     empty_test_database()
     codes = fill(demo_now())
+    fill_link2feed(demo_now())
 
     app.dependency_overrides[get_now] = demo_now
     serve_the_website()
@@ -315,6 +359,9 @@ def main() -> None:
     print("  202300005   can book next Monday")
     print("  202300004   picked up last Monday, so can't book (or walk in) for 30 days")
     print("  202399999   any new number: a first walk-in, asked about the old system")
+    print("  202300021   had food at another food bank 10 days ago: Link2Feed says too soon")
+    print("To book, each student's MCP (pretend Link2Feed): the last 3 digits of their ID, 4 times.")
+    print(f"  202300005   MCP {demo_mcp('202300005')}")
     print()
     print(f"Open http://localhost:{port}   (Ctrl+C stops it)")
 

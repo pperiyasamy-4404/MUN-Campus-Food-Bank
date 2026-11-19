@@ -127,20 +127,34 @@ def first_pickup_day_from(db: Session, on: date) -> date:
 LOOK_AHEAD = timedelta(days=60)
 
 
-def next_pickup_day(db: Session, student: Student, settings: Settings) -> date | None:
-    """The first real pickup day the gap allows, or None if there's been no pickup."""
-    allowed_on = next_pickup_allowed_on(db, student, settings)
-    return None if allowed_on is None else first_pickup_day_from(db, allowed_on)
+def next_pickup_day(db: Session, student: Student, settings: Settings, link2feed_allows: date | None = None) -> date | None:
+    """The first real pickup day the gap allows, or None if there's been no pickup.
+
+    With link2feed_allows, from the MCP check, their visits at every food bank count too (L11).
+    """
+    dates = [one for one in (next_pickup_allowed_on(db, student, settings), link2feed_allows) if one is not None]
+    return first_pickup_day_from(db, max(dates)) if dates else None
 
 
 def upcoming_booking(db: Session, student: Student) -> Booking | None:
     return db.scalar(select(Booking).where(Booking.student_id == student.id, Booking.status.in_(UPCOMING)))
 
 
-def why_not(db: Session, student: Student, day: PickupDay, settings: Settings, now: datetime) -> str | None:
+def why_not(
+    db: Session,
+    student: Student,
+    day: PickupDay,
+    settings: Settings,
+    now: datetime,
+    link2feed_allows: date | None = None,
+) -> str | None:
     """Why this student can't book this day right now, in words. None if they can.
 
     Checked before a hold, and again when they press Book (S8).
+
+    link2feed_allows: the first date their visits at every food bank allow, from the
+    MCP check (L11). Given when they hold a time. Book doesn't need it again: the
+    hold it turns into was only given after that check.
     """
     status = booking_status(day, now)
     if status == "day_closed":
@@ -171,6 +185,9 @@ def why_not(db: Session, student: Student, day: PickupDay, settings: Settings, n
         return paused
 
     allowed_on = next_pickup_allowed_on(db, student, settings)
+    # Our own pickups and their visits anywhere (L11): whichever allows the later date.
+    if link2feed_allows is not None:
+        allowed_on = max(allowed_on or link2feed_allows, link2feed_allows)
     if allowed_on is not None and day.pickup_date < allowed_on:  # F1
         return f"You can book again from {say_day(first_pickup_day_from(db, allowed_on))}."
     return None
@@ -179,8 +196,11 @@ def why_not(db: Session, student: Student, day: PickupDay, settings: Settings, n
 # ---------- holding a slot (S8) ----------
 
 
-def hold_slot(db: Session, student: Student, slot_id: int, now: datetime) -> Hold:
+def hold_slot(db: Session, student: Student, slot_id: int, now: datetime, link2feed_allows: date | None = None) -> Hold:
     """Keep a slot for the student while they choose food, for the hold time.
+
+    link2feed_allows: the first date their visits at every food bank allow (L11),
+    from the MCP check the route asked for first (L10).
 
     One hold per student (the table's primary key): holding a new slot lets go
     of the old one. Holding the same slot again doesn't add time, or a student
@@ -201,7 +221,7 @@ def hold_slot(db: Session, student: Student, slot_id: int, now: datetime) -> Hol
     if slot is None:
         raise NotFound("There's no pickup time with that number.")
     day = _day_as_it_is_now(db, slot)
-    reason = why_not(db, student, day, settings, now)
+    reason = why_not(db, student, day, settings, now, link2feed_allows)
     if reason is not None:
         raise Problem(reason)
 

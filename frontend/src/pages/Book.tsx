@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import {
   send,
@@ -6,12 +6,13 @@ import {
   type BookingStatus,
   type Food,
   type HeldTime,
+  type Link2FeedCheck,
   type MissedPickups,
   type MyBooking,
   type PickupDay,
   type Slot,
 } from '../api.ts'
-import { Problem } from '../forms.tsx'
+import { Field, Problem } from '../forms.tsx'
 import { useMe } from '../me.ts'
 import { showClock, showDate, showDayAndClock } from '../time.ts'
 import { ChooseFood } from './ChooseFood.tsx'
@@ -31,7 +32,8 @@ import { forgetDraft, loadDraft } from './bookingDraft.ts'
 import { saveCalendarFile } from './calendarFile.ts'
 
 // A student's booking page, in three stages (S8):
-//   1. choose a time: it's held for them for 10 minutes
+//   1. choose a time: it's held for them for 10 minutes. Before that, their MCP,
+//      which Link2Feed checks (L10): it lasts 2 hours, so a reload doesn't ask again.
 //   2. choose food, with a countdown, and press Book
 //   3. their booking: the code to say at the counter, and Cancel
 // The server decides which stage they're at, so a reload never loses their place.
@@ -48,10 +50,27 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T
 }
 
-/** Which stage the page shows: 'time', 'food' or 'booked', or 'loading' and 'failed'. */
+/** Which stage the page shows: 'check', 'time', 'food' or 'booked', or 'loading' and 'failed'. */
 function stageOf(data: Data): string {
   if (data.state !== 'ready') return data.state
-  return data.mine.booking ? 'booked' : data.mine.hold ? 'food' : 'time'
+  if (data.mine.booking) return 'booked'
+  if (data.mine.hold) return 'food'
+  return needsLink2FeedCheck(data.mine, data.days) ? 'check' : 'time'
+}
+
+/**
+ * Link2Feed checks the student's MCP before they choose a time (L10), once there's a
+ * day they could book: one open now, or opening later. Not for a student who can only
+ * look (booking paused, every day too soon or cancelled): there's nothing to check for.
+ */
+function needsLink2FeedCheck(mine: MyBooking, days: PickupDay[]): boolean {
+  if (mine.link2feed_checked_until !== null || mine.missed_pickups?.paused) return false
+  return days.some(
+    (day) =>
+      (day.booking_status === 'open' || day.booking_status === 'not_open_yet') &&
+      !tooSoon(day, mine.next_pickup_allowed_on) &&
+      !mine.cancelled_days.some((one) => one.pickup_date === day.pickup_date),
+  )
 }
 
 export function Book() {
@@ -202,6 +221,14 @@ export function Book() {
       ) : mine.missed_pickups?.paused ? (
         // 3 missed pickups in a year (18 Nov): no times to choose, and why.
         <BookingPaused saying={mine.missed_pickups.saying ?? ''} />
+      ) : stage === 'check' ? (
+        <CheckMcp
+          onChecked={() => {
+            setNotice(null)
+            reload({ days: false })
+          }}
+          onLoggedOut={forget}
+        />
       ) : (
         <ChooseTime
           days={days}
@@ -219,9 +246,74 @@ export function Book() {
           onTaken={() => reload()}
           onOpened={() => reload()}
           onRefresh={refreshDays}
+          onCheckAgain={(message) => {
+            // The 2 hours ran out, or they logged in as someone else: the MCP again.
+            setRanOut(null)
+            setNotice(message)
+            reload({ days: false })
+          }}
           onLoggedOut={forget}
         />
       )}
+    </div>
+  )
+}
+
+/**
+ * The MCP, before the times (L10). Link2Feed says whether it's theirs (the MUN number
+ * on that record must be the one they logged in with) and when they last had food at
+ * any food bank (L11). The MCP is only in this box: it's cleared once checked, and the
+ * server never keeps it (L2).
+ */
+function CheckMcp({ onChecked, onLoggedOut }: { onChecked: () => void; onLoggedOut: () => void }) {
+  const [mcp, setMcp] = useState('')
+  const [problem, setProblem] = useState<string | null>(null)
+  const [wrong, setWrong] = useState<string | undefined>(undefined)
+  const [checking, setChecking] = useState(false)
+
+  async function check(event: FormEvent) {
+    event.preventDefault()
+    setProblem(null)
+    setWrong(undefined)
+    setChecking(true)
+    const answer = await send<Link2FeedCheck>('/api/link2feed-check', { mcp })
+    setChecking(false)
+    if (answer.ok) {
+      setMcp('')
+      return onChecked()
+    }
+    if (answer.status === 401) return onLoggedOut()
+    // "Enter the 12 digits" belongs under the box. "Doesn't match" and "Too many tries" above the form.
+    if (answer.fields.mcp) setWrong(answer.fields.mcp)
+    else setProblem(answer.message)
+  }
+
+  return (
+    <div className="narrow-wide">
+      <BookingSteps current={1} />
+      <PageHeading>Book a pickup</PageHeading>
+      <p className="lead">
+        First, your MCP number. We check it with Link2Feed, the records the food banks in St. John's share, to see when
+        you can book. It isn't saved.
+      </p>
+      <form onSubmit={check} noValidate>
+        <Problem message={problem} />
+        <Field
+          label="MCP number"
+          hint="The 12 digits on your MCP card (your health card)."
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={20}
+          value={mcp}
+          onChange={setMcp}
+          error={wrong}
+          required
+        />
+        <button type="submit" disabled={checking} aria-busy={checking}>
+          {checking ? 'Checking...' : 'Check and choose a time'}
+        </button>
+      </form>
+      <p className="muted">The check lasts 2 hours on this phone, so you won't need to type it again before booking.</p>
     </div>
   )
 }
@@ -285,6 +377,7 @@ function ChooseTime({
   onTaken,
   onOpened,
   onRefresh,
+  onCheckAgain,
   onLoggedOut,
 }: {
   days: PickupDay[]
@@ -298,6 +391,7 @@ function ChooseTime({
   onTaken: () => void
   onOpened: () => void
   onRefresh: () => void
+  onCheckAgain: (message: string) => void
   onLoggedOut: () => void
 }) {
   // The times change as others book. Before, they were asked for once, so at 5:02 a
@@ -348,6 +442,7 @@ function ChooseTime({
     setHolding(null)
     if (answer.ok) return onHeld()
     if (answer.status === 401) return onLoggedOut()
+    if (answer.status === 428) return onCheckAgain(answer.message) // no MCP check with Link2Feed, or it ran out (L10)
     setProblem({ date: day.pickup_date, message: answer.message })
     if (answer.status === 409) onTaken() // someone else took it: show the times as they are now
   }

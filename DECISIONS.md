@@ -1236,3 +1236,25 @@ Prakash (19 Nov): the footer "looks very simple, like a skeleton". Three columns
 **Only facts the app already has.** No copyright line (who owns the food bank's name isn't ours to say), no opening times other than the coordinator's own settings, no links we can't vouch for. A second line, "Your student number is only kept in a coded form.", came out the same day at Prakash's request.
 
 Checked: 73 page tests (1 new, the weekday numbers), 16 browser tests. Screenshots in docs/explainers/footer/.
+
+## 2026-11-19: Link2Feed, steps 1 and 2 (on the feature/link2feed branch)
+
+Prakash (19 Nov): build the Link2Feed version now, on its own branch, and leave main as it is. Main is tagged v0.1.0, the version the president saw. The rules are L1 to L16 in CONSTRAINTS.md.
+
+**Step 1: one file for Link2Feed (app/link2feed.py).** Our system needs three things from it: who has this MCP, their last visit at any food bank, and saving a visit. Until there's an API key, `PretendLink2Feed` answers from made-up people in a JSON file (git-ignored; memory only in tests). The real one goes in the same file with the same three functions, so nothing else changes when the key and the manual come. An answer's repr() leaves out the MUN number and the email, so a stray print or crash report can't show them (L2).
+
+**Step 2: the MCP check before the times (L10, L11).** The booking page asks for the MCP before showing the times. Link2Feed finds the record, and its MUN number must be the logged-in student's: our database only has that number as a keyed hash (P2), so the record's number is hashed the same way and the two compared. Someone else's MCP and an MCP nobody has get the same words, and wrong ones count like wrong passwords (5 per 15 minutes, per student), so nobody can find out whether a roommate uses a food bank. Their last visit anywhere, plus the pickup gap, joins our own records in F1: whichever is later wins.
+
+**Why a signed cookie for "checked", not a row in our database:** the row would be something learnt from Link2Feed, kept (L2). The pass ("student 12, until 7:30 pm, may book from 5 December", signed with our secret key) lives on the student's own phone for 2 hours, HttpOnly like the login cookie, good only for that student, and changing any part of it breaks the signature. Holding a time needs it (428 without, and the page asks for the MCP again). Book doesn't ask again: its hold was only given after the check.
+
+**Why 2 hours:** long enough to type the MCP before booking opens at 5 pm and come back to it, which also spreads the Link2Feed questions out instead of 370 at 5:00. A visit somewhere else inside those 2 hours is the only thing it could miss.
+
+**Why not before every page:** only booking needs it. A student whose every day is too soon, or whose booking is paused, sees why without being asked for their MCP.
+
+**Tests:** conftest.py gives every test its own empty pretend Link2Feed and counts every student as checked, so the 700 tests about other things don't change. tests/test_link2feed_check.py takes that away and goes through the check: matches, someone else's MCP, a record with no MUN number, 5 wrong tries, a visit downtown, 2 hours running out, a changed pass, another student's pass, logging out, and every answer, cookie, log line and database row searched for the MCP, the email and the Link2Feed number.
+
+**Demo:** every demo student is in the demo's own pretend Link2Feed with MCP = the last 3 digits of their ID number, 4 times (202300005: 005005005005). 202300021 had food at another food bank 10 days ago, so Link2Feed's visit makes Monday too soon.
+
+**Not done yet:** the load test (backend/loadtest) holds times without the MCP check, so it needs that step before it runs again (it waits until the end anyway). The MCP is assumed to be 12 digits, Newfoundland and Labrador's: to confirm with the food bank.
+
+Checked: 745 server tests (28 new), 73 page tests, 17 browser tests (1 new). Screenshots of the MCP step on a phone and a laptop look like the other forms.

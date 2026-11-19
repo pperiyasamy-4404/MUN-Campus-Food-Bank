@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { logInStaff, logInStudent } from './helpers.ts'
+import { checkMcp, logInStaff, logInStudent } from './helpers.ts'
 
 // The same movement everywhere (19 Nov, Prakash: "the transition works for some buttons
 // and not others"). A new page or a new step slides in the same way: one view transition,
@@ -82,7 +82,7 @@ test('every step on the desk pages slides in like a new page', async ({ page }) 
 })
 
 test('cancelling a booking slides back to the times', async ({ page }) => {
-  // 202300015 booked next Monday and cancels: back to the times.
+  // 202300015 booked next Monday and cancels: back to choosing, which starts with the MCP (19 Nov).
   await logInStudent(page, '202300015')
   await page.goto('/book')
   await page.getByRole('button', { name: 'Cancel this booking' }).click()
@@ -99,6 +99,7 @@ test('keeping a time and changing it slide like new pages', async ({ page }) => 
   // test after this one finds them as the demo made them.
   await logInStudent(page, '202300005')
   await page.goto('/book')
+  await checkMcp(page, '202300005')
   await expectSlides(page, 1, () => page.locator('button.slot-button:not([disabled])').first().click(), () =>
     expect(page.getByRole('heading', { name: 'Choose your food' })).toBeVisible(),
   )

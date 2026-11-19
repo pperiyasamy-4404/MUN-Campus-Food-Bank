@@ -251,11 +251,20 @@ export type BookingDetails = {
   if_you_cant_come: string | null
 }
 
+/** Link2Feed checked the student's MCP (L10). The pass itself is in a cookie the page can't read. */
+export type Link2FeedCheck = {
+  checked_until: string
+  // The first pickup day they can book, counting visits at every food bank (L11). null: any day.
+  next_pickup_allowed_on: string | null
+}
+
 export type MyBooking = {
   limits: Limits
   booking: BookingDetails | null
   hold: HeldTime | null
   next_pickup_allowed_on: string | null
+  // Until when the MCP check with Link2Feed lasts (L10). null: ask for the MCP before the times.
+  link2feed_checked_until: string | null
   // The food bank closed the day they had booked, so the booking was cancelled (S7). Until that day is over.
   closed_day: { pickup_date: string; reason: string } | null
   // Days they had a booking for, now cancelled: those can't be booked again (S6, 13 Nov).

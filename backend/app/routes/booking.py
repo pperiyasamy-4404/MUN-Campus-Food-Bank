@@ -10,10 +10,13 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from app.deps import DB, CurrentStudent, Now
+from app.deps import DB, CurrentStudent, Link2FeedChecked, Now, PassCookie
+from app.link2feed import Link2FeedAnswers
 from app.models import Booking, BookingItem, BookingSubstitute, Hold, Item, PickupDay, Slot, Student, Variety
+from app.security.inputs import McpNumber
+from app.security.link2feed_pass import PASS_LIFETIME, good_until_of, make_pass, read_pass, set_pass_cookie
 from app.services import booking as booking_rules
-from app.services import missed_pickups
+from app.services import link2feed_check, missed_pickups
 from app.services.pickup_days import NEWFOUNDLAND, say_clock
 from app.services.settings import food_bank_settings
 
@@ -116,8 +119,11 @@ class MyBooking(BaseModel):
     booking: BookingOut | None
     hold: HoldOut | None
     # The first pickup day the gap allows, if there's been a pickup (F1). A real pickup
-    # day, not a date like a Wednesday with no pickups (UX review B2, 15 Nov).
+    # day, not a date like a Wednesday with no pickups (UX review B2, 15 Nov). Once
+    # Link2Feed has checked them, their visits at every food bank count too (L11).
     next_pickup_allowed_on: date | None
+    # Until when their MCP check with Link2Feed lasts (L10), or None: the page asks for it.
+    link2feed_checked_until: datetime | None
     # Until that day is over. We have no other way to tell them (CONSTRAINTS.md, known issues).
     closed_day: ClosedDay | None
     # Days not over yet that had a booking of theirs, now cancelled. They can't be
@@ -232,12 +238,14 @@ def booking_out(booking: Booking, db: DB, now: datetime) -> BookingOut:
 
 
 @router.get("/my-booking")
-def my_booking(student: CurrentStudent, db: DB, now: Now) -> MyBooking:
+def my_booking(student: CurrentStudent, db: DB, now: Now, link2feed_pass: PassCookie = None) -> MyBooking:
     """Everything the booking page needs about this student. The days and food are
     at /api/pickup-days and /api/food, the same for everyone."""
     settings = food_bank_settings(db)
     upcoming = booking_rules.upcoming_booking(db, student)
     hold = db.get(Hold, student.id)
+    checked_until = good_until_of(link2feed_pass, student, now)
+    link2feed_allows = read_pass(link2feed_pass, student, now) if checked_until else None
     return MyBooking(
         limits=Limits(
             item_limit=settings.item_limit,
@@ -248,7 +256,8 @@ def my_booking(student: CurrentStudent, db: DB, now: Now) -> MyBooking:
         ),
         booking=booking_out(upcoming, db, now) if upcoming else None,
         hold=hold_out(hold, db, now) if still_bookable(db, student, hold, now) else None,
-        next_pickup_allowed_on=booking_rules.next_pickup_day(db, student, settings),
+        next_pickup_allowed_on=booking_rules.next_pickup_day(db, student, settings, link2feed_allows),
+        link2feed_checked_until=checked_until,
         closed_day=closed_day(db, student, now),
         cancelled_days=cancelled_days(db, student, now),
         missed_pickups=missed_pickups_out(db, student, settings, now),
@@ -295,6 +304,38 @@ def closed_day(db: DB, student: Student, now: datetime) -> ClosedDay | None:
     return ClosedDay(pickup_date=day.pickup_date, reason=day.closed_reason)
 
 
+# ---------- the MCP check with Link2Feed (L10, L11) ----------
+
+
+class Link2FeedCheckIn(BaseModel):
+    mcp: McpNumber
+
+
+class Link2FeedCheckOut(BaseModel):
+    # Until when the check lasts. The pass itself is in an HttpOnly cookie.
+    checked_until: datetime
+    # The first pickup day the gap allows, counting visits at every food bank. None: any day.
+    next_pickup_allowed_on: date | None
+
+
+@router.post("/link2feed-check")
+def check_with_link2feed(
+    details: Link2FeedCheckIn, student: CurrentStudent, db: DB, now: Now, link2feed: Link2FeedAnswers, response: Response
+) -> Link2FeedCheckOut:
+    """The student typed their MCP: Link2Feed checks it's theirs and when they last had food anywhere.
+
+    The answer and the cookie say nothing about the MCP. It's forgotten here (L2).
+    """
+    allows = link2feed_check.check(db, student, details.mcp.get_secret_value(), link2feed, now)
+    db.commit()
+    checked_until = now + PASS_LIFETIME
+    set_pass_cookie(response, make_pass(student, allows, checked_until))
+    return Link2FeedCheckOut(
+        checked_until=checked_until,
+        next_pickup_allowed_on=booking_rules.next_pickup_day(db, student, food_bank_settings(db), allows),
+    )
+
+
 # ---------- holding a time ----------
 
 
@@ -303,8 +344,9 @@ class HoldIn(BaseModel):
 
 
 @router.post("/holds", status_code=201)
-def hold_a_time(details: HoldIn, student: CurrentStudent, db: DB, now: Now) -> HoldOut:
-    hold = booking_rules.hold_slot(db, student, details.slot_id, now)
+def hold_a_time(details: HoldIn, student: CurrentStudent, db: DB, now: Now, link2feed_allows: Link2FeedChecked) -> HoldOut:
+    """Only after the MCP check with Link2Feed (L10): 428 without one, and the page asks for it."""
+    hold = booking_rules.hold_slot(db, student, details.slot_id, now, link2feed_allows)
     db.commit()
     return hold_out(hold, db, now)
 
