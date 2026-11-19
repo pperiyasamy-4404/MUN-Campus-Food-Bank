@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { expectAtTheTop, logInStaff, scrollToTheBottom } from './helpers.ts'
+import { demoMcp, expectAtTheTop, logInStaff, scrollToTheBottom } from './helpers.ts'
 
 // A volunteer packs student 202300003's bag (the 4:20 one, still to pack), with one
-// thing out of stock, then hands it over at the counter, checking the MUN card.
+// thing out of stock, then hands it over at the counter, checking the MUN card and the
+// MCP card (Link2Feed, 19 Nov: the visit is saved there).
 test('a volunteer packs a bag and hands it over at the counter', async ({ page }) => {
   await logInStaff(page, 'Staff')
   await page.goto('/packing')
@@ -27,10 +28,12 @@ test('a volunteer packs a bag and hands it over at the counter', async ({ page }
   await page.getByLabel('Booking code').fill(code)
   await page.getByRole('button', { name: 'Find the bag' }).click()
   await page.getByLabel('ID number on their MUN card').fill('202300003')
+  await page.getByLabel('MCP number on their MCP card').fill(demoMcp('202300003'))
   // Handed over from the end of the bag: the "handed over" step opens at the top (18 Nov).
   await scrollToTheBottom(page)
   await page.getByRole('button', { name: new RegExp(`^Hand over bag ${code}`) }).click()
 
   await expect(page.getByRole('heading', { name: `Bag ${code} handed over` })).toBeVisible()
+  await expect(page.getByText('The visit is saved in Link2Feed.')).toBeVisible()
   await expectAtTheTop(page)
 })

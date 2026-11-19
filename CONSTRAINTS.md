@@ -120,8 +120,8 @@ The rules agreed with Prakash on 19 November, explained with examples in docs/ex
 - **L9** Wrong or missing details (no MUN number or email on the record, a typo) are fixed at the counter, in Link2Feed. *Built for the MCP check: a record with no MUN number never matches.*
 - **L10** To book, the student types their MCP first. Link2Feed's record for it must have the MUN number they logged in with. The same words whether it's someone else's MCP or nobody's, and 5 wrong tries per 15 minutes per student, like passwords. A right one gives a pass for 2 hours, in an HttpOnly cookie signed with our secret key and good only for that student, and holding a time needs it (428 without). *Built.*
 - **L11** The pickup gap (F1) counts their last visit at any food bank, from Link2Feed, as well as our own records: whichever allows the later date. *Built.*
-- **L12** At hand-over the student brings their MUN card and MCP card, the volunteer types both, and the MCP's record must have that MUN number. *Not built yet.*
-- **L13** Our system saves the visit in Link2Feed by itself. *Not built yet.*
+- **L12** At hand-over the student brings their MUN card and MCP card, the volunteer types both, and the MCP's record must have that MUN number. Asked before anything changes, and not counted as wrong tries (the volunteer is logged in and has both cards). *Built.*
+- **L13** Our system saves the visit in Link2Feed by itself: at hand-over, saved there before ours is committed, so a refusal saves nothing on either side, and saving the same visit twice is one visit. *Built for hand-overs.*
 - **L14** Fixing "missed" to "picked up" after the day marks the booking "not in Link2Feed yet" (no MCP kept); the visit is saved, with its real date, the next time the student types their MCP. Changing it back only works before then. A real hand-over can't be undone. *Not built yet.*
 - **L15** Walk-ins show both cards. The Walk-in page checks Link2Feed (the match, and the gap) and saves the visit, with no sign-up. *Not built yet.*
 - **L16** The item limit follows the household size in Link2Feed, read at booking. *Waits for the president's rules.*

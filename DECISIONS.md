@@ -1258,3 +1258,15 @@ Prakash (19 Nov): build the Link2Feed version now, on its own branch, and leave 
 **Not done yet:** the load test (backend/loadtest) holds times without the MCP check, so it needs that step before it runs again (it waits until the end anyway). The MCP is assumed to be 12 digits, Newfoundland and Labrador's: to confirm with the food bank.
 
 Checked: 745 server tests (28 new), 73 page tests, 17 browser tests (1 new). Screenshots of the MCP step on a phone and a laptop look like the other forms.
+
+## 2026-11-19: Link2Feed, step 3: the hand-over
+
+**Both cards at the counter (L12).** The Hand over page has a second box, the MCP from the student's MCP card. The order in the route: Link2Feed first (the MCP's record must have the number on their MUN card), then ours (the bag is packed, the card matches the booking, P5), then the visit is saved in Link2Feed, then ours is committed. Asking Link2Feed first means nothing here has changed if it says no.
+
+**The visit is saved by itself (L13).** If Link2Feed refuses to save, nothing is committed here either, and the volunteer presses Hand over again. If ours failed after Link2Feed saved, the second press saves the same visit again: the pretend Link2Feed treats that as one visit that day, and the real one must too (to check in the manual).
+
+**Why the Link2Feed step is in the route, not in counter.hand_over():** the counter's own rules stay as they were, so the 37 service tests of them didn't change. The route tests and the privacy test go through Link2Feed with test students signed up in the pretend one (tests/helpers.py sign_up, MCP = last 3 digits of the ID, 4 times, like the demo).
+
+**No wrong-try limit at the counter,** unlike the booking page: the volunteer is logged in, holds both cards, and looks people up in Link2Feed every day anyway.
+
+Checked: 751 server tests (6 new), 73 page tests, 17 browser tests (the hand-over ones type the MCP and see "The visit is saved in Link2Feed.").

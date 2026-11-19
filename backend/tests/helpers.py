@@ -159,6 +159,17 @@ def wait_until_someone_is_waiting_for_a_lock(engine, seconds: float = 5, at_leas
             sleep(0.05)
 
 
+def mcp_of(id_number: str) -> str:
+    """A test student's made-up MCP, like the demo's: the last 3 digits of the ID number, 4 times."""
+    return id_number[-3:] * 4
+
+
+def sign_up(link2feed, id_number: str, visits: tuple = ()) -> str:
+    """The student, signed up in the pretend Link2Feed at a counter (L4). Returns their MCP."""
+    link2feed.add_person(mcp_of(id_number), id_number, f"student{id_number[-3:]}@example.com", visits=visits)
+    return mcp_of(id_number)
+
+
 def log_in(client, db, account: Staff | Student, now: datetime) -> None:
     """Log the test's browser in as this account, without the slow password check.
 

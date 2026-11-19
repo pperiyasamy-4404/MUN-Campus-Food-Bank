@@ -30,6 +30,8 @@ from tests.helpers import (
     add,
     log_in,
     make_staff,
+    mcp_of,
+    sign_up,
     stop_the_clock_at,
     volunteer_with_password,
 )
@@ -118,9 +120,11 @@ def test_no_address_takes_a_secret_in_the_web_address():
                 assert word not in parameter.name, f"{route.path} takes {parameter.name}"
 
 
-def test_the_id_number_never_leaks_at_the_counter(every_log_line, client, db_with_sample_week):
-    """The same search, for the counter: walk-ins and handing over a bag with the wrong card."""
+def test_the_id_number_never_leaks_at_the_counter(every_log_line, client, db_with_sample_week, link2feed):
+    """The same search, for the counter: walk-ins and handing over a bag with the wrong card.
+    The MCP too, which Link2Feed checks at the counter (L2)."""
     db = db_with_sample_week
+    sign_up(link2feed, ID_NUMBER)
     sunday = datetime(2026, 11, 8, 21, 0, tzinfo=UTC)  # booking open
     packing_time = datetime(2026, 11, 9, 16, 0, tzinfo=UTC)  # Monday 12:30 pm
     at_counter = datetime(2026, 11, 9, 19, 10, tzinfo=UTC)  # Monday 3:40 pm
@@ -149,8 +153,8 @@ def test_the_id_number_never_leaks_at_the_counter(every_log_line, client, db_wit
     send("/api/walk-ins", {"never_in_old_system": True, "id_number": TYPO})
     send("/api/counter/find-by-card", {"id_number": TYPO})
     send("/api/counter/find-by-card", {"id_number": ID_NUMBER})
-    send("/api/counter/pickups", {"code": bag.code, "id_number": ID_NUMBER})
-    send("/api/counter/pickups", {"code": "ZZZ", "id_number": ID_NUMBER})
+    send("/api/counter/pickups", {"code": bag.code, "id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)})
+    send("/api/counter/pickups", {"code": "ZZZ", "id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)})
 
     assert {response.status_code for response in answers} >= {200, 201, 400, 404, 422}
     places = {
@@ -162,5 +166,6 @@ def test_the_id_number_never_leaks_at_the_counter(every_log_line, client, db_wit
     for place, texts in places.items():
         for number in [ID_NUMBER, TYPO]:
             assert not any(number in text for text in texts), f"the ID number is in {place}"
+        assert not any(mcp_of(ID_NUMBER) in text for text in texts), f"the MCP is in {place}"
     assert any("INSERT INTO walk_ins" in text for text in places["the logs"])
     assert not any(id_hash(ID_NUMBER) in text for text in places["the answers"])
