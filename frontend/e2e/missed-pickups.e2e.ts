@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { checkMcp, logInStaff, logInStudent } from './helpers.ts'
+import { checkMcp, demoMcp, logInStaff, logInStudent } from './helpers.ts'
 
 // Missed pickups pause online booking (the president's ask, 18 Nov). In the demo,
 // 202300020 missed 3 pickups this year, and 202300006 missed 2.
@@ -27,8 +27,8 @@ test('a volunteer turns online booking back on at the walk-in desk', async ({ pa
   await logInStaff(page, 'Staff')
   await page.goto('/walk-in')
   await page.getByLabel('ID number on their MUN card').fill('202300020')
-  await page.getByLabel('Re-enter ID number').fill('202300020')
-  await page.getByRole('button', { name: 'Check the card' }).click()
+  await page.getByLabel('MCP number on their MCP card').fill(demoMcp('202300020'))
+  await page.getByRole('button', { name: 'Check the cards' }).click()
 
   // Walk-ins still work: they can be served today.
   await expect(page.getByText('They can be served.')).toBeVisible()

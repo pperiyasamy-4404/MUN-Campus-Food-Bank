@@ -14,11 +14,10 @@ from app.deps import DB, CurrentStaff, Now
 from app.link2feed import Link2FeedAnswers
 from app.models import AuditLog, Booking, CounterItem, Item, PickupDay, Slot, Staff, Student, Variety
 from app.problems import NotFound
-from app.routes.accounts import OldSystemIfNew, old_system_question
 from app.security.inputs import IdNumber, McpNumber
 from app.security.keyed_hash import id_hash
-from app.services import accounts, counter, link2feed_check, missed_pickups, packing
 from app.services import booking as booking_rules
+from app.services import counter, link2feed_check, missed_pickups, packing
 from app.services.booking import Choice
 from app.services.photos import photo_urls
 from app.services.pickup_days import to_newfoundland
@@ -255,9 +254,11 @@ def hand_over(details: HandOver, staff: CurrentStaff, db: DB, now: Now, link2fee
 # ---------- walk-ins ----------
 
 
-class Card(OldSystemIfNew):
-    # Their last pickup in the old system, or "none", only for a card new here (15 Nov).
+class Card(BaseModel):
+    """Both cards, like at a hand-over (L15). No old-system question: Link2Feed is the old system."""
+
     id_number: IdNumber
+    mcp: McpNumber
 
 
 class BookingToCancelOut(BaseModel):
@@ -287,19 +288,16 @@ class WalkInCheckOut(BaseModel):
 
 
 @router.post("/walk-ins/check")
-def check_a_walk_in(details: Card, staff: CurrentStaff, db: DB, now: Now) -> WalkInCheckOut:
-    """Can this card be served now? Saves nothing but a line saying someone looked (review X3b)."""
+def check_a_walk_in(details: Card, staff: CurrentStaff, db: DB, now: Now, link2feed: Link2FeedAnswers) -> WalkInCheckOut:
+    """Can this student be served now? Saves nothing but a line saying someone looked (review X3b).
+
+    Link2Feed first (L15): the MCP's record must have the number on their MUN card, and
+    their last visit at any food bank counts toward the gap.
+    """
     looked_up(db, staff, "checked_walk_in", now)
-    try:
-        checked = counter.check_walk_in(
-            db,
-            details.id_number.get_secret_value(),
-            now,
-            details.old_system_pickup_on,
-            old_system_answered=details.answered_old_system,
-        )
-    except accounts.OldSystemQuestion as question:
-        raise old_system_question(question) from None
+    id_number = details.id_number.get_secret_value()
+    client_id = link2feed_check.match_at_counter(link2feed, id_number, details.mcp.get_secret_value())
+    checked = counter.check_walk_in(db, id_number, now, link2feed_allows=link2feed_check.visits_allow(db, link2feed, client_id))
     return WalkInCheckOut(
         can_serve=checked.can_serve,
         why_not=checked.why_not,
@@ -336,9 +334,11 @@ def turn_booking_back_on(details: TurnBackOnIn, staff: CurrentStaff, db: DB, now
     return TurnedBackOn(forgiven=forgiven)
 
 
-class WalkInIn(OldSystemIfNew):
+class WalkInIn(BaseModel):
     # No food list: they choose from the shelf in person (19 Nov).
     id_number: IdNumber
+    # Their MCP card: checked with Link2Feed, and the visit saved there (L15).
+    mcp: McpNumber
     # W4: yes, cancel their booking for a later day and serve them now.
     cancel_booking: bool = False
 
@@ -351,19 +351,20 @@ class WalkInDone(BaseModel):
 
 
 @router.post("/walk-ins", status_code=201)
-def record_a_walk_in(details: WalkInIn, staff: CurrentStaff, db: DB, now: Now) -> WalkInDone:
-    try:
-        recorded = counter.record_walk_in(
-            db,
-            details.id_number.get_secret_value(),
-            details.cancel_booking,
-            staff,
-            now,
-            old_system_pickup_on=details.old_system_pickup_on,
-            old_system_answered=details.answered_old_system,
-        )
-    except accounts.OldSystemQuestion as question:
-        raise old_system_question(question) from None
+def record_a_walk_in(details: WalkInIn, staff: CurrentStaff, db: DB, now: Now, link2feed: Link2FeedAnswers) -> WalkInDone:
+    """A walk-in served (L15): the same order as a hand-over. Link2Feed's match first,
+    then ours, then the visit saved in Link2Feed, then ours committed (L13)."""
+    id_number = details.id_number.get_secret_value()
+    client_id = link2feed_check.match_at_counter(link2feed, id_number, details.mcp.get_secret_value())
+    recorded = counter.record_walk_in(
+        db,
+        id_number,
+        details.cancel_booking,
+        staff,
+        now,
+        link2feed_allows=link2feed_check.visits_allow(db, link2feed, client_id),
+    )
+    link2feed.save_visit(client_id, db.get(PickupDay, recorded.walk_in.pickup_day_id).pickup_date)
     db.commit()
     cancelled = None
     if recorded.cancelled is not None:

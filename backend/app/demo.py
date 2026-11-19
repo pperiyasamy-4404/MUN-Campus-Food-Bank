@@ -36,6 +36,7 @@ The story it sets up (16 Nov: everything the pages can show, for a demo video):
 - Link2Feed (19 Nov): every student is in a pretend Link2Feed, with the MCP the last
   3 digits of their ID number, 4 times. Booking asks for it first (L10). 202300021 had
   food at another food bank 10 days ago, so Link2Feed's visit says too soon (L11).
+  202300022 to 202300025 are in Link2Feed only, never here yet: first walk-ins.
 
 Nothing runs the jobs script here, so the 6 pm no-show stays undone unless you
 run it yourself. Stop the demo with Ctrl+C. Run it again for a fresh start.
@@ -279,6 +280,9 @@ def fill(now: datetime) -> dict[str, str]:
 # Every demo student is in the pretend Link2Feed (19 Nov), with a made-up MCP: the
 # last 3 digits of their ID number, 4 times. 202300005's is 005005005005.
 DEMO_STUDENTS = [f"2023000{n:02d}" for n in range(1, 22)]
+# Signed up in Link2Feed at the counter, never here yet: first walk-ins (L4, L15), or a
+# first password by email (L7). The browser tests use one each.
+LINK2FEED_ONLY = ["202300022", "202300023", "202300024", "202300025"]
 ANOTHER_FOOD_BANK = "Another food bank (made up)"
 
 
@@ -305,7 +309,7 @@ def fill_link2feed(now: datetime) -> None:
     elsewhere = {"202300021": thursday - timedelta(days=10)}
     link2feed = PretendLink2Feed(Path(config.pretend_link2feed_file))
     link2feed.start_empty()
-    for id_number in DEMO_STUDENTS:
+    for id_number in DEMO_STUDENTS + LINK2FEED_ONLY:
         visits = [(ours[id_number], CAMPUS_FOOD_BANK)] if id_number in ours else []
         visits += [(elsewhere[id_number], ANOTHER_FOOD_BANK)] if id_number in elsewhere else []
         link2feed.add_person(demo_mcp(id_number), id_number, f"student{id_number[-3:]}@example.com", visits=tuple(visits))
@@ -358,7 +362,7 @@ def main() -> None:
     print(f"  202300009   bag still to pack, late, with food that ran out (code {codes['202300009']})")
     print("  202300005   can book next Monday")
     print("  202300004   picked up last Monday, so can't book (or walk in) for 30 days")
-    print("  202399999   any new number: a first walk-in, asked about the old system")
+    print("  202300022   signed up in Link2Feed, never here: a first walk-in (also 023 to 025)")
     print("  202300021   had food at another food bank 10 days ago: Link2Feed says too soon")
     print("To book, each student's MCP (pretend Link2Feed): the last 3 digits of their ID, 4 times.")
     print(f"  202300005   MCP {demo_mcp('202300005')}")

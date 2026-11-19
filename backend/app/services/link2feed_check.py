@@ -56,9 +56,13 @@ def check(db: Session, student: Student, mcp: str, link2feed: Link2Feed, now: da
         count_wrong_try(db, counted_under, now)
         raise NoMatch(NO_MATCH)
     forget_wrong_tries(db, counted_under)
+    return visits_allow(db, link2feed, client.client_id)
 
-    last_visit = link2feed.last_visit(client.client_id)
-    return None if last_visit is None else last_visit + timedelta(days=settings.pickup_gap_days)
+
+def visits_allow(db: Session, link2feed: Link2Feed, client_id: str) -> date | None:
+    """The first date their last visit at any food bank allows, with the pickup gap (L11). None if any date."""
+    last_visit = link2feed.last_visit(client_id)
+    return None if last_visit is None else last_visit + timedelta(days=food_bank_settings(db).pickup_gap_days)
 
 
 def _same_mun_number(on_record: str | None, student: Student) -> bool:
@@ -83,7 +87,7 @@ def _digits(on_record: str | None) -> str:
 
 COUNTER_NO_MATCH = (
     "That MCP number doesn't match their MUN card in Link2Feed. Check both cards. "
-    "If they're right, fix their record in Link2Feed, then try again."
+    "New here? Sign them up in Link2Feed first. Otherwise fix their record there, then try again."
 )
 
 

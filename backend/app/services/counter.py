@@ -364,16 +364,23 @@ class WalkInCheck:
 
 
 def _why_not_walk_in(
-    db: Session, student: Student, day: PickupDay, settings: Settings, old_system_pickup_on: date | None = None
+    db: Session,
+    student: Student,
+    day: PickupDay,
+    settings: Settings,
+    old_system_pickup_on: date | None = None,
+    link2feed_allows: date | None = None,
 ) -> tuple[str | None, Booking | None]:
     """Why this student can't be served as a walk-in today, and any booking it would cancel.
 
     The pickup gap has no exception (decided 7 Nov): one pickup every 30 days, however they come.
-    A pickup in the old system, typed by the volunteer, counts too (decided 12 Nov).
+    A pickup in the old system, typed by the volunteer, counts too (decided 12 Nov). So does
+    their last visit at any food bank, from Link2Feed (L11, L15).
     """
     allowed_on = _latest(
         booking_rules.next_pickup_allowed_on(db, student, settings),
         _after_old_system(old_system_pickup_on, settings),
+        link2feed_allows,
     )
     if allowed_on is not None and day.pickup_date < allowed_on:
         return f"Not yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}.", None
@@ -413,12 +420,16 @@ def check_walk_in(
     now: datetime,
     old_system_pickup_on: date | None = None,
     old_system_answered: bool = True,
+    link2feed_allows: date | None = None,
 ) -> WalkInCheck:
     """Can this card be served as a walk-in now? Saves nothing.
 
     old_system_pickup_on: their last pickup in the food bank's old system, from
     the old records (decided 12 Nov). Example: food the old way on 12 November,
     a walk-in on 19 November is refused, even with no account here yet.
+
+    link2feed_allows: the first date their visits at every food bank allow (L15).
+    With Link2Feed, the counter no longer asks about the old system: Link2Feed is it.
     """
     settings = food_bank_settings(db)
     day = _open_for_walk_ins(db, now)
@@ -429,7 +440,7 @@ def check_walk_in(
         # A card with an account isn't asked: its pickups here count (15 Nov, Prakash).
         raise accounts.OldSystemQuestion(NEW_CARD_QUESTION)
     if student is None:
-        allowed_on = _after_old_system(old_system_pickup_on, settings)
+        allowed_on = _latest(_after_old_system(old_system_pickup_on, settings), link2feed_allows)
         if allowed_on is not None and day.pickup_date < allowed_on:
             why_not = f"Not yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}."
             return WalkInCheck(can_serve=False, why_not=why_not, new_account=True)
@@ -438,7 +449,7 @@ def check_walk_in(
         )
     standing = missed_pickups.standing(db, student.id, settings, now)
     paused = standing if standing.paused else None
-    reason, upcoming = _why_not_walk_in(db, student, day, settings, old_system_pickup_on)
+    reason, upcoming = _why_not_walk_in(db, student, day, settings, old_system_pickup_on, link2feed_allows)
     if reason is not None:
         return WalkInCheck(can_serve=False, why_not=reason, new_account=False, paused=paused)
     cancels_on = db.get(PickupDay, upcoming.pickup_day_id).pickup_date if upcoming else None
@@ -469,8 +480,11 @@ def record_walk_in(
     now: datetime,
     old_system_pickup_on: date | None = None,
     old_system_answered: bool = True,
+    link2feed_allows: date | None = None,
 ) -> RecordedWalkIn:
     """A walk-in was served, in one transaction (W1, W4).
+
+    link2feed_allows: the first date their visits at every food bank allow (L15).
 
     They choose their food from the shelf in person, and the volunteer doesn't
     list it here (the user's call, 19 Nov: listing it was slow, busy work at the
@@ -500,7 +514,7 @@ def record_walk_in(
     accounts.record_old_system_pickup(db, student, old_system_pickup_on, staff, now)
 
     # 2.
-    reason, upcoming = _why_not_walk_in(db, student, day, settings)
+    reason, upcoming = _why_not_walk_in(db, student, day, settings, link2feed_allows=link2feed_allows)
     if reason is not None:
         raise Problem(reason)
 

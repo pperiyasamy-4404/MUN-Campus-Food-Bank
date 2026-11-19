@@ -1,26 +1,23 @@
 import { useState, type FormEvent } from 'react'
-import { send, type CounterPage, type IssuedCode, type WalkInCheck, type WalkInDone } from '../api.ts'
-import {
-  Field,
-  OldSystemPickup,
-  Problem,
-} from '../forms.tsx'
-import { NO_OLD_SYSTEM_ANSWER, oldSystemAnswer, oldSystemProblem, type OldSystem } from '../oldSystem.ts'
+import { send, type CounterPage, type WalkInCheck, type WalkInDone } from '../api.ts'
+import { Field, Problem } from '../forms.tsx'
 import { useMe } from '../me.ts'
-import { showDate, todayInNewfoundland } from '../time.ts'
+import { showDate } from '../time.ts'
 import { useValues } from '../useValues.ts'
 import { useCounterPage } from './counterTools.ts'
 import { ConfirmDialog } from '../ui/ConfirmDialog.tsx'
 import { DeskCard, DeskDone } from '../ui/DeskCard.tsx'
 import { nextStep, useTopOnNewStep } from '../ui/hooks.ts'
 import { Loading } from '../ui/Loading.tsx'
-import { Reveal } from '../ui/Reveal.tsx'
-import { StudentCodeBox } from './SetupCode.tsx'
 
 // A walk-in (W1, W3, W4): a student served without a booking, in their own line.
-// 1. Check their MUN card: the pickup gap, with no exception. A pickup in the
-//    old system counts too: the volunteer gives its date, or says none (decided 12 Nov).
-// 2. Record it. Their next pickup is 30 days from today, online or in person.
+// 1. Check their cards (L15, 19 Nov): the MUN card and the MCP card. Link2Feed's record
+//    for the MCP must have the same MUN number, and their last visit at any food bank
+//    counts toward the pickup gap, with no exception. A typo in either number doesn't
+//    match, so the number isn't typed twice any more. No old-system question:
+//    Link2Feed is the old system. Someone not in Link2Feed signs up there first (L4).
+// 2. Record it. The visit is saved in Link2Feed by itself (L13). Their next pickup
+//    is 30 days from today, online or in person.
 // They choose their food from the shelf in person. The volunteer doesn't list it here
 // since 19 Nov (the user's call: searching and ticking every item was slow, busy work
 // while the student stood there). The limits are shown as a reminder instead.
@@ -31,51 +28,22 @@ export function WalkIn() {
   const { forget } = useMe()
   const [version, setVersion] = useState(0)
   const load = useCounterPage(version, forget)
-  const { values, set, clear } = useValues({ id_number: '', again: '' })
-  const [oldSystem, setOldSystem] = useState<OldSystem>(NO_OLD_SYSTEM_ANSWER)
-  // The old-system question, only for a card new here (15 Nov, Prakash). A student who
-  // booked online or came before has an account, and their pickups here count, so
-  // nobody looks them up in the old records. The server says when it's needed.
-  const [askOldSystem, setAskOldSystem] = useState(false)
+  const { values, set, clear } = useValues({ id_number: '', mcp: '' })
   const [checked, setChecked] = useState<WalkInCheck | null>(null)
   const [done, setDone] = useState<WalkInDone | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [fields, setFields] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
-  // A setup code given straight after a first walk-in (review S-3, 14 Nov).
-  const [issued, setIssued] = useState<IssuedCode | null>(null)
 
   async function check(event: FormEvent) {
     event.preventDefault()
     setProblem(null)
     setFields({})
-    // Typed twice: a typo would record the walk-in under someone else's number,
-    // and block them for 30 days instead of this student.
-    if (values.id_number.replace(/[\s-]/g, '') !== values.again.replace(/[\s-]/g, '')) {
-      setProblem('Please fix the boxes marked in red.')
-      setFields({ again: "The two numbers aren't the same. Check the card again." })
-      return
-    }
-    const notAnswered = askOldSystem ? oldSystemProblem(oldSystem) : null
-    if (notAnswered) {
-      setProblem('Please fix the boxes marked in red.')
-      setFields({ old_system_pickup_on: notAnswered })
-      return
-    }
     setSending(true)
-    const answer = await send<WalkInCheck>('/api/walk-ins/check', {
-      id_number: values.id_number,
-      ...(askOldSystem ? oldSystemAnswer(oldSystem) : {}),
-    })
+    const answer = await send<WalkInCheck>('/api/walk-ins/check', { id_number: values.id_number, mcp: values.mcp })
     setSending(false)
     if (answer.ok) return nextStep(() => setChecked(answer.data))
     if (answer.status === 401) return forget()
-    // A new card isn't a mistake: the question opens with a calm note, like Setup code,
-    // and red only if they check again without answering.
-    if ('old_system_pickup_on' in answer.fields && !askOldSystem) {
-      setAskOldSystem(true)
-      return
-    }
     setProblem(answer.message)
     setFields(answer.fields)
   }
@@ -84,36 +52,20 @@ export function WalkIn() {
     // The number leaves the screen, and the shelf is asked for again.
     nextStep(() => {
       clear()
-      setOldSystem(NO_OLD_SYSTEM_ANSWER)
-      setAskOldSystem(false)
       setChecked(null)
       setDone(null)
-      setIssued(null)
       setProblem(null)
       setFields({})
       setVersion((old) => old + 1)
     })
   }
 
-  /** The number checked twice for the walk-in is still here, so it isn't typed again (review S-3). */
-  async function giveSetupCode() {
-    setProblem(null)
-    setSending(true)
-    const answer = await send<IssuedCode>('/api/student-setup-codes', { id_number: values.id_number })
-    setSending(false)
-    if (answer.ok) return nextStep(() => setIssued(answer.data))
-    if (answer.status === 401) return forget()
-    setProblem(answer.message)
-  }
-
   // Which step is lit up: check the card, record it.
   // Done: every step gets its tick, "Record it" too (UX review, 15 Nov).
   const step = done ? 3 : checked?.can_serve ? 2 : 1
   // Each step starts at the top (18 Nov), and so does what's shown inside one:
-  // "Can't be served" and the setup code are their own steps here.
-  useTopOnNewStep(
-    done && issued ? 'code' : done ? 'done' : checked === null ? 'check' : checked.can_serve ? 'record' : 'refused',
-  )
+  // "Can't be served" is its own step here.
+  useTopOnNewStep(done ? 'done' : checked === null ? 'check' : checked.can_serve ? 'record' : 'refused')
 
   if (load.state === 'loading') return <Loading shape="page" />
   if (load.state === 'failed') return <p className="problem">Could not get the counter. Is the server running?</p>
@@ -123,8 +75,8 @@ export function WalkIn() {
     <DeskCard
       icon="person"
       title="Walk-in"
-      lead="A student without a booking. Check their card, then record the visit."
-      steps={['Check their MUN card', 'Record it']}
+      lead="A student without a booking. Check their MUN card and MCP card, then record the visit."
+      steps={['Check their cards', 'Record it']}
       step={step}
     >
       {!page.walk_ins_open && <p className="notice">{page.walk_ins_why_not}</p>}
@@ -133,25 +85,16 @@ export function WalkIn() {
         <BookingPausedBox idNumber={values.id_number} paused={checked.booking_paused} onLoggedOut={forget} />
       )}
 
-      {done && issued ? (
-        <StudentCodeBox issued={issued} justMade={done?.new_account} onDone={nextStudent} />
-      ) : done ? (
+      {done ? (
         <DeskDone title="Walk-in recorded">
-          {done.new_account && <p>An account was made for their card. To book online, they need a setup code.</p>}
           {done.cancelled && (
             <p>
               Their booking for {showDate(done.cancelled.pickup_date)} (bag {done.cancelled.code}) was cancelled.
             </p>
           )}
-          <p>Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
-          <Problem message={problem} />
+          <p>The visit is saved in Link2Feed. Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
           <div className="desk-actions">
-            {done.new_account && (
-              <button type="button" onClick={giveSetupCode} disabled={sending} aria-busy={sending}>
-                {sending ? 'Giving a code...' : 'Give them a setup code now'}
-              </button>
-            )}
-            <button type="button" className={done.new_account ? 'secondary' : undefined} onClick={nextStudent}>
+            <button type="button" onClick={nextStudent}>
               Next student
             </button>
           </div>
@@ -164,27 +107,20 @@ export function WalkIn() {
             hint="Type it from the card itself. No card, no food: a student who lost it gets a new MUN card first."
             inputMode="numeric"
             value={values.id_number}
-            onChange={(value) => {
-              // Another card: whether it's new here is asked again.
-              set('id_number')(value)
-              setAskOldSystem(false)
-            }}
+            onChange={set('id_number')}
             error={fields.id_number}
           />
-          <Field label="Re-enter ID number" inputMode="numeric" value={values.again} onChange={set('again')} error={fields.again} />
-          {askOldSystem && (
-            <Reveal>
-              <p className="notice gentle-note">This card is new here: one more question.</p>
-              <OldSystemPickup
-                answer={oldSystem}
-                onChange={setOldSystem}
-                error={fields.old_system_pickup_on}
-                today={todayInNewfoundland()}
-              />
-            </Reveal>
-          )}
+          <Field
+            label="MCP number on their MCP card"
+            hint="Link2Feed checks it's the same person as the MUN card. Not in Link2Feed yet? Sign them up there first."
+            inputMode="numeric"
+            value={values.mcp}
+            onChange={set('mcp')}
+            error={fields.mcp}
+            maxLength={20}
+          />
           <button type="submit" className="auth-submit" disabled={sending || !page.walk_ins_open} aria-busy={sending}>
-            {sending ? 'Checking...' : 'Check the card'}
+            {sending ? 'Checking...' : 'Check the cards'}
           </button>
         </form>
       ) : !checked.can_serve ? (
@@ -200,7 +136,7 @@ export function WalkIn() {
       ) : (
         <RecordWalkIn
           idNumber={values.id_number}
-          oldSystem={askOldSystem ? oldSystem : null}
+          mcp={values.mcp}
           checked={checked}
           limits={page.limits}
           onDone={setDone}
@@ -220,7 +156,7 @@ export function WalkIn() {
  */
 function RecordWalkIn({
   idNumber,
-  oldSystem,
+  mcp,
   checked,
   limits,
   onDone,
@@ -228,8 +164,7 @@ function RecordWalkIn({
   onLoggedOut,
 }: {
   idNumber: string
-  // Only for a card new here: null when it wasn't asked.
-  oldSystem: OldSystem | null
+  mcp: string
   checked: WalkInCheck
   limits: CounterPage['limits']
   onDone: (done: WalkInDone) => void
@@ -246,7 +181,7 @@ function RecordWalkIn({
     setSending(true)
     const answer = await send<WalkInDone>('/api/walk-ins', {
       id_number: idNumber,
-      ...(oldSystem ? oldSystemAnswer(oldSystem) : {}),
+      mcp,
       cancel_booking: cancelBooking,
     })
     setSending(false)
@@ -260,7 +195,6 @@ function RecordWalkIn({
     <>
       <div className="done-box" role="status">
         They can be served.
-        {checked.new_account && ' This is their first visit: recording it makes an account for their card.'}
       </div>
       <p>
         They choose from the shelf themselves: up to {limits.item_limit} things, at most {limits.max_per_item} of any one
