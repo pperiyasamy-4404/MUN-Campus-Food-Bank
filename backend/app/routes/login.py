@@ -1,4 +1,4 @@
-"""Logging in and out, setting a password with a setup code (P6, R1, R3), and a
+"""Logging in and out, a staff password with a setup code (P6, R3), and a
 student's first or forgotten password by email (L7, L8).
 
 ID numbers and passwords only ever come in the body of a POST, never in the
@@ -33,12 +33,6 @@ router = APIRouter(prefix="/api")
 class StudentLogin(BaseModel):
     id_number: IdNumber
     password: Password
-
-
-class StudentSetup(BaseModel):
-    id_number: IdNumber
-    setup_code: SetupCode
-    new_password: NewPassword
 
 
 class StaffLogin(BaseModel):
@@ -108,24 +102,6 @@ def student_login(
     id_number = details.id_number.get_secret_value()
     student = accounts.log_in_student(
         db, id_number, details.password.get_secret_value(), device, now, client_ip=client_ip(request)
-    )
-    return logged_in(db, response, student, id_hash(id_number), now)  # type: ignore[return-value]
-
-
-@router.post("/student/setup")
-def student_setup(
-    details: StudentSetup, db: DB, now: Now, request: Request, response: Response, device: DeviceCookie = None
-) -> StudentMe:
-    """Use a setup code from the counter to choose a password, then stay logged in."""
-    id_number = details.id_number.get_secret_value()
-    student = accounts.set_student_password(
-        db,
-        id_number,
-        details.setup_code.get_secret_value(),
-        details.new_password.get_secret_value(),
-        device,
-        now,
-        client_ip=client_ip(request),
     )
     return logged_in(db, response, student, id_hash(id_number), now)  # type: ignore[return-value]
 

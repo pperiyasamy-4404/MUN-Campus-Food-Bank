@@ -52,8 +52,7 @@ def main() -> int:
         admin = _coordinator(db, now)
         staff = _volunteer(db, admin, now)
         for student_id in STUDENT_IDS:
-            issued = accounts.give_student_setup_code(db, student_id, staff, now)
-            accounts.set_student_password(db, student_id, issued.code, STUDENT_PASSWORD, None, now)
+            accounts.student_for_demo(db, student_id, STUDENT_PASSWORD, now, staff)
 
     print("Ready, in the working database (not emptied by the demo or the tests):")
     print(f"  {COORDINATOR:10} coordinator   password: {COORDINATOR_PASSWORD}")

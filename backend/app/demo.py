@@ -146,9 +146,8 @@ def fill(now: datetime) -> dict[str, str]:
         variety = {v.name: v.id for v in db.scalars(select(Variety))}
 
         def student(id_number: str) -> Student:
-            """A student whose ID card Staff checked a week ago (R1)."""
-            issued = accounts.give_student_setup_code(db, id_number, staff, week_ago)
-            return accounts.set_student_password(db, id_number, issued.code, STUDENT_PASSWORD, None, week_ago)
+            """A student served by Staff a week ago, who has chosen a password since (L7)."""
+            return accounts.student_for_demo(db, id_number, STUDENT_PASSWORD, week_ago, staff)
 
         def book(who: Student, day, food: list[str], substitutes: tuple[str, ...] = (), when: datetime | None = None):
             """Book the first free slot, 5 minutes after booking opened."""

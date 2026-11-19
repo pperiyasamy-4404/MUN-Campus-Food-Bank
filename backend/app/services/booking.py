@@ -97,7 +97,8 @@ def next_pickup_allowed_on(db: Session, student: Student, settings: Settings) ->
         .where(Booking.student_id == student.id, Booking.status.in_(counted))
     )
     # last_pickup_on also covers walk-ins, and outlives booking details (P7).
-    # old_system_pickup_on is a pickup from before this system (decided 12 Nov).
+    # old_system_pickup_on: a pickup in the old system, typed at the counter before Link2Feed
+    # (12 to 19 Nov). Nothing types it now, but a date already saved still counts.
     dates = [student.last_pickup_on, last_booked, student.old_system_pickup_on]
     last = max((d for d in dates if d is not None), default=None)
     return None if last is None else last + timedelta(days=settings.pickup_gap_days)

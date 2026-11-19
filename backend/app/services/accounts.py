@@ -1,4 +1,7 @@
-"""Accounts and logging in: setup codes, passwords, and who did what (P1-P10, R1-R4).
+"""Accounts and logging in: staff setup codes, passwords, and who did what (P1-P10, R1-R4).
+
+Students get their passwords by email since 19 Nov (services/password_links.py, L7):
+no setup codes for them any more.
 
 Everything here is plain Python with a database session: no cookies, no web
 addresses. app/routes/login.py and app/routes/accounts.py turn it into web
@@ -10,7 +13,7 @@ it happens (see count_wrong_try).
 
 import hmac
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from math import ceil
 
 from sqlalchemy import delete, func, select
@@ -32,7 +35,6 @@ from app.security.wrong_tries import (
     wait_until,
 )
 from app.services import locks
-from app.services.pickup_days import NEWFOUNDLAND
 from app.services.settings import food_bank_settings
 
 Account = Student | Staff
@@ -43,12 +45,6 @@ Account = Student | Staff
 
 class AccountProblem(Problem):
     """Something about an account the person can fix, like a password that's their ID number."""
-
-
-class OldSystemQuestion(AccountProblem):
-    """A new card: its old-system pickup must be answered before its account is made (review S-4)."""
-
-    status_code = 422
 
 
 class NotACoordinatorAnyMore(Problem):
@@ -75,7 +71,6 @@ class TooManyTries(AccountProblem):
 
 
 WRONG_STUDENT_PASSWORD = "That ID number and password don't match."
-WRONG_STUDENT_CODE = "That ID number and setup code don't match, or the code has run out."
 WRONG_STAFF_PASSWORD = "That username and password don't match."
 WRONG_STAFF_CODE = "That username and setup code don't match, or the code has run out."
 
@@ -92,50 +87,6 @@ class IssuedCode:
 
 
 # ---------- at the counter (R1) ----------
-
-
-def give_student_setup_code(
-    db: Session,
-    id_number: str,
-    volunteer: Staff,
-    now: datetime,
-    old_system_pickup_on: date | None = None,
-    log_out_everywhere: bool = False,
-    old_system_answered: bool = True,
-) -> IssuedCode:
-    """The volunteer has checked the student's MUN card and typed its number.
-
-    A new card gets an account. A card that already has one gets a new code,
-    which is how a forgotten password is reset. The old password keeps working
-    until the new code is used, so a code given by mistake locks nobody out.
-
-    old_system_pickup_on: the student's last pickup in the food bank's old
-    system, from the old records (decided 12 Nov). The pickup gap counts from it
-    too. Example: food on 12 November the old way, a code on 21 November, and
-    booking waits until 12 December. Left out, an earlier one is kept.
-
-    old_system_answered=False: the volunteer wasn't asked (review S-4, 14 Nov). A
-    card with an account answered when it was made, so that's fine. A new card
-    gets nothing yet: OldSystemQuestion asks for the answer first.
-
-    log_out_everywhere: "my flatmate knows my password" (review X5d, 14 Nov). Every
-    login of the account ends now, not only when the new code is used tonight.
-    """
-    check_old_system_pickup(old_system_pickup_on, now)
-    hashed = id_hash(id_number)
-    if not old_system_answered and db.scalar(select(Student.id).where(Student.id_hash == hashed)) is None:
-        raise OldSystemQuestion(
-            'This card is new here. Choose their last pickup in the old system, or tick "No pickup in the old system".'
-        )
-    student, new_account = find_or_make_student(db, hashed, volunteer, now)
-    record_old_system_pickup(db, student, old_system_pickup_on, volunteer, now)
-    if log_out_everywhere and not new_account:
-        end_every_session(db, student)
-        log(db, volunteer, "logged_out_everywhere", now, student=student)
-    issued = _give_setup_code(db, student, volunteer, now)
-    issued.new_account = new_account
-    issued.student = student
-    return issued
 
 
 def find_or_make_student(
@@ -170,50 +121,15 @@ def find_or_make_student(
     return student, True
 
 
-def check_old_system_pickup(on: date | None, now: datetime) -> None:
-    if on is not None and on > now.astimezone(NEWFOUNDLAND).date():
-        raise AccountProblem("The last pickup in the old system can't be in the future.")
-
-
-def record_old_system_pickup(db: Session, student: Student, on: date | None, volunteer: Staff, now: datetime) -> None:
-    """The student's last pickup in the food bank's old system, from the old records (decided 12 Nov).
-
-    None (never, or not given) keeps what's there: a later code for a forgotten
-    password doesn't wipe a date typed before. An older date never replaces a
-    later one either (review C3, 14 Nov): typed from an older paper record, it
-    would start the pickup gap earlier and let the student book too soon.
-    """
-    check_old_system_pickup(on, now)
-    if on is not None and (student.old_system_pickup_on is None or on > student.old_system_pickup_on):
-        student.old_system_pickup_on = on
-        log(db, volunteer, "recorded_old_system_pickup", now, student=student)
-
-
 # ---------- students, on their own phone ----------
 
 
-def set_student_password(
-    db: Session,
-    id_number: str,
-    code: str,
-    new_password: str,
-    device_cookie: str | None,
-    now: datetime,
-    client_ip: str | None = None,
-) -> Student:
-    """ID number and setup code, then a password only the student knows (R1).
-
-    Logs the student out everywhere else. If they had a password before, it
-    counts as a reset, and they'll see "password reset on DATE" (R4).
-    """
-    if new_password == id_number:
-        raise AccountProblem("Choose a password that isn't your ID number.")
-    student = db.scalar(select(Student).where(Student.id_hash == id_hash(id_number)))
-    _use_setup_code(db, student, code, id_hash(id_number), device_cookie, now, WRONG_STUDENT_CODE, client_ip)
-    assert student is not None  # _use_setup_code refuses when there's no account
-    if student.password_hash is not None:
-        student.password_reset_at = now
-    student.password_hash = hash_password(new_password)
+def student_for_demo(db: Session, id_number: str, password: str, now: datetime, volunteer: Staff | None = None) -> Student:
+    """For the demo, the dev accounts and the tests only: a student who has chosen a
+    password, as if from the emailed link (L7). Nothing on the website calls it."""
+    student, _ = find_or_make_student(db, id_hash(id_number), volunteer, now)
+    student.password_hash = hash_password(password)
+    db.flush()
     return student
 
 

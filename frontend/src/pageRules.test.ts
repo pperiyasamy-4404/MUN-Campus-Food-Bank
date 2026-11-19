@@ -1,7 +1,6 @@
 // Small rules the pages check before asking the server (the server checks them again).
 import { describe, expect, it } from 'vitest'
 import type { ShelfFood, StockVariety } from './api.ts'
-import { NO_OLD_SYSTEM_ANSWER, oldSystemAnswer, oldSystemProblem } from './oldSystem.ts'
 import { asChoices, whyNotMore } from './pages/counterTools.ts'
 import { count, forTimeBox, sayWeekdays } from './pages/coordinatorTools.ts'
 import { needsCounting, pickFood } from './pages/stockTools.ts'
@@ -62,22 +61,6 @@ describe('the counter: the same limits as booking (I3)', () => {
 
   it('sends only what was chosen', () => {
     expect(asChoices({ 1: 1, 2: 0 })).toEqual([{ variety_id: 1, quantity: 1 }])
-  })
-})
-
-describe('the last pickup in the old system (decided 12 Nov)', () => {
-  it('must be answered, one way or the other', () => {
-    expect(oldSystemProblem(NO_OLD_SYSTEM_ANSWER)).toMatch(/^Choose their last pickup/)
-    expect(oldSystemProblem({ on: '2026-11-12', never: false })).toBeNull()
-    expect(oldSystemProblem({ on: '', never: true })).toBeNull()
-  })
-
-  it('sends no date when there was no pickup', () => {
-    expect(oldSystemAnswer({ on: '2026-11-12', never: true })).toEqual({
-      never_in_old_system: true,
-      old_system_pickup_on: null,
-    })
-    expect(oldSystemAnswer({ on: '2026-11-12', never: false }).old_system_pickup_on).toBe('2026-11-12')
   })
 })
 

@@ -9,17 +9,16 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from app.main import app
-from app.models import LoginSession, Student
+from app.models import LoginSession
 from app.security.sessions import COOKIE
 from app.security.wrong_tries import DEVICE_COOKIE
 from app.services import accounts
 from tests.helpers import (
     ID_NUMBER,
     PASSWORD,
-    make_staff,
     stop_the_clock_at,
     student_with_password,
     volunteer_with_password,
@@ -59,77 +58,7 @@ def cookie_lines(response) -> dict[str, str]:
     return {line.split("=", 1)[0]: line for line in response.headers.get_list("set-cookie")}
 
 
-# ---------- a student, from the counter to logged in ----------
-
-
-@pytest.mark.parametrize(
-    "answer, message",
-    [
-        ({}, 'This card is new here. Choose their last pickup in the old system, or tick "No pickup in the old system".'),
-        ({"never_in_old_system": True, "old_system_pickup_on": "2026-11-01"}, "Choose a date or tick the box, not both."),
-    ],
-)
-def test_a_new_card_needs_an_answer_about_the_old_system(client, db, answer, message):
-    """Required for a new card, so it can't be forgotten (decided 12 Nov)."""
-    volunteer_with_password(db, NOW, "Sam")
-    log_in_staff(client, "Sam")
-
-    response = client.post("/api/student-setup-codes", json={"id_number": ID_NUMBER} | answer)
-
-    assert response.status_code == 422
-    assert response.json()["detail"] == [{"loc": ["body", "old_system_pickup_on"], "msg": message, "type": "old_system"}]
-    # Nothing was made: the volunteer answers, then presses the button again.
-    assert db.scalar(select(func.count()).select_from(Student)) == 0
-
-
-def test_a_card_with_an_account_gets_a_code_without_the_old_system_question(client, db):
-    """Review S-4: it was answered when the account was made. Since C3, a second
-    answer could only make the wait longer, so a password reset skips it."""
-    volunteer_with_password(db, NOW, "Sam")
-    log_in_staff(client, "Sam")
-    first = client.post("/api/student-setup-codes", json={"id_number": ID_NUMBER, "old_system_pickup_on": "2026-11-01"})
-    assert first.status_code == 201
-
-    again = client.post("/api/student-setup-codes", json={"id_number": ID_NUMBER})
-
-    assert again.status_code == 201
-    assert again.json()["new_account"] is False
-    assert again.json()["next_pickup_on"] == "2026-12-01"  # the date from the first answer is kept
-
-
-def test_the_counter_hears_when_a_student_from_the_old_system_can_book(client, db):
-    """Food on 1 November the old way: the code comes with "not before 1 December" (decided 12 Nov)."""
-    volunteer_with_password(db, NOW, "Sam")
-    log_in_staff(client, "Sam")
-
-    given = client.post("/api/student-setup-codes", json={"id_number": ID_NUMBER, "old_system_pickup_on": "2026-11-01"})
-
-    assert given.status_code == 201
-    assert given.json()["next_pickup_on"] == "2026-12-01"
-
-
-def test_a_student_sets_up_their_account_and_stays_logged_in(client, db):
-    counter = another_browser()
-    assert log_in_staff(counter, "Sam").status_code == 401  # no account yet
-    volunteer_with_password(db, NOW, "Sam")
-    assert log_in_staff(counter, "Sam").status_code == 200
-
-    given = counter.post("/api/student-setup-codes", json={"never_in_old_system": True, "id_number": ID_NUMBER})
-    assert given.status_code == 201
-    assert given.json()["new_account"] is True
-    assert given.json()["expires_at"] == "2026-11-15T17:30:00-03:30"  # 7 days, in Newfoundland time
-    assert given.json()["next_pickup_on"] is None  # no pickups yet, so they can book now
-
-    # Later, on the student's own phone. Small letters and a space are fine.
-    typed_code = given.json()["setup_code"].lower().replace("-", " ")
-    response = client.post(
-        "/api/student/setup",
-        json={"id_number": ID_NUMBER, "setup_code": typed_code, "new_password": PASSWORD},
-    )
-
-    assert response.status_code == 200
-    assert response.json() == {"kind": "student", "password_reset_at": None}
-    assert me(client) == {"kind": "student", "password_reset_at": None}
+# ---------- a student, logged in (their password comes by email: test_password_links.py) ----------
 
 
 def test_login_cookies_can_not_be_read_by_the_page_or_sent_by_other_websites(client, db):
@@ -153,24 +82,6 @@ def test_the_session_table_keeps_a_hash_of_the_ticket_not_the_ticket(client, db)
     [login] = db.scalars(select(LoginSession)).all()
     assert login.token_hash != ticket
     assert ticket not in login.token_hash
-
-
-def test_a_reset_password_shows_its_date_and_logs_out_the_old_browser(client, db):
-    student = student_with_password(db, NOW)
-    flatmates_laptop = another_browser()
-    log_in_student(flatmates_laptop)
-    reset_at = NOW + timedelta(days=2)
-    stop_the_clock_at(reset_at)
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db), reset_at)
-
-    response = client.post(
-        "/api/student/setup",
-        json={"id_number": ID_NUMBER, "setup_code": issued.code, "new_password": "a brand new phrase"},
-    )
-
-    assert response.json()["password_reset_at"] == "2026-11-10T17:30:00-03:30"
-    assert student.password_reset_at == reset_at
-    assert me(flatmates_laptop) is None
 
 
 def test_logging_out_ends_the_login_on_the_server_too(client, db):
@@ -238,22 +149,6 @@ def test_a_staff_login_ends_12_hours_after_logging_in_however_busy_the_shift(cli
 
 
 # ---------- who may use which address ----------
-
-
-def test_only_staff_can_give_a_student_a_setup_code(client, db):
-    student_with_password(db, NOW, id_number="202300001")
-
-    def give(browser):
-        return browser.post("/api/student-setup-codes", json={"never_in_old_system": True, "id_number": ID_NUMBER})
-
-    assert give(client).status_code == 401
-    log_in_student(client, "202300001")
-    assert give(client).status_code == 401
-
-    counter = another_browser()
-    volunteer_with_password(db, NOW, "Sam")
-    log_in_staff(counter, "Sam")
-    assert give(counter).status_code == 201
 
 
 @pytest.mark.parametrize(
@@ -445,16 +340,6 @@ def test_a_form_problem_says_what_to_fix(client, db, body, message):
     [problem] = response.json()["detail"]
     assert problem["msg"] == message
     assert problem["loc"][0] == "body"
-
-
-def test_a_new_password_needs_8_characters(client, db):
-    issued = accounts.give_student_setup_code(db, ID_NUMBER, make_staff(db), NOW)
-
-    response = client.post(
-        "/api/student/setup", json={"id_number": ID_NUMBER, "setup_code": issued.code, "new_password": "short"}
-    )
-
-    assert response.json()["detail"][0]["msg"] == "Choose a password of at least 8 characters."
 
 
 def test_answers_are_never_stored_by_the_browser(client, db):
