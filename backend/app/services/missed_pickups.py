@@ -134,7 +134,7 @@ def student_saying(now_standing: Standing) -> tuple[str, str] | None:
 
 
 def note_missed(db: Session, booking: Booking) -> None:
-    """The bag became a no-show (the 8 pm job, or a fix): the miss is noted, once."""
+    """The bag became a no-show (the no-show job, or a fix): the miss is noted, once."""
     if db.scalar(select(MissedPickup.id).where(MissedPickup.booking_id == booking.id)) is not None:
         return
     missed_on = db.scalar(select(PickupDay.pickup_date).where(PickupDay.id == booking.pickup_day_id))

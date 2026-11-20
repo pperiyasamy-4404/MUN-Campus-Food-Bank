@@ -91,7 +91,7 @@
   <p class="eyebrow">Campus Food Bank Booking System · Step 2 · 3 Nov 2026</p>
   <h1>The tables, explained simply</h1>
   <p class="lead">This page is the plan for the database: which tables there are, what goes in each one, and where every rule from CONSTRAINTS.md is kept. Nothing on it is built yet.</p>
-<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0">Updated 13 November: the food bank's real hours are Monday and Thursday, 3:30 to 7:30 pm, with no-shows at 8 pm. The times on this page say so.</p>
+<p class="hours-note" style="border-left:4px solid #b45309;background:#fef3c7;padding:8px 12px;border-radius:0 8px 8px 0;margin:12px 0"><b>Updated 19 November:</b> the food bank closes at 7 pm, not 7:30, so pickup is 3:30 to 7 pm and no-shows are at 7:30 pm. The times on this page say so. Updated 13 November: the food bank's real hours are Monday and Thursday, 3:30 to 7 pm, with no-shows at 7:30 pm. The times on this page say so.</p>
   <p class="lead">Nine choices are marked like this <span class="choice">Choice A</span> and listed again in <a href="#choices">part 11</a>. All nine were agreed on 3 Nov 2026, as suggested.</p>
   <p class="lead">Built the same evening: the tables and their rules are in <code>backend/app/models/</code>, and every rule has a test in <code>backend/tests/test_database_rules.py</code> that tries to break it. <a href="#built">Part 12</a> lists what exists now.</p>
 </header>
@@ -436,8 +436,8 @@
 <h3><code>pickup_days</code>: one row per real date</h3>
 <table class="data">
   <tr><th>id</th><th>pickup_date</th><th>booking_opens_at</th><th>booking_closes_at</th><th>no_show_at</th><th>closed_at</th></tr>
-  <tr><td>30</td><td>Mon 9 Nov</td><td>Sun 8 Nov, 5 pm</td><td>Mon 9 Nov, 12 pm</td><td>Mon 9 Nov, 8 pm</td><td class="empty">—</td></tr>
-  <tr><td>31</td><td>Thu 12 Nov</td><td>Wed 11 Nov, 5 pm</td><td>Thu 12 Nov, 12 pm</td><td>Thu 12 Nov, 8 pm</td><td class="empty">—</td></tr>
+  <tr><td>30</td><td>Mon 9 Nov</td><td>Sun 8 Nov, 5 pm</td><td>Mon 9 Nov, 12 pm</td><td>Mon 9 Nov, 7:30 pm</td><td class="empty">—</td></tr>
+  <tr><td>31</td><td>Thu 12 Nov</td><td>Wed 11 Nov, 5 pm</td><td>Thu 12 Nov, 12 pm</td><td>Thu 12 Nov, 7:30 pm</td><td class="empty">—</td></tr>
 </table>
 <p>When a pickup day is made, the times are worked out from the settings and saved on the day's own row.</p>
 <ul>

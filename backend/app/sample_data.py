@@ -31,7 +31,8 @@ SAMPLE_SETTINGS = dict(
     booking_opens_days_before=2,
     booking_opens_time=time(17, 0),
     booking_closes_time=time(12, 0),
-    no_show_time=time(20, 0),
+    # Half an hour after pickup ends at 7 pm (19 Nov: the food bank closes at 7, not 7:30).
+    no_show_time=time(19, 30),
     no_shows_count=False,
     # 3 missed pickups in a year pause online booking (the president's ask, 18 Nov).
     # Each counts for 365 days after it, rolling. Walk-ins still work.
@@ -43,8 +44,9 @@ SAMPLE_SETTINGS = dict(
     login_window_minutes=15,
 )
 
-# Monday and Thursday, 3:30 to 7:30 pm: the food bank's real hours (13 Nov).
-SAMPLE_PICKUP_HOURS = [(1, time(15, 30), time(19, 30)), (4, time(15, 30), time(19, 30))]
+# Monday and Thursday, 3:30 to 7 pm: the food bank's real hours (13 Nov; it closes at
+# 7, not 7:30, Prakash said on 19 Nov).
+SAMPLE_PICKUP_HOURS = [(1, time(15, 30), time(19, 0)), (4, time(15, 30), time(19, 0))]
 
 # "Canned" (14 Nov, Prakash's choice): not a diet, but a filter on the food pages, so a
 # student can see only canned food (chicken, tuna, beans, vegetables). Not on pasta sauce: it comes in a jar.

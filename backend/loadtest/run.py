@@ -866,7 +866,7 @@ async def main(args) -> int:
         check_the_rules(world, "the counter", closed_thursday=True)
 
         # 5.
-        # 5 minutes after Monday's no-show time, whatever the settings say (8 pm since 13 Nov).
+        # 5 minutes after Monday's no-show time, whatever the settings say (7:30 pm since 19 Nov).
         with SessionLocal() as db:
             no_show_at = db.scalar(select(PickupDay.no_show_at).where(PickupDay.pickup_date == MONDAY))
         jobs_at = no_show_at + timedelta(minutes=5)
