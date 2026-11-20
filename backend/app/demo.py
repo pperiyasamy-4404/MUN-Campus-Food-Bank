@@ -372,7 +372,7 @@ def main() -> None:
     print("  202300021   had food at another food bank 10 days ago: Link2Feed says too soon")
     print("To book, each student's MCP (pretend Link2Feed): the last 3 digits of their ID, 4 times.")
     print(f"  202300005   MCP {demo_mcp('202300005')}")
-    print("A first password by email: Log in > Get a password link, with 202300022 to 025 (no password yet).")
+    print("A first password by email: Log in > Set up your password, with 202300022 to 025 (no password yet).")
     print(f"  The email arrives in the pretend inbox: http://localhost:{port}/pretend-inbox")
     print()
     print(f"Open http://localhost:{port}   (Ctrl+C stops it)")
