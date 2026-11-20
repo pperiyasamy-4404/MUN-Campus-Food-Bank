@@ -1378,7 +1378,7 @@ Checked: 71 page tests, 28 browser tests (4 new in motion.e2e.ts).
 ## 2026-11-19: paused booking says what to do, and turning it back on asks first
 
 Prakash, after the re-test:
-- **The student is told what to do,** not who can do it: "Want to book online again sooner? Please visit the counter and speak with a volunteer. They can turn online booking back on for you." The server's paused message ends the same way: "To book online sooner, please visit the counter and speak with a volunteer."
+- **The student is told what to do,** not who can do it: "Want to book online again sooner? Please visit the counter and speak with a volunteer." (Prakash then took out "They can turn online booking back on for you.") The server's paused message ends the same way: "To book online sooner, please visit the counter and speak with a volunteer."
 - **Turn online booking back on asks first** at the walk-in desk: "Turn online booking back on?", "They can book online again straight away, and their 3 missed pickups will no longer count. This is logged with your name." with **Yes, turn it on** or **Not yet**. It can't be taken back, like recording a walk-in.
 
 Checked: the missed-pickup server tests (1 check added), 71 page tests, 28 browser tests (the walk-in test now tries Not yet first).
