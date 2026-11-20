@@ -381,7 +381,7 @@ npm run build
 sudo mkdir -p /var/www/foodbank
 sudo rsync -a --delete dist/ /var/www/foodbank/</pre>
 <p><b>Why the sample data?</b> The app needs its settings row and pickup hours to start. The sample food comes with it. The coordinator can hide sample food on the Stock page and add the food bank's real food. (When the food bank gives its real list, I can make a script for it instead.)</p>
-<div class="warn"><p><b>Never run these on the live server:</b> <code>app.dev_accounts</code> (it makes accounts with the password "Password", and its "this computer only" check doesn't help here, because the live database is on the same computer), <code>app.demo</code>, <code>pytest</code> or the load test.</p></div>
+<div class="warn"><p><b>Never run these on the live server:</b> <code>app.dev_accounts</code> (it makes accounts with easy passwords; since 20 November it refuses unless <code>DEV_ACCOUNTS=true</code> is in <code>.env</code>, so never put that line on the server), <code>app.demo</code>, <code>pytest</code> or the load test.</p></div>
 
 <!-- ============================================================ -->
 <h2 id="run"><span class="num">9</span>Steps 11 and 12: run the app, with HTTPS</h2>

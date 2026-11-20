@@ -729,6 +729,7 @@ npm run dev</pre>
 <p>To have accounts ready to log in with, run this once. It makes <b>Admin</b> (coordinator), <b>Staff</b> (volunteer) and students <b>202681309</b> and <b>202681310</b>, all with the password <code>Password</code>, and they stay (see <a href="accounts.html#run">accounts.html</a>):</p>
 <pre class="code">cd "D:\MUN Project\backend"
 .venv\Scripts\python -m app.dev_accounts</pre>
+<p class="muted">Since 20 November it only runs where <code>DEV_ACCOUNTS=true</code> is in <code>backend/.env</code> (your laptop only, never the live server). The passwords have been Admin123, Staff123 and Student123 since 16 November.</p>
 <p>Or make a coordinator of your own, then go to <code>/staff/setup</code> and use the code it prints:</p>
 <pre class="code">cd "D:\MUN Project\backend"
 .venv\Scripts\python -m app.first_coordinator YourName</pre>
