@@ -1350,3 +1350,41 @@ li.slot.slot-yours .slot-places {
 .slot.slot-not-bookable {
   color: var(--text-secondary);
 }
+
+/* Fix a pickup: "Marked as picked up at 3:35 p.m. by Staff", on its own line under the
+   bag and its button, then the missed-pickup line. */
+.fix-marked {
+  flex-basis: 100%;
+  order: 1;
+}
+
+.pack-row .fix-missed {
+  order: 2;
+}
+
+/* Log in: "Show password" on the left, "Forgot password?" on the right, one line. */
+.password-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.password-row .check {
+  margin: 0;
+}
+
+.forgot-link {
+  font-size: 0.95rem;
+}
+
+/* "Check your email": the title bold, the words under it plain, with room under the heading. */
+.auth-card .done-box {
+  margin-top: 1rem;
+}
+
+.done-box .done-detail {
+  font-weight: 400;
+}

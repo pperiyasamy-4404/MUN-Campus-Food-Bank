@@ -18,7 +18,7 @@ export function Settings() {
   const load = useStaffData<SettingsPage>('/api/settings', 0, forget)
 
   if (load.state === 'loading') return <Loading shape="page" />
-  if (load.state === 'failed') return <p className="problem">Could not get the settings. Is the server running?</p>
+  if (load.state === 'failed') return <p className="problem">We couldn't load the settings. Please try again in a moment.</p>
 
   return (
     <div>
@@ -193,23 +193,23 @@ function SettingsForm({ page: first, onLoggedOut }: { page: SettingsPage; onLogg
           {number('booking_opens_days_before', 'Booking opens, days before', '1 is the day before. 0 is the same day.')}
           {clock('booking_opens_time', 'Booking opens at')}
           {clock('booking_closes_time', 'Booking closes at', 'On the pickup day. Packing starts then.')}
-          {clock('no_show_time', 'No-shows at', 'After pickup ends. Unpicked bags become no-shows.')}
+          {clock('no_show_time', 'No-shows at', 'After pickup ends. Bags not picked up become no-shows.')}
           {number('slot_minutes', 'Each pickup time, minutes', 'Like 10: times at 3:30, 3:40, 3:50...')}
           {number('slot_capacity', 'Students per time', 'Also on days already made, until their booking opens.')}
         </div>
       </Group>
 
-      <Group title="Used straight away" about="These apply to the next booking, pickup or login.">
+      <Group title="Applied immediately" about="These apply to the next booking, pickup or login.">
         <div className="settings-grid">
           {number('pickup_gap_days', 'Pickup gap, days', 'Days between one pickup and the next.')}
-          {number('hold_minutes', 'Time to choose food, minutes', 'How long a time is kept while a student chooses.')}
+          {number('hold_minutes', 'Time to choose food, minutes', 'How long a time is held while a student chooses.')}
           {number(
             'idle_minutes',
-            'Let go if away, minutes',
-            'A time is let go sooner if the student does nothing for this long. As long as the time to choose turns it off.',
+            'Release if inactive, minutes',
+            'A held time is released sooner if the student is inactive for this long. Set it to the time to choose to turn this off.',
           )}
-          {number('item_limit', 'Things per booking')}
-          {number('max_per_item', 'Most of one food', 'Counting all its varieties together.')}
+          {number('item_limit', 'Items per booking')}
+          {number('max_per_item', 'Most of one item', 'Counting all its varieties together.')}
           {number('substitute_limit', 'Backups per booking')}
           {number('setup_code_days', 'Setup codes last, days')}
           {number('login_tries', 'Wrong password tries')}

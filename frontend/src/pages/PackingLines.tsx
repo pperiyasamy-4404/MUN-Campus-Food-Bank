@@ -58,7 +58,7 @@ export function FoodRow({
               ? 'Marked out of stock earlier'
               : allOut
                 ? line.is_extra
-                  ? 'Out of stock: the bag goes without it'
+                  ? 'Out of stock. The bag goes without it.'
                   : 'Out of stock'
                 : `${missing} out of stock`}
           </span>
@@ -109,13 +109,13 @@ export function FoodRow({
           A volunteer marked this out of stock at {showClock(line.ran_out_at)}{' '}
           {toLook
             ? line.quantity === 1
-              ? 'Have a quick look on the shelf, then tap Still out of stock or Found it.'
-              : 'Have a quick look on the shelf, then tap Still out of stock or choose how many are there.'
+              ? 'Please check the shelf, then tap Still out of stock or Found it.'
+              : 'Please check the shelf, then tap Still out of stock or choose how many are there.'
             : missing === 0
-              ? 'You found it, so Packed takes this warning off every other bag too.'
+              ? 'Found it. Packed will clear this warning on every other bag too.'
               : line.quantity === 1
-                ? 'If there is some, tap Found it.'
-                : 'If there is some, choose how many are on the shelf.'}
+                ? 'If you find some, tap Found it.'
+                : 'If you find some, choose how many are on the shelf.'}
         </span>
       )}
     </li>
@@ -156,7 +156,7 @@ export function SubstituteRow({
         <strong>{line.variety}</strong>
         <span className="muted">{line.item}</span>
         {takeOut ? (
-          <span className="pack-state">Not needed now: take it out of the bag</span>
+          <span className="pack-state">No longer needed. Take it out of the bag.</span>
         ) : (
           planned && (
             <span className={goesIn ? 'pack-state pack-state-use' : 'pack-state pack-state-skip'}>

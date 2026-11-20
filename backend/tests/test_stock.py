@@ -262,9 +262,9 @@ def test_two_items_can_have_varieties_with_the_same_name(db, pantry):
 
 
 def test_food_needs_a_real_category_item_and_tags(db, pantry):
-    with pytest.raises(NotFound, match="no category"):
+    with pytest.raises(NotFound, match="category couldn't be found"):
         stock.add_item(db, 999_999, "Lentils", False, "Red lentils", [], 12, pantry["sam"], NOW)
-    with pytest.raises(NotFound, match="no item"):
+    with pytest.raises(NotFound, match="item couldn't be found"):
         stock.add_variety(db, 999_999, "Red lentils", [], 12, pantry["sam"], NOW)
     with pytest.raises(NotFound, match="tags doesn't exist"):
         stock.add_item(db, pantry["protein"].id, "Lentils", False, "Red lentils", [999_999], 12, pantry["sam"], NOW)

@@ -126,7 +126,7 @@ export function StaffAccounts() {
       <h2>Everyone</h2>
       <Problem message={problem} />
       {list.state === 'loading' && <Loading shape="rows" />}
-      {list.state === 'failed' && <p className="problem">Could not get the staff list. Is the server running?</p>}
+      {list.state === 'failed' && <p className="problem">We couldn't load the staff list. Please try again in a moment.</p>}
       {list.state === 'ready' && (
         <table className="people">
           <thead>
@@ -211,13 +211,13 @@ function AreYouSure({
   if (change === 'coordinator') {
     return (
       <ConfirmDialog title={`Make ${name} a coordinator?`} yes="Make coordinator" busy={sending} onYes={onYes} onNo={onNo}>
-        <p>They'll be able to close days, change settings and manage staff, with the password they have now.</p>
+        <p>They'll be able to close days, change settings and manage staff, using their current password.</p>
       </ConfirmDialog>
     )
   }
   return (
     <ConfirmDialog title={`Make ${name} a volunteer?`} yes="Make volunteer" busy={sending} onYes={onYes} onNo={onNo}>
-      <p>They'll lose the coordinator pages straight away.</p>
+      <p>They'll lose access to the coordinator pages immediately.</p>
     </ConfirmDialog>
   )
 }
@@ -226,9 +226,9 @@ function accountState(volunteer: Volunteer): string {
   if (volunteer.switched_off_at) return `Switched off on ${showDay(volunteer.switched_off_at)}`
   if (volunteer.password_set) return 'Ready'
   if (volunteer.setup_code_expires_at) {
-    return `Waiting for them to choose a password. Their code runs out ${showDayAndClock(volunteer.setup_code_expires_at)}`
+    return `Waiting for them to set a password. Their code expires ${showDayAndClock(volunteer.setup_code_expires_at)}`
   }
-  return 'No password yet, and their code has run out. Give them a new one.'
+  return 'No password yet, and their code has expired. Please give them a new one.'
 }
 
 function AddVolunteer({

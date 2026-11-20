@@ -187,7 +187,7 @@ def test_a_mistyped_card_number_answers_422(client, setup):
 
     assert response.status_code == 422
     assert response.json()["detail"] == [
-        {"loc": ["body", "id_number"], "msg": "Enter the 9 digits on your MUN card.", "type": "id_number"}
+        {"loc": ["body", "id_number"], "msg": "Enter the 9-digit number from your MUN card.", "type": "id_number"}
     ]
 
 
@@ -210,14 +210,14 @@ def test_a_walk_in_from_start_to_end(client, setup):
     assert (done["new_account"], done["cancelled"]) == (True, None)
     assert done["next_pickup_on"] == "2026-12-10"
     again = walk_in_check(client, OTHER_ID_NUMBER).json()
-    assert (again["can_serve"], again["why_not"]) == (False, "Not yet. Their next pickup can be on Thursday, December 10.")
+    assert (again["can_serve"], again["why_not"]) == (False, "Not eligible yet. Their next pickup can be on Thursday, December 10.")
 
 
 def test_a_student_with_a_bag_today_is_sent_to_their_bag(client, setup):
     checked = walk_in_check(client, ID_NUMBER).json()
 
     assert checked["can_serve"] is False
-    assert checked["why_not"] == f"They booked for today: bag {setup['bag'].code}, at 3:30 p.m. Hand over that bag instead."
+    assert checked["why_not"] == f"They have a booking today: bag {setup['bag'].code}, at 3:30 p.m. Please hand over that bag instead."
     assert checked["next_pickup_on"] is None  # only said when they can be served
 
 
@@ -318,7 +318,7 @@ def test_a_visit_at_another_food_bank_counts_for_a_walk_in(client, setup, link2f
     checked = walk_in_check(client, OTHER_ID_NUMBER).json()
     recorded = walk_in(client, OTHER_ID_NUMBER)
 
-    assert (checked["can_serve"], checked["why_not"]) == (False, "Not yet. Their next pickup can be on Thursday, December 3.")
+    assert (checked["can_serve"], checked["why_not"]) == (False, "Not eligible yet. Their next pickup can be on Thursday, December 3.")
     assert recorded.status_code == 400
     assert visits(link2feed, OTHER_ID_NUMBER) == [(MONDAY.replace(day=1), CAMPUS_FOOD_BANK)]
 
@@ -338,7 +338,8 @@ def test_someone_not_in_link2feed_signs_up_there_first(client, setup):
     response = walk_in_check(client, "202355555")
 
     assert response.json() == {"detail": COUNTER_NO_MATCH}
-    assert "Sign them up in Link2Feed first" in COUNTER_NO_MATCH
+    assert "register them first" in COUNTER_NO_MATCH
+    assert "Link2Feed" not in COUNTER_NO_MATCH  # never named on the website (19 Nov)
 
 
 def test_no_old_system_question_any_more(client, setup):

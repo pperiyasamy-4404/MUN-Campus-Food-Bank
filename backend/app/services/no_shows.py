@@ -104,8 +104,9 @@ def why_not_fix(booking: Booking, day: PickupDay, now: datetime) -> str | None:
     if booking.status == "no_show" and booking.packed_at is None:
         return f"Bag {booking.code} was never packed, so it can't have been handed over."
     if booking.status == "picked_up" and booking.link2feed_visit == "saved":
-        # L14: handed over with both cards checked, and already in Link2Feed.
-        return f"Bag {booking.code} was handed over with both cards checked, and the visit is in Link2Feed, so it can't be changed here."
+        # L14: in Link2Feed already: handed over with both cards checked, or fixed and
+        # then saved when the student typed their MCP. Either way it's recorded (19 Nov).
+        return f"Bag {booking.code}'s pickup has been recorded, so it can't be changed."
     return None
 
 
@@ -257,7 +258,7 @@ def _start_fix(
     """
     found = db.get(Booking, booking_id)
     if found is None:
-        raise NotFound("There's no bag with that number.")
+        raise NotFound("That bag couldn't be found. Please reload the page.")
     _lock_student(db, found.student_id)
     slot_id = slot_first(found) if slot_first is not None else None
     if slot_id is not None:

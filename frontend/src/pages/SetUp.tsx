@@ -41,8 +41,8 @@ export function StaffSetUp() {
     event.preventDefault()
     // Checked here, because the server only ever sees one copy.
     if (values.password !== values.again) {
-      setProblem('Please fix the boxes marked in red.')
-      setFields({ again: "The two passwords aren't the same." })
+      setProblem('Please correct the highlighted fields.')
+      setFields({ again: "The passwords don't match." })
       return
     }
     setSending(true)
@@ -66,7 +66,7 @@ export function StaffSetUp() {
     <div className="auth">
       <section className="auth-card">
         <img className="auth-logo" src={logoFull} alt="MUN Campus Food Bank" width="640" height="409" />
-        <PageHeading>Choose your staff password</PageHeading>
+        <PageHeading>Set your staff password</PageHeading>
         <p className="auth-lead">Use the setup code a coordinator gave you.</p>
         <form onSubmit={setUp} noValidate>
           <Problem message={problem} />
@@ -101,7 +101,7 @@ export function StaffSetUp() {
             againError={fields.again}
           />
           <button type="submit" className="auth-submit" disabled={sending} aria-busy={sending}>
-            {sending ? 'Saving...' : 'Save my password and log in'}
+            {sending ? 'Saving...' : 'Save password and log in'}
           </button>
         </form>
 

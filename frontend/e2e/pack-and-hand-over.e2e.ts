@@ -34,6 +34,6 @@ test('a volunteer packs a bag and hands it over at the counter', async ({ page }
   await page.getByRole('button', { name: new RegExp(`^Hand over bag ${code}`) }).click()
 
   await expect(page.getByRole('heading', { name: `Bag ${code} handed over` })).toBeVisible()
-  await expect(page.getByText('The visit is saved in Link2Feed.')).toBeVisible()
+  await expect(page.getByText('Pickup recorded.')).toBeVisible()
   await expectAtTheTop(page)
 })

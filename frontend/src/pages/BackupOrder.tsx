@@ -37,7 +37,7 @@ export function BackupOrder({
         Your backups, in order
       </h2>
       <p className="muted backup-order-help">
-        If something you chose is gone when your bag is packed, the volunteer uses backup 1 first, then 2, and so on.
+        If something you chose runs out, a volunteer will use backup 1 first, then 2, and so on.
         Tap <strong>Backup</strong> on any food below, up to {limit}.
       </p>
       {ranked.length === 0 ? (

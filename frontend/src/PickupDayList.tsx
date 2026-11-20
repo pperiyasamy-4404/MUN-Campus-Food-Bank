@@ -13,7 +13,7 @@ import { untilText } from './ui/timing.ts'
 const STATUS_TEXT: Record<BookingStatus, string> = {
   not_open_yet: 'Booking not open yet',
   open: 'Booking open',
-  booking_over: 'Booking over',
+  booking_over: 'Booking closed',
   day_closed: 'Day closed',
 }
 
@@ -34,13 +34,13 @@ export function PickupDayList({
   return (
     <section>
       {heading && <h2>Pickup days</h2>}
-      {days.state === 'loading' && <Loading shape="days" label="Getting the pickup days" />}
+      {days.state === 'loading' && <Loading shape="days" label="Loading pickup days" />}
       {days.state === 'failed' && (
         <p className="problem">We couldn't load the pickup days. Please try again in a moment.</p>
       )}
       {days.state === 'ready' && days.data.length === 0 && (
         <Empty icon="calendar" title="No pickup days coming up">
-          New days appear a week ahead. Check back soon.
+          New pickup days are added a week ahead. Please check back soon.
         </Empty>
       )}
       {days.state === 'ready' &&
@@ -137,7 +137,7 @@ function DayBody({ day, lookOnly, yourSlotStartsAt }: { day: PickupDay; lookOnly
 export function WalkInsOnly({ day }: { day: PickupDay }) {
   return (
     <p className="muted">
-      Booking for this day is over. Without a booking, you can come as a walk-in from {showClock(day.pickup_starts_at)}{' '}
+      Online booking for this day has closed. You can still come as a walk-in from {showClock(day.pickup_starts_at)}{' '}
       to {showClock(day.pickup_ends_at)}
     </p>
   )
@@ -198,7 +198,7 @@ function OpensIn({ seconds }: { seconds: number }) {
   const [loadedAt] = useState(() => Date.now())
   const now = useNow(1000)
   const left = seconds * 1000 - (now - loadedAt)
-  if (left <= 0) return <span className="countdown"> (open now: refresh to book)</span>
+  if (left <= 0) return <span className="countdown"> (open now. Refresh the page to book)</span>
   return (
     <>
       {' '}

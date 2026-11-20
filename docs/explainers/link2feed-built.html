@@ -167,19 +167,19 @@ cd ../backend
   <h3>1. A first password, by email <span class="tag">L7, L8</span></h3>
   <p class="who">As a new student, 202300022</p>
   <ol>
-    <li>Log in &rarr; <b>Get a password link by email</b>.</li>
-    <li>ID number <code>202300022</code>, MCP <code>022022022022</code> &rarr; <b>Email me a link</b>.</li>
+    <li>Log in &rarr; <b>Set up your password</b>.</li>
+    <li>ID number <code>202300022</code>, MCP <code>022022022022</code> &rarr; <b>Send link</b>.</li>
     <li>Open the <b>pretend inbox</b> link &rarr; <b>Choose your password</b> &rarr; choose one.</li>
   </ol>
-  <p class="see">You're logged in and on Book. Try it again with a wrong MCP: the page says exactly the same words, and no email arrives. That's what stops anyone finding out who uses a food bank.</p>
+  <p class="see">You're logged in and on Pickup days. <b>Updated 19 November:</b> try it again with a wrong MCP (Log in &rarr; <b>Forgot password?</b>): the page says the numbers don't match, and no email arrives.</p>
 </div>
 
 <div class="scene">
   <h3>2. Booking, with the MCP check <span class="tag">L10, L11</span></h3>
   <p class="who">As 202300005 (password Student123)</p>
   <ol>
-    <li>Book &rarr; type <code>999999999999</code> &rarr; it doesn't match.</li>
-    <li>Type <code>005005005005</code> &rarr; the times appear. Book as before.</li>
+    <li>Pickup days &rarr; type <code>999999999999</code> &rarr; <b>Continue</b> &rarr; it doesn't match.</li>
+    <li>Type <code>005005005005</code> &rarr; the times appear. Tap one: Book opens on Choose your food.</li>
     <li>Log out, log in as <code>202300021</code>, MCP <code>021021021021</code>.</li>
   </ol>
   <p class="see">202300021 is told when they can book again: their visit at another food bank counts.</p>
@@ -192,7 +192,7 @@ cd ../backend
     <li>Type 202300001's bag code (the demo prints it) &rarr; <b>Find the bag</b>.</li>
     <li>MUN card <code>202300001</code>, MCP card <code>001001001001</code> &rarr; <b>Hand over</b>.</li>
   </ol>
-  <p class="see">"The visit is saved in Link2Feed." Try a wrong MCP first: it's refused, and nothing changes on either side.</p>
+  <p class="see">"Pickup recorded." The visit is saved in Link2Feed, though the website never says so (19 November). Try a wrong MCP first: it's refused, and nothing changes on either side.</p>
 </div>
 
 <div class="scene">
@@ -210,7 +210,7 @@ cd ../backend
   <p class="who">As Staff, on Counter &rarr; Fix a pickup</p>
   <ol>
     <li>Last Monday's no-show &rarr; <b>They did take it</b> &rarr; <b>Yes</b>.</li>
-    <li>It says "Not in Link2Feed yet". Change it back if you like: it's allowed until then.</li>
+    <li>Its tag says <b>Fixed pickup</b>, with "Marked as picked up on ... by Staff". Change it back if you like: it's allowed until the visit reaches Link2Feed.</li>
   </ol>
   <p class="see">The visit goes to Link2Feed, with Monday's date, the next time that student types their MCP. A bag handed over with both cards, like scene 3's, can't be changed back once its day is over: it's in Link2Feed.</p>
 </div>

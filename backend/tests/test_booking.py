@@ -101,7 +101,7 @@ def test_a_time_is_held_for_10_minutes(db, monday):
     "now, message",
     [
         (BEFORE_OPEN, "Booking for Monday, November 9 opens Sunday, November 8 at 5:00 p.m."),
-        (CLOSED, "Booking for Monday, November 9 is over."),
+        (CLOSED, "Booking for Monday, November 9 has closed."),
     ],
 )
 def test_a_time_can_only_be_held_while_booking_is_open(db, monday, now, message):
@@ -113,7 +113,7 @@ def test_a_time_can_only_be_held_while_booking_is_open(db, monday, now, message)
 def test_a_closed_day_says_why(db, monday):
     monday.closed_at, monday.closed_reason = OPEN, "snow storm"
 
-    with pytest.raises(Problem, match="Monday, November 9 is closed: snow storm"):
+    with pytest.raises(Problem, match="The food bank is closed on Monday, November 9. Reason: snow storm"):
         rules.hold_slot(db, make_student(db), slots_of(db, monday)[0].id, OPEN)
 
 
@@ -143,7 +143,7 @@ def test_a_held_time_is_not_offered_to_others_until_the_hold_runs_out(db, monday
     rules.hold_slot(db, make_student(db), first.id, OPEN)
     ben = make_student(db)
 
-    with pytest.raises(TimeTaken, match="Someone else just took that time"):
+    with pytest.raises(TimeTaken, match="Sorry, that time was just taken"):
         rules.hold_slot(db, ben, first.id, OPEN + timedelta(minutes=9))
     # Free 5 seconds after the 10 minutes, the grace for a last-second Book (review C1).
     rules.hold_slot(db, ben, first.id, OPEN + timedelta(minutes=10, seconds=5))
@@ -165,7 +165,7 @@ def test_one_upcoming_booking_at_a_time(db, monday, food):
     booked(db, student, monday, food, "rice")
     thursday = make_pickup_day(db, date(2026, 11, 12))
 
-    with pytest.raises(Problem, match="You already have a booking, for Monday, November 9"):
+    with pytest.raises(Problem, match="You already have a booking for Monday, November 9"):
         rules.hold_slot(db, student, slots_of(db, thursday)[0].id, datetime(2026, 11, 11, 21, 0, tzinfo=UTC))
 
 
@@ -175,7 +175,7 @@ def test_after_cancelling_a_day_it_cannot_be_booked_again(db, monday, food):
     booked(db, student, monday, food, "rice")
     rules.cancel(db, student, OPEN)
 
-    with pytest.raises(Problem, match="You cancelled your booking for Monday, November 9, so it can't be booked again"):
+    with pytest.raises(Problem, match="You cancelled your booking for Monday, November 9, so that day can't be booked again"):
         rules.hold_slot(db, student, slots_of(db, monday)[5].id, OPEN)
     thursday = make_pickup_day(db, date(2026, 11, 12))
     rules.hold_slot(db, student, slots_of(db, thursday)[0].id, datetime(2026, 11, 11, 21, 0, tzinfo=UTC))
@@ -196,7 +196,7 @@ def test_the_pickup_gap_counts_calendar_days(db, monday, last_pickup, allowed):
     if allowed:
         rules.hold_slot(db, student, slots_of(db, monday)[0].id, OPEN)
     else:
-        with pytest.raises(Problem, match="You can book again from Thursday, November 12."):
+        with pytest.raises(Problem, match="You can book your next pickup from Thursday, November 12."):
             rules.hold_slot(db, student, slots_of(db, monday)[0].id, OPEN)
 
 
@@ -261,7 +261,7 @@ def test_a_hold_that_ran_out_cannot_be_booked(db, monday, food):
 
     refusal = refused(db, Problem, lambda: rules.book(db, student, [Choice(food["rice"].id)], [], OPEN + timedelta(minutes=10)))
 
-    assert refusal.message == "Your 10 minutes ran out, so the time was let go. Choose a time again."
+    assert refusal.message == "Your 10 minutes are up, so your time was released. Please choose a time again."
     assert food["rice"].stock == 5
 
 
@@ -278,12 +278,12 @@ def test_pressing_book_twice_makes_one_booking(db, monday, food):
 @pytest.mark.parametrize(
     "items, substitutes, message",
     [
-        ([], [], "Choose at least one thing."),
-        (["rice", "rice"], [], "Each kind of food can be listed once."),
-        (["quick oats", "steel-cut oats"], [], "You can choose 1 Oats at most, counting all its kinds together."),
-        (["rice", "bread", "brown bread"], [], "One Bread only: extras are one of each."),
-        (["rice"], ["rice"], "A substitute can't be something already on your list."),
-        (["rice"], ["chicken", "chicken"], "Each substitute can be listed once."),
+        ([], [], "Please choose at least one item."),
+        (["rice", "rice"], [], "Each food can only be added once."),
+        (["quick oats", "steel-cut oats"], [], "You can choose up to 1 Oats in total, across all its kinds."),
+        (["rice", "bread", "brown bread"], [], "You can choose only one Bread. Extras are limited to one of each."),
+        (["rice"], ["rice"], "A backup can't be a food that's already on your list."),
+        (["rice"], ["chicken", "chicken"], "Each backup can only be added once."),
         (["rice"], ["bread"], "Bread is an extra, so it can't be a backup."),
     ],
 )
@@ -307,11 +307,11 @@ def test_the_item_limit_and_the_substitute_limit(db, monday, food):
     three = [Choice(food[n].id) for n in ["quick oats", "chicken", "rice"]]
 
     assert refused(db, Problem, lambda: rules.book(db, student, three, [], OPEN)).message == (
-        "You can choose up to 2 things. Your list has 3."
+        "You can choose up to 2 items. Your list has 3."
     )
     two_substitutes = [food["steel-cut oats"].id, food["rice"].id]
     assert refused(db, Problem, lambda: rules.book(db, student, three[:1], two_substitutes, OPEN)).message == (
-        "You can list up to 1 substitutes."
+        "You can choose up to 1 backups."
     )
 
 
@@ -322,7 +322,7 @@ def test_hidden_food_cannot_be_booked(db, monday, food):
 
     refusal = refused(db, Problem, lambda: rules.book(db, student, [Choice(food["rice"].id)], [], OPEN))
 
-    assert refusal.message == "White rice isn't on the list any more. Choose something else."
+    assert refusal.message == "White rice is no longer available. Please choose something else."
 
 
 def test_food_that_ran_out_while_choosing(db, monday, food):
@@ -336,7 +336,7 @@ def test_food_that_ran_out_while_choosing(db, monday, food):
         db, TimeTaken, lambda: rules.book(db, student, [Choice(food["rice"].id), Choice(food["chicken"].id)], [], OPEN)
     )
 
-    assert refusal.message == "Sorry, Chunk chicken has just run out. Choose something else."
+    assert refusal.message == "Sorry, Chunk chicken just ran out. Please choose something else."
     assert (first.booked_count, food["rice"].stock) == (0, 5)
     assert db.get(Hold, student.id) is not None  # still theirs, to choose again
 
@@ -361,7 +361,7 @@ def test_cancelling_closes_when_booking_closes(db, monday, food):
     student = make_student(db)
     booked(db, student, monday, food, "rice")
 
-    with pytest.raises(Problem, match="Cancelling closed at Monday, November 9 at 12:00 p.m."):
+    with pytest.raises(Problem, match="Cancellations closed at Monday, November 9 at 12:00 p.m."):
         rules.cancel(db, student, CLOSED)
 
 
@@ -486,7 +486,7 @@ def test_two_students_book_the_last_tin_at_the_same_moment(engine, world):
     )
 
     assert isinstance(results["second"], TimeTaken)
-    assert "Last tin has just run out" in results["second"].message
+    assert "Last tin just ran out" in results["second"].message
     with engine.connect() as check:
         assert check.execute(select(Variety.stock).where(Variety.id == world["tin"])).scalar_one() == 0
         assert check.execute(select(func.count()).select_from(Booking).where(Booking.pickup_day_id == world["day"])).scalar_one() == 1
@@ -555,7 +555,7 @@ def test_book_says_the_time_was_taken_if_it_filled_up_while_book_waited(db, mond
 
     refusal = refused(db, TimeTaken, lambda: rules.book(db, ben, rice, [], ends + timedelta(seconds=31)))
 
-    assert refusal.message == "Someone else just took that time. Choose another one."
+    assert refusal.message == "Sorry, that time was just taken. Please choose another one."
 
 
 @pytest.mark.parametrize("stock", [None, 2], ids=["no number", "counted"])
@@ -599,7 +599,7 @@ def test_a_day_with_every_booking_code_taken_says_so(db, monday, food, monkeypat
 
     refusal = refused(db, Problem, lambda: booked(db, make_student(db), monday, food, "rice"))
 
-    assert "no booking codes left" in refusal.message
+    assert "couldn't create a booking code" in refusal.message
 
 
 def test_two_bookings_with_each_others_food_as_substitutes_never_trap_each_other(engine, world, monkeypatch):
@@ -750,7 +750,7 @@ def test_a_book_waiting_as_its_hold_ends_still_books_and_nobody_else_gets_the_ti
 
     assert results["ana"] == "done"
     assert isinstance(results["ben"], TimeTaken)
-    assert results["ben"].message == "Someone else just took that time. Choose another one."
+    assert results["ben"].message == "Sorry, that time was just taken. Please choose another one."
     with engine.connect() as check:
         assert check.execute(select(Slot.booked_count).where(Slot.id == slot)).scalar_one() == 1
 
@@ -777,7 +777,7 @@ def test_an_extra_is_one_of_each(db, monday, food):
 
     refusal = refused(db, Problem, lambda: rules.book(db, student, [Choice(food["rice"].id), Choice(food["bread"].id, 2)], [], OPEN))
 
-    assert refusal.message == "One Bread only: extras are one of each."
+    assert refusal.message == "You can choose only one Bread. Extras are limited to one of each."
 
 
 def test_the_next_pickup_day_is_a_real_pickup_day(db_with_sample_week):

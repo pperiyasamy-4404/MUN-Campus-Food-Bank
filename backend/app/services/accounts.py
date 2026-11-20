@@ -67,12 +67,12 @@ class TooManyTries(AccountProblem):
     def __init__(self, next_try_at: datetime, now: datetime):
         self.retry_after_seconds = max(1, ceil((next_try_at - now).total_seconds()))
         minutes = ceil(self.retry_after_seconds / 60)
-        super().__init__(f"Too many wrong tries. Try again in {minutes} minute{'' if minutes == 1 else 's'}.")
+        super().__init__(f"Too many attempts. Please try again in {minutes} minute{'' if minutes == 1 else 's'}.")
 
 
 WRONG_STUDENT_PASSWORD = "That ID number and password don't match."
 WRONG_STAFF_PASSWORD = "That username and password don't match."
-WRONG_STAFF_CODE = "That username and setup code don't match, or the code has run out."
+WRONG_STAFF_CODE = "That username and setup code don't match, or the code has expired."
 
 
 @dataclass
@@ -283,7 +283,7 @@ def staff_with_id(db: Session, staff_id: int, coordinator: Staff) -> Staff:
     """
     staff = db.get(Staff, staff_id)
     if staff is None:
-        raise NotFound("There's no staff account with that number.")
+        raise NotFound("That staff account couldn't be found. Please reload the page.")
     if staff.id == coordinator.id:
         raise AccountProblem("That's your own account. Another coordinator can change it.")
     return staff
@@ -298,7 +298,7 @@ def _lock_both(db: Session, coordinator: Staff, other: Staff) -> None:
     """
     locks.staff(db, [coordinator.id, other.id])
     if coordinator.role != "coordinator" or coordinator.disabled_at is not None:
-        raise NotACoordinatorAnyMore("You're not a coordinator any more, so this wasn't done.")
+        raise NotACoordinatorAnyMore("You're no longer a coordinator, so this change wasn't made.")
 
 
 def set_up_first_coordinator(db: Session, username: str, now: datetime) -> IssuedCode:

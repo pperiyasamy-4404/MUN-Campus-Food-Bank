@@ -159,7 +159,7 @@ export async function send<T>(
     for (const { loc, msg } of detail as { loc: (string | number)[]; msg: string }[]) {
       fields[loc.slice(1).join('.') || 'form'] ??= msg
     }
-    return { ok: false, status: response.status, message: 'Please fix the boxes marked in red.', fields }
+    return { ok: false, status: response.status, message: 'Please correct the highlighted fields.', fields }
   }
   return problem(response.status, 'Something went wrong on the server. Please try again.')
 }
@@ -445,6 +445,8 @@ export type FixBag = {
   missed: 'counts' | 'excused' | 'forgiven' | null
   // Picked up: where the visit is with Link2Feed (L14). 'waiting': saved when they next type their MCP.
   link2feed?: 'saved' | 'waiting' | null
+  // Picked up by a fix after the day was over (19 Nov): its tag says "Fixed pickup".
+  fixed: boolean
 }
 
 export type FixPage = {

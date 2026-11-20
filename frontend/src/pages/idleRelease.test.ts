@@ -49,7 +49,7 @@ describe('nextMove', () => {
 
 describe('awaySaying', () => {
   it('says how long they were away', () => {
-    expect(awaySaying(3)).toBe('You were away for 3 minutes, so your time was let go.')
-    expect(awaySaying(1)).toBe('You were away for 1 minute, so your time was let go.')
+    expect(awaySaying(3)).toBe('You were inactive for 3 minutes, so your time was released.')
+    expect(awaySaying(1)).toBe('You were inactive for 1 minute, so your time was released.')
   })
 })

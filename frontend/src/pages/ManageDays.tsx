@@ -17,7 +17,7 @@ import { Loading } from '../ui/Loading.tsx'
 const STATUS_TEXT: Record<BookingStatus, string> = {
   not_open_yet: 'Booking not open yet',
   open: 'Booking open',
-  booking_over: 'Booking over',
+  booking_over: 'Booking closed',
   day_closed: 'Closed',
 }
 
@@ -29,7 +29,7 @@ export function ManageDays() {
   const [said, setSaid] = useState<string | null>(null)
 
   if (load.state === 'loading') return <Loading shape="days" />
-  if (load.state === 'failed') return <p className="problem">Could not get the pickup days. Is the server running?</p>
+  if (load.state === 'failed') return <p className="problem">We couldn't load the pickup days. Please try again in a moment.</p>
   const page = load.data
 
   function changed(message: string) {
@@ -178,7 +178,7 @@ function CloseForm({
     // The app's own red message, not the browser's bubble (UX review B10, 15 Nov).
     if (reason.trim() === '') {
       setReasonError(NEED_A_REASON)
-      return setProblem('Please fix the boxes marked in red.')
+      return setProblem('Please correct the highlighted fields.')
     }
     setReasonError(undefined)
     setSending(true)
@@ -206,7 +206,7 @@ function CloseForm({
             This cancels {count(day.booked, 'booking')}
             {day.packed > 0 && `, ${day.packed} of them packed`}.
           </strong>{' '}
-          {day.packed > 0 && 'Unpack those bags: their food goes back on the stock count. '}
+          {day.packed > 0 && 'Please unpack those bags. Their food goes back on the stock count. '}
           Those students can book another day. A day that cancelled bookings can't be opened again.
         </p>
       ) : (
@@ -367,7 +367,7 @@ function CloseLater({
     else if (last > page.close_until) wrong.last = `Choose a date up to ${showDate(page.close_until)}.`
     if (reason.trim() === '') wrong.reason = NEED_A_REASON
     setFields(wrong)
-    if (Object.keys(wrong).length > 0) return setProblem('Please fix the boxes marked in red.')
+    if (Object.keys(wrong).length > 0) return setProblem('Please correct the highlighted fields.')
     setProblem(null)
     setChecking(true)
   }
@@ -435,7 +435,7 @@ function CloseLater({
               This cancels {count(booked, 'booking')}
               {packed > 0 && `, ${packed} of them packed`}.
             </strong>{' '}
-            {packed > 0 && 'Unpack those bags: their food goes back on the stock count. '}
+            {packed > 0 && 'Please unpack those bags. Their food goes back on the stock count. '}
             Those students can book another day.
           </p>
         )}
@@ -477,7 +477,7 @@ function CloseLater({
   )
 }
 
-const NEED_A_REASON = 'Type why it is closed. Students see it.'
+const NEED_A_REASON = 'Enter a reason. Students will see it.'
 
 /**
  * How many pickup days closing first..until would close: days already made that

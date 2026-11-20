@@ -43,15 +43,15 @@ describe('the counter: the same limits as booking (I3)', () => {
 
   it('allows one of each item, counting all its kinds together', () => {
     expect(whyNotMore(steelCut, {}, shelf, 13, 1, 0)).toBeNull()
-    expect(whyNotMore(steelCut, { 1: 1 }, shelf, 13, 1, 0)).toBe('One Oats only')
+    expect(whyNotMore(steelCut, { 1: 1 }, shelf, 13, 1, 0)).toBe('Only 1 Oats allowed')
   })
 
   it('counts what is in the bag already', () => {
-    expect(whyNotMore(quick, {}, shelf, 13, 1, 1)).toBe('One Oats only')
+    expect(whyNotMore(quick, {}, shelf, 13, 1, 1)).toBe('Only 1 Oats allowed')
   })
 
   it('stops at what is left, but food with no number never runs out here', () => {
-    expect(whyNotMore(steelCut, { 2: 3 }, shelf, 13, 5, 0)).toBe('No more left')
+    expect(whyNotMore(steelCut, { 2: 3 }, shelf, 13, 5, 0)).toBe('None left')
     expect(whyNotMore(quick, { 1: 4 }, shelf, 13, 5, 0)).toBeNull()
   })
 

@@ -79,11 +79,11 @@ export function whyNotMore(
 ): string | null {
   const have = chosen[line.variety_id] ?? 0
   // No number (null): in stock, nobody counts it (decided 12 Nov).
-  if (line.stock !== null && have >= line.stock) return 'No more left'
+  if (line.stock !== null && have >= line.stock) return 'None left'
   const ofItem =
     alreadyOfItem +
     lines.filter((other) => other.item_id === line.item_id).reduce((sum, other) => sum + (chosen[other.variety_id] ?? 0), 0)
-  if (ofItem >= maxPerItem) return maxPerItem === 1 ? `One ${line.item} only` : `${maxPerItem} ${line.item} at most`
+  if (ofItem >= maxPerItem) return maxPerItem === 1 ? `Only 1 ${line.item} allowed` : `Only ${maxPerItem} ${line.item} allowed`
   if (total(chosen) >= room) return "That's all they can take"
   return null
 }

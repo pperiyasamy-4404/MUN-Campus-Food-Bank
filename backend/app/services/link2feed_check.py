@@ -30,8 +30,8 @@ from app.services.accounts import TooManyTries
 from app.services.settings import food_bank_settings
 
 NO_MATCH = (
-    "That MCP number doesn't match the food bank's records for your MUN number. "
-    "Check the number on your card. If it's right, please come to the counter."
+    "This MCP number doesn't match our records. Please check the number on your MCP card and try again. "
+    "If it's correct, please visit the food bank counter."
 )
 
 
@@ -108,8 +108,8 @@ def _digits(on_record: str | None) -> str:
 # ---------- at the counter (L12, L15) ----------
 
 COUNTER_NO_MATCH = (
-    "That MCP number doesn't match their MUN card in Link2Feed. Check both cards. "
-    "New here? Sign them up in Link2Feed first. Otherwise fix their record there, then try again."
+    "The MCP number doesn't match this student's record. Check both cards and try again. "
+    "If they aren't registered yet, register them first."
 )
 
 

@@ -84,14 +84,14 @@ def why_not_pack(day: PickupDay, now: datetime) -> str | None:
     pickup starts, so a bag that's late can still be packed while the student waits.
     """
     if day.closed_at is not None:
-        return f"{say_day(day.pickup_date)} is closed: {day.closed_reason}"
+        return f"The food bank is closed on {say_day(day.pickup_date)}. Reason: {day.closed_reason}"
     if now < day.booking_closes_at:
         return (
             f"Packing for {say_day(day.pickup_date)} starts at {say_clock(day.booking_closes_at)}, "
             "when booking closes. Until then, students can still cancel."
         )
     if now >= day.no_show_at:
-        return f"Pickup for {say_day(day.pickup_date)} is over."
+        return f"Pickup for {say_day(day.pickup_date)} has ended."
     return None
 
 
@@ -148,7 +148,7 @@ class Plan:
 def find_bag(db: Session, booking_id: int) -> Booking:
     booking = db.get(Booking, booking_id)
     if booking is None:
-        raise NotFound("There's no bag with that number.")
+        raise NotFound("That bag couldn't be found. Please reload the page.")
     return booking
 
 
@@ -177,7 +177,7 @@ def start_packing(db: Session, booking_id: int, staff: Staff, now: datetime, any
     """
     booking = locks.booking(db, booking_id)
     if booking is None:
-        raise NotFound("There's no bag with that number.")
+        raise NotFound("That bag couldn't be found. Please reload the page.")
     problem = why_not_this_bag(db, booking, db.get(PickupDay, booking.pickup_day_id), now)
     if problem is not None:
         raise problem
@@ -330,7 +330,7 @@ def pack(
     # 1.
     booking = locks.booking(db, booking_id)
     if booking is None:
-        raise NotFound("There's no bag with that number.")
+        raise NotFound("That bag couldn't be found. Please reload the page.")
     problem = why_not_this_bag(db, booking, db.get(PickupDay, booking.pickup_day_id), now)
     if problem is not None:
         raise problem
@@ -343,8 +343,8 @@ def pack(
     packed = _plan(food, substitutes, missing, not_on_shelf, settings)
     if packed.refill.used != list(uses):
         raise PlanChanged(
-            "The substitutes changed while you packed: another bag may have taken the last one, "
-            "or someone counted the shelf. Check the list again: it now says what to put in."
+            "The substitutes changed while you were packing. Another bag may have taken the last one, "
+            "or the shelf was recounted. Please check the updated list."
         )
 
     # 4.
@@ -385,7 +385,7 @@ class NotPacked(Problem):
 def why_not_unpack(booking: Booking, day: PickupDay, now: datetime) -> Problem | None:
     """Why Packed can't be undone on this bag right now, or None if it can."""
     if booking.status == "picked_up":
-        return NotPacked(f"Bag {booking.code} was picked up already, so Packed can't be undone.")
+        return NotPacked(f"Bag {booking.code} has already been picked up, so Packed can't be undone.")
     if booking.status != "packed":
         return NotPacked(f"Bag {booking.code} isn't packed.")
     reason = why_not_pack(day, now)
@@ -404,7 +404,7 @@ def unpack(db: Session, booking_id: int, staff: Staff, now: datetime) -> Booking
     """
     booking = locks.booking(db, booking_id)
     if booking is None:
-        raise NotFound("There's no bag with that number.")
+        raise NotFound("That bag couldn't be found. Please reload the page.")
     problem = why_not_unpack(booking, db.get(PickupDay, booking.pickup_day_id), now)
     if problem is not None:
         raise problem

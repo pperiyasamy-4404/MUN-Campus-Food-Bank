@@ -45,7 +45,7 @@ export function Stock() {
   }, [version, forget])
 
   if (load.state === 'loading') return <Loading shape="rows" />
-  if (load.state === 'failed') return <p className="problem">Could not get the stock. Is the server running?</p>
+  if (load.state === 'failed') return <p className="problem">We couldn't load the stock. Please try again in a moment.</p>
 
   const { page } = load
   const tools: StockTools = {

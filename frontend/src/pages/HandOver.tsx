@@ -81,7 +81,7 @@ export function HandOver() {
   useTopOnNewStep(step)
 
   if (load.state === 'loading') return <Loading shape="page" />
-  if (load.state === 'failed') return <p className="problem">Could not get the counter. Is the server running?</p>
+  if (load.state === 'failed') return <p className="problem">We couldn't load the counter. Please try again in a moment.</p>
   const { page } = load
   const wide = !done && bag !== null && bag.short > 0
 
@@ -91,7 +91,7 @@ export function HandOver() {
       <DeskCard
         icon="card"
         title="Hand over a bag"
-        lead="The student says their code. Check their MUN card and MCP card, then hand the bag over."
+        lead="Ask for the booking code, check the MUN card and MCP card, then hand over the bag."
         steps={['Find the bag', 'Check their cards', 'Hand it over']}
         step={step}
         wide={wide}
@@ -100,7 +100,7 @@ export function HandOver() {
 
         {done ? (
           <DeskDone title={`Bag ${done.code} handed over`}>
-            <p>The visit is saved in Link2Feed. Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
+            <p>Pickup recorded. Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
             <div className="desk-actions">
               <button type="button" onClick={nextStudent}>
                 Next student
@@ -126,7 +126,7 @@ export function HandOver() {
               <Field
                 key="card"
                 label="MUN card number"
-                hint="From the student's card, when they don't have their code. No card, no food: a student who lost it gets a new MUN card first."
+                hint="Use this if the student doesn't have their booking code. A MUN card is required."
                 inputMode="numeric"
                 value={card}
                 onChange={setCard}
@@ -136,7 +136,7 @@ export function HandOver() {
               <Field
                 key="code"
                 label="Booking code"
-                hint="The student says it, like K3P."
+                hint="Three characters, like K3P."
                 className="code-input"
                 value={code}
                 onChange={(value) => setCode(value.toUpperCase())}
@@ -261,7 +261,7 @@ function TheBag({
       )}
       {bag.sticky_note.length > 0 && (
         <>
-          <p className="muted">The sticky note on the bag says:</p>
+          <p className="muted">Note on the bag:</p>
           <div className="sticky-note">
             {bag.sticky_note.map((line, n) => (
               <p key={n}>{line}</p>
@@ -276,7 +276,7 @@ function TheBag({
           {bag.short > 0 && (
             <>
               <h3>
-                The bag is {bag.short} short: they choose {bag.short === 1 ? 'something' : `${bag.short} things`} from the
+                The bag is {bag.short} short: they choose {bag.short === 1 ? 'something' : `${bag.short} items`} from the
                 shelf
               </h3>
               <ShelfPicker
@@ -293,7 +293,7 @@ function TheBag({
           <Problem message={problem} />
           <Field
             label="ID number on their MUN card"
-            hint="Type it from the card itself. It must match the booking. If it doesn't, or there's no card, don't hand over the bag."
+            hint="Enter the number from the card. Don't hand over the bag if it doesn't match the booking."
             inputMode="numeric"
             value={card}
             onChange={setCard}
@@ -301,7 +301,6 @@ function TheBag({
           />
           <Field
             label="MCP number on their MCP card"
-            hint="Link2Feed checks it's the same person as the MUN card, then the visit is saved there."
             inputMode="numeric"
             value={mcp}
             onChange={setMcp}

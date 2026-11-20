@@ -91,7 +91,7 @@ def test_after_5_wrong_tries_even_the_right_password_has_to_wait(db_with_setting
 
     assert refusal.value.status_code == 429
     assert refusal.value.retry_after_seconds == 14 * 60
-    assert refusal.value.message == "Too many wrong tries. Try again in 14 minutes."
+    assert refusal.value.message == "Too many attempts. Please try again in 14 minutes."
     # Waiting doesn't add more wrong tries.
     assert len(db.scalars(select(LoginFailure)).all()) == 5
 

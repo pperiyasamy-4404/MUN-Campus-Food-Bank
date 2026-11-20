@@ -46,7 +46,7 @@ export function Packing() {
   }, [forget])
 
   if (load.state === 'loading') return <Loading shape="rows" />
-  if (load.state === 'failed') return <p className="problem">Could not get the packing queue. Is the server running?</p>
+  if (load.state === 'failed') return <p className="problem">We couldn't load the packing queue. Please try again in a moment.</p>
 
   const { day, bags } = load.queue
   if (day === null) {
@@ -83,7 +83,7 @@ export function Packing() {
           </Empty>
         ) : (
           <Empty icon="check" title="Every bag is packed">
-            Nice work. They're ready for the counter.
+            All bags are ready for the counter.
           </Empty>
         )
       ) : (

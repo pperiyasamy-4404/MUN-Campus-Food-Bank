@@ -37,8 +37,8 @@ export function StillHere({ when, seconds, onStillHere }: { when: string; second
       <div className="confirm-body">
         <h2 id={title}>Are you still there?</h2>
         <p id={words}>
-          You'll lose your time, <strong>{when}</strong>, in <strong className="time-short">{seconds} s</strong>, so
-          someone else can have it.
+          Your time, <strong>{when}</strong>, will be released in{' '}
+          <strong className="time-short">{seconds} s</strong> so another student can book it.
         </p>
         <div className="confirm-actions">
           {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- the one thing to do here */}

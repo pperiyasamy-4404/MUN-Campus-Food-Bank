@@ -202,11 +202,11 @@ export function AddFood({
     // Every empty box at once, before asking the server.
     const empty: Record<string, string> = {}
     if (values.category_id === '') empty.category_id = 'Choose a category.'
-    if (values.category_id === NEW_CATEGORY && values.new_category.trim() === '') empty.new_category = 'Type the new category.'
-    if (values.name.trim() === '') empty.name = 'Type the item.'
-    if (values.variety.trim() === '') empty['first_variety.name'] = 'Type the variety.'
-    if (counted && values.on_shelf.trim() === '') empty['first_variety.on_shelf'] = 'Type how many are on the shelf.'
-    if (Object.keys(empty).length > 0) return fail('Please fix the boxes marked in red.', empty)
+    if (values.category_id === NEW_CATEGORY && values.new_category.trim() === '') empty.new_category = 'Enter the new category.'
+    if (values.name.trim() === '') empty.name = 'Enter the item.'
+    if (values.variety.trim() === '') empty['first_variety.name'] = 'Enter the variety.'
+    if (counted && values.on_shelf.trim() === '') empty['first_variety.on_shelf'] = 'Enter how many are on the shelf.'
+    if (Object.keys(empty).length > 0) return fail('Please correct the highlighted fields.', empty)
     setSending(true)
     let categoryId = Number(values.category_id)
     if (values.category_id === NEW_CATEGORY) {
@@ -254,8 +254,8 @@ export function AddFood({
         </div>
         <p className="hint add-kind-hint">
           {isExtra
-            ? 'Like bread or eggs: students book one of each, on top of their 13 things.'
-            : 'Students choose it when they book, as one of their 13 things.'}
+            ? 'Like bread or eggs. Students book one of each, on top of their 13 items.'
+            : 'Students choose it when they book, as one of their 13 items.'}
         </p>
 
         <div className="add-grid">
@@ -713,7 +713,7 @@ export function PhotoEditor({ tools, item }: { tools: StockTools; item: StockIte
         toast(`New photo for ${item.name}`)
       }
     } catch {
-      setProblem('That file is not a photo this browser can read. Try a JPEG or PNG.')
+      setProblem("This file isn't a photo this browser can read. Please use a JPEG or PNG.")
     }
     setSending(false)
   }

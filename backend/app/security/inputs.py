@@ -21,7 +21,7 @@ def _tidy_id_number(typed: SecretStr) -> SecretStr:
     """'2023 12345' and '202312345' are the same card. Only the 9 digits are kept."""
     digits = re.sub(r"[\s-]", "", typed.get_secret_value())
     if not re.fullmatch(r"[0-9]{9}", digits):
-        raise PydanticCustomError("id_number", "Enter the 9 digits on your MUN card.")
+        raise PydanticCustomError("id_number", "Enter the 9-digit number from your MUN card.")
     return SecretStr(digits)
 
 
@@ -34,7 +34,7 @@ def _tidy_mcp(typed: SecretStr) -> SecretStr:
     """
     digits = re.sub(r"[\s-]", "", typed.get_secret_value())
     if not re.fullmatch(r"[0-9]{12}", digits):
-        raise PydanticCustomError("mcp", "Enter the 12 digits on your MCP card.")
+        raise PydanticCustomError("mcp", "Enter the 12-digit number from your MCP card.")
     return SecretStr(digits)
 
 

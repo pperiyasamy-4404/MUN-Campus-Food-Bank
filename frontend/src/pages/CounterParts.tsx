@@ -42,7 +42,7 @@ export function ShelfPicker({
     onChange({ ...chosen, [line.variety_id]: Math.max(0, (chosen[line.variety_id] ?? 0) + by) })
   }
 
-  if (lines.length === 0) return <p className="muted">Nothing is left on the shelf that nobody booked.</p>
+  if (lines.length === 0) return <p className="muted">There's no unbooked food left on the shelf.</p>
   return (
     <ShelfList
       lines={lines}

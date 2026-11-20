@@ -35,7 +35,7 @@ def _tidy_name(typed: str) -> str:
 
 def _sensible_count(on_shelf: int) -> int:
     if not 0 <= on_shelf <= stock.MOST_ON_A_SHELF:
-        raise PydanticCustomError("on_shelf", f"Type a number from 0 to {stock.MOST_ON_A_SHELF}.")
+        raise PydanticCustomError("on_shelf", f"Enter a number from 0 to {stock.MOST_ON_A_SHELF}.")
     return on_shelf
 
 

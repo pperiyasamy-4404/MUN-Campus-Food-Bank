@@ -16,7 +16,7 @@ export function Totals() {
   const load = useStaffData<TotalsPage>('/api/totals', 0, forget)
 
   if (load.state === 'loading') return <Loading shape="rows" />
-  if (load.state === 'failed') return <p className="problem">Could not get the totals. Is the server running?</p>
+  if (load.state === 'failed') return <p className="problem">We couldn't load the totals. Please try again in a moment.</p>
   const { weeks } = load.data
 
   return (

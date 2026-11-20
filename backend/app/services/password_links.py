@@ -8,9 +8,10 @@
    email and never kept (L2).
 4. The student taps the link, chooses a password, and is logged in.
 
-Whatever happens in 2, the page says the same thing (L8): "If these numbers match
-a Campus Food Bank record, we've emailed you a link." So nobody holding a
-roommate's two cards can find out whether the roommate uses a food bank. The link
+Since 19 Nov evening the page says what happened (Prakash's choice, changing L8):
+the link was sent, the numbers don't match, or the record has no email. The same
+words for everything hid whether someone uses a food bank from anyone holding their
+two cards, but confused real students. Wrong tries are still limited, and the link
 only ever goes to the inbox on their Link2Feed record.
 
 No setup codes, and no trip to the counter for a forgotten password.
@@ -39,15 +40,21 @@ from app.services import accounts
 from app.services.accounts import TooManyTries
 from app.services.settings import food_bank_settings
 
-# What the page says, every time (L8).
+# What the page says (19 Nov evening: what happened, not the same words every time).
 SENT = (
-    "If these numbers match a Campus Food Bank record, we've emailed you a link to choose your password. "
-    "It works once, for an hour. No email within 10 minutes? Check your spam folder, or come to the counter."
+    "We've sent a link to the email address on your food bank record. It works once and expires in 1 hour. "
+    "If it doesn't arrive within 10 minutes, please check your spam folder."
 )
+SENT_ALREADY = (
+    "We sent you a link a moment ago. Please check your email, including your spam folder. "
+    "You can request another link in 2 minutes."
+)
+NO_MATCH = "These numbers don't match our records. Please check your ID number and MCP number, and try again."
+NO_EMAIL = "There's no email address on your food bank record. Please visit the counter to add one."
 LINK_LIFETIME = timedelta(hours=1)
 # At most one email every 2 minutes for an account, so nobody can fill someone's inbox.
 ONE_EMAIL_EVERY = timedelta(minutes=2)
-LINK_GONE = "This link has run out, or it was used already. Ask for a new one."
+LINK_GONE = "This link has expired or has already been used. Please request a new one."
 
 
 class LinkGone(Problem):
@@ -65,12 +72,12 @@ class LinkToSend:
 def ask_for_a_link(
     db: Session, id_number: str, mcp: str, link2feed: Link2Feed, client_ip: str | None, now: datetime
 ) -> LinkToSend | None:
-    """The link to email, or None: no match, no email on the record, or one sent a moment ago.
+    """The link to email, or None if one was sent a moment ago (the page says SENT_ALREADY).
 
-    The page's answer is SENT either way. Wrong tries count, 5 per 15 minutes for a
-    number and 50 for a computer, like passwords (P9), but on their own: someone
-    trying numbers here never slows down the student's own logging in.
-    The caller commits.
+    Problem(NO_MATCH) if the numbers don't match, Problem(NO_EMAIL) if the record has no
+    email. Wrong tries count, 5 per 15 minutes for a number and 50 for a computer, like
+    passwords (P9), but on their own: someone trying numbers here never slows down the
+    student's own logging in. The caller commits, even when this raises, so a wrong try counts.
     """
     settings = food_bank_settings(db)
     counted_under = keyed_hash("password-link-tries", id_number)
@@ -84,9 +91,11 @@ def ask_for_a_link(
 
     client = link2feed.find_by_mcp(mcp)
     on_record = re.sub(r"\D", "", (client.mun_number if client else None) or "")
-    if client is None or not hmac.compare_digest(on_record, id_number) or not client.email:
+    if client is None or not hmac.compare_digest(on_record, id_number):
         count_wrong_try(db, counted_under, now, also_under=computer)
-        return None
+        raise Problem(NO_MATCH)
+    if not client.email:
+        raise Problem(NO_EMAIL)
 
     student, _ = accounts.find_or_make_student(db, id_hash(id_number), None, now, lock=True)
     earlier = db.scalar(select(SetupCode).where(SetupCode.student_id == student.id))
@@ -130,12 +139,12 @@ def the_email(link: LinkToSend, site_url: str) -> tuple[str, str]:
     """Subject and words. The secret goes after a #: browsers never send that part to a
     server, so it can't end up in a log on the way to our website."""
     address = f"{site_url.rstrip('/')}/set-password#{link.secret}"
-    subject = "Choose your Campus Food Bank password"
+    subject = "Set your Campus Food Bank password"
     body = (
         "Hello,\n\n"
-        "Someone, hopefully you, asked to choose a password for booking at the MUN Campus Food Bank.\n\n"
-        f"Choose it here (the link works once, for an hour):\n{address}\n\n"
-        "If it wasn't you, you can ignore this email: nothing changes.\n\n"
+        "We received a request to set the password for your MUN Campus Food Bank account.\n\n"
+        f"Use this link to set it. The link works once and expires in 1 hour:\n{address}\n\n"
+        "If you didn't request this, you can ignore this email. Your account won't change.\n\n"
         "MUN Campus Food Bank"
     )
     return subject, body

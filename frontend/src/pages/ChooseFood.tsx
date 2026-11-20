@@ -108,9 +108,9 @@ export function ChooseFood({
   function whyNotMore(line: Line): string | null {
     const have = chosen[line.variety.id] ?? 0
     // No number (null): any number of students can book it (decided 12 Nov).
-    if (line.variety.stock !== null && line.variety.stock <= have) return have === 0 ? 'Out of stock' : 'No more left'
+    if (line.variety.stock !== null && line.variety.stock <= have) return have === 0 ? 'Out of stock' : 'None left'
     if (ofItem(line.itemKey) >= limits.max_per_item) {
-      return limits.max_per_item === 1 ? `One ${line.item} only` : `${limits.max_per_item} ${line.item} at most`
+      return limits.max_per_item === 1 ? `Only 1 ${line.item} allowed` : `Only ${limits.max_per_item} ${line.item} allowed`
     }
     if (total >= limits.item_limit) return 'Your list is full'
     return null
@@ -119,7 +119,7 @@ export function ChooseFood({
   /** Why this extra can't be added, or null if it can: one of each extra item (E3). */
   function whyNotExtra(line: Line): string | null {
     if (line.variety.stock === 0) return 'Out of stock'
-    if (chosenExtras.some((other) => other.itemKey === line.itemKey)) return `One ${line.item} only`
+    if (chosenExtras.some((other) => other.itemKey === line.itemKey)) return `Only 1 ${line.item} allowed`
     return null
   }
 
@@ -202,8 +202,8 @@ export function ChooseFood({
       <PageHeading>Choose your food</PageHeading>
       {(keptSomething || kept.dropped.length > 0) && (
         <p className="notice">
-          {keptSomething ? 'Your food list from before is back.' : 'Your food list from before is gone.'}{' '}
-          {kept.dropped.length > 0 && `${goneSaying(kept.dropped)} Choose something else instead.`}
+          {keptSomething ? "We've restored your earlier food choices." : 'Your earlier food choices are no longer available.'}{' '}
+          {kept.dropped.length > 0 && `${goneSaying(kept.dropped)} Please choose something else.`}
         </p>
       )}
       {/* One slim bar since 13 Nov night (it was three lines and a link): the time, the
@@ -254,7 +254,7 @@ export function ChooseFood({
 
       {mode === 'food' ? (
         <p className="muted choose-rules">
-          Up to {limits.item_limit} things, and {limits.max_per_item === 1 ? 'one' : `up to ${limits.max_per_item}`} of
+          Up to {limits.item_limit} items, and {limits.max_per_item === 1 ? 'one' : `up to ${limits.max_per_item}`} of
           each kind of food, counting all its varieties together.
         </p>
       ) : (
@@ -277,8 +277,8 @@ export function ChooseFood({
         <CategoryLinks names={[...shown.map((category) => category.name), ...(mode === 'food' && shownExtras.length > 0 ? ['Extras'] : [])]} />
       )}
       {shown.length === 0 && (
-        <Empty icon="search" title="Nothing fits all of those">
-          Try fewer filters. What you've already added stays on your list.
+        <Empty icon="search" title="No food matches these filters">
+          Try removing a filter. Food you've already added stays on your list.
         </Empty>
       )}
 
@@ -382,8 +382,8 @@ export function ChooseFood({
             <h2 className="in-card">Backups, in case something runs out</h2>
             <p className="muted">
               {substitutes.length === 0
-                ? `Choose up to ${limits.substitute_limit}. If something you chose is gone when your bag is packed, the volunteer uses these instead.`
-                : `You have ${substitutes.length} of ${limits.substitute_limit}: ${rankedBackups.map((line) => line.variety.name).join(', ')}.`}
+                ? `Choose up to ${limits.substitute_limit}. If something you chose runs out before your bag is packed, a volunteer will use these instead.`
+                : `You've chosen ${substitutes.length} of ${limits.substitute_limit}: ${rankedBackups.map((line) => line.variety.name).join(', ')}.`}
             </p>
           </div>
           <button type="button" className="secondary" onClick={() => switchTo('backups')}>
@@ -398,7 +398,7 @@ export function ChooseFood({
         <section className="food-section" id={sectionId('Extras')}>
           <h2 className="food-section-title">Extras</h2>
           <p className="muted">
-            On top of your {limits.item_limit} things: one of each, while they last.
+            On top of your {limits.item_limit} items. One of each, while supplies last.
           </p>
           <div className="food-grid">
             {shownExtras.flatMap((category) =>
@@ -453,7 +453,7 @@ export function ChooseFood({
       <div className={nothingChosen ? 'book-bar book-bar-empty' : 'book-bar'}>
         <Problem message={problem} />
         {nothingChosen ? (
-          <p className="book-hint">Add food to your list, then book it here.</p>
+          <p className="book-hint">Add food to your list to book.</p>
         ) : (
           <div className="book-row">
             <span className="book-summary">

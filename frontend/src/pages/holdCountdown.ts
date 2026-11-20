@@ -28,7 +28,7 @@ export function timeLeftToSay(seconds: number, holdMinutes: number): string {
   if (seconds <= 60) return 'Less than 1 minute left to book.'
   if (seconds <= 120) return 'Less than 2 minutes left to book.'
   if (seconds <= 300) return 'Less than 5 minutes left to book.'
-  return `Your time is kept for ${holdMinutes} minutes while you choose.`
+  return `We'll hold your time for ${holdMinutes} minutes while you choose.`
 }
 
 /** 125 seconds as "2:05". */

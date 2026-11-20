@@ -84,7 +84,7 @@ export function FoodListTab({
           <CardGrid title="Food to book" categories={food} onEdit={setEditing} />
           <CardGrid
             title="Extras"
-            about="Booked on top of the 13 things, one of each. Students don't see an extra with none left."
+            about="Booked on top of the 13 items, one of each. Extras with none left are hidden from students."
             categories={extras}
             onEdit={setEditing}
           />

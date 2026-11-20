@@ -18,19 +18,19 @@ export function FoodList() {
     return (
       <section>
         <h2>Food you can book</h2>
-        <Loading shape="cards" label="Getting the food" />
+        <Loading shape="cards" label="Loading food" />
       </section>
     )
   }
   if (food.state === 'failed') {
-    return <p className="problem">Could not get the food list. Is the server running?</p>
+    return <p className="problem">We couldn't load the food list. Please try again in a moment.</p>
   }
 
   return (
     <>
       <section>
         <h2>Food you can book</h2>
-        <p className="muted">Choose up to 13 things when you book, one of each kind of food. Tap a card to see it bigger.</p>
+        <p className="muted">When you book, you can choose up to 13 items, one of each kind. Tap a card for a closer look.</p>
         <DietFilters
           chosen={diets}
           onChange={setDiets}
@@ -39,7 +39,7 @@ export function FoodList() {
         />
         <FoodGrid
           categories={filterFood(food.data.bookable, diets)}
-          empty={diets.length > 0 ? 'Nothing fits all of those. Try fewer filters.' : 'No food on the list yet.'}
+          empty={diets.length > 0 ? 'No food matches these filters. Try removing one.' : 'No food is listed yet.'}
           limit={all || diets.length > 0 ? undefined : FIRST_FOODS}
         />
         {!all && diets.length === 0 && countItems(food.data.bookable) > FIRST_FOODS && (
@@ -52,8 +52,8 @@ export function FoodList() {
       </section>
       <section>
         <h2>Extras</h2>
-        <p className="muted">Book them with your food, on top of the 13: one of each, while they last.</p>
-        <FoodGrid categories={food.data.extras} empty="No extras today." />
+        <p className="muted">Add these on top of your 13 items. One of each, while supplies last.</p>
+        <FoodGrid categories={food.data.extras} empty="No extras right now." />
       </section>
     </>
   )

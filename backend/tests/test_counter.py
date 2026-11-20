@@ -144,7 +144,7 @@ def refused(db, kind, call):
     "now, message",
     [
         (MORNING, "The counter opens when booking closes, at 12:00 p.m."),
-        (NO_SHOW, "Pickup for Monday, November 9 is over."),
+        (NO_SHOW, "Pickup for Monday, November 9 has ended."),
         (TUESDAY, "Today isn't a pickup day. The next one is Thursday, November 12."),
     ],
 )
@@ -161,15 +161,15 @@ def test_a_closed_day_has_no_counter(db, monday):
 
     problem = refused(db, Problem, lambda: counter.check_walk_in(db, ID_NUMBER, COUNTER))
 
-    assert problem.message == "Monday, November 9 is closed: Snow day"
+    assert problem.message == "The food bank is closed on Monday, November 9. Reason: Snow day"
 
 
 @pytest.mark.parametrize(
     "now, message",
     [
         (PACKING, "Walk-ins are served from 3:30 p.m. to 5:30 p.m., during pickup hours."),
-        (LATE, "Walk-ins are over for today. They're served from 3:30 p.m. to 5:30 p.m., during pickup hours."),
-        (NO_SHOW, "Pickup for Monday, November 9 is over."),
+        (LATE, "Walk-ins have ended for today. They're served from 3:30 p.m. to 5:30 p.m., during pickup hours."),
+        (NO_SHOW, "Pickup for Monday, November 9 has ended."),
     ],
 )
 def test_walk_ins_are_served_only_during_pickup_hours(db, monday, food, sam, now, message):
@@ -283,8 +283,8 @@ def test_a_short_bag_is_filled_from_the_shelf(db, monday, food, sam):
     "choices, message",
     [
         (["lentils", "rice"], "The bag is 1 short, so they can choose 1 thing from the shelf."),
-        (["steel-cut oats"], "Oats: 1 at most, counting all its kinds together."),
-        (["white bread"], "Bread is an extra: add it under Extras."),
+        (["steel-cut oats"], "Up to 1 Oats in total, across all its kinds."),
+        (["white bread"], "Bread is an extra. Please add it under Extras."),
     ],
 )
 def test_a_gap_is_filled_within_the_same_limits(db, monday, food, sam, choices, message):
@@ -315,7 +315,7 @@ def test_extras_are_one_of_each(db, monday, food, sam):
     problem = refused(db, Problem, lambda: counter.hand_over(db, bag.code, ID_NUMBER, [], two_breads, sam, COUNTER))
     counter.hand_over(db, bag.code, ID_NUMBER, [], [food["white bread"].id, food["eggs"].id], sam, COUNTER)
 
-    assert problem.message == "One Bread only: extras are one of each."
+    assert problem.message == "Only one Bread can be given. Extras are limited to one of each."
     assert (food["white bread"].stock, food["eggs"].stock, food["brown bread"].stock) == (4, 4, 5)
     assert db.scalar(select(func.count()).select_from(CounterItem).where(CounterItem.is_extra)) == 2
 
@@ -329,7 +329,7 @@ def test_a_booked_extra_counts_as_the_one_of_each(db, monday, food, sam):
     )
     counter.hand_over(db, bag.code, ID_NUMBER, [], [food["eggs"].id], sam, COUNTER)
 
-    assert problem.message == "One Bread only: extras are one of each."
+    assert problem.message == "Only one Bread can be given. Extras are limited to one of each."
 
 
 @pytest.mark.parametrize(
@@ -388,7 +388,7 @@ def test_a_walk_in_within_30_days_is_refused(db, monday, food, sam):
     checked = counter.check_walk_in(db, ID_NUMBER, COUNTER)
     problem = refused(db, Problem, lambda: counter.record_walk_in(db, ID_NUMBER, False, sam, COUNTER))
 
-    assert (checked.can_serve, checked.why_not) == (False, "Not yet. Their next pickup can be on Monday, November 30.")
+    assert (checked.can_serve, checked.why_not) == (False, "Not eligible yet. Their next pickup can be on Monday, November 30.")
     assert problem.message == checked.why_not
 
 
@@ -397,7 +397,7 @@ def test_a_second_walk_in_the_same_day_is_refused(db, monday, food, sam):
 
     checked = counter.check_walk_in(db, ID_NUMBER, COUNTER)
 
-    assert checked.why_not == "Not yet. Their next pickup can be on Thursday, December 10."
+    assert checked.why_not == "Not eligible yet. Their next pickup can be on Thursday, December 10."
 
 
 def test_a_walk_in_who_booked_today_gets_their_bag_instead(db, monday, food, sam):
@@ -405,7 +405,7 @@ def test_a_walk_in_who_booked_today_gets_their_bag_instead(db, monday, food, sam
 
     checked = counter.check_walk_in(db, ID_NUMBER, COUNTER)
 
-    assert checked.why_not == f"They booked for today: bag {bag.code}, at 3:30 p.m. Hand over that bag instead."
+    assert checked.why_not == f"They have a booking today: bag {bag.code}, at 3:30 p.m. Please hand over that bag instead."
 
 
 def test_a_walk_in_with_a_later_booking_cancels_it_if_the_volunteer_says_so(db, monday, food, sam):
@@ -440,7 +440,7 @@ def test_after_a_walk_in_booking_online_waits_30_days(db, monday, food, sam):
 
     problem = refused(db, Problem, lambda: booking_rules.hold_slot(db, student, first_slot.id, COUNTER))
 
-    assert problem.message == "You can book again from Thursday, December 10."
+    assert problem.message == "You can book your next pickup from Thursday, December 10."
 
 
 # ---------- at the same moment ----------
@@ -552,7 +552,7 @@ def test_a_walk_in_and_an_online_booking_at_the_same_moment(engine, world):
     results = at_the_same_moment(engine, walk_in, book)
 
     assert isinstance(results["second"], Problem)
-    assert results["second"].message.startswith("You can book again from")
+    assert results["second"].message.startswith("You can book your next pickup from")
     with Session(engine) as check:
         assert check.scalar(select(func.count()).select_from(Booking).where(Booking.pickup_day_id.in_(world["days"]))) == 0
 
@@ -567,7 +567,7 @@ def test_the_same_card_at_two_walk_in_desks_at_the_same_moment(engine, world):
     results = at_the_same_moment(engine, walk_in, walk_in)
 
     assert isinstance(results["second"], Problem)
-    assert results["second"].message.startswith("Not yet.")
+    assert results["second"].message.startswith("Not eligible yet.")
     with Session(engine) as check:
         assert check.scalar(select(func.count()).select_from(WalkIn).where(WalkIn.pickup_day_id == world["days"][0])) == 1
 

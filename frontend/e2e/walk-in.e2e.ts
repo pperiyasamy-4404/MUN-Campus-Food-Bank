@@ -16,7 +16,7 @@ test('a first walk-in, signed up in Link2Feed, is served and the visit saved', a
   await page.getByRole('button', { name: 'Check the cards' }).click()
   await expect(page.getByText('They can be served.')).toBeVisible()
   // No food list, just the limits as a reminder.
-  await expect(page.getByText('They choose from the shelf themselves: up to 13 things')).toBeVisible()
+  await expect(page.getByText('They choose from the shelf themselves: up to 13 items')).toBeVisible()
   await expect(page.getByPlaceholder('Find food, like beans')).toHaveCount(0)
 
   // Recorded from lower down: "Walk-in recorded" opens at the top (18 Nov).
@@ -32,7 +32,8 @@ test('a first walk-in, signed up in Link2Feed, is served and the visit saved', a
   await page.getByRole('button', { name: 'Record the walk-in' }).click()
   await page.getByRole('dialog', { name: 'Record this walk-in?' }).getByRole('button', { name: 'Yes, record it' }).click()
   await expect(page.getByRole('heading', { name: 'Walk-in recorded' })).toBeVisible()
-  await expect(page.getByText('The visit is saved in Link2Feed.')).toBeVisible()
+  await expect(page.getByText('Walk-in recorded.')).toBeVisible()
+  await expect(page.getByText('Link2Feed')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Give them a setup code now' })).toHaveCount(0)
   await expectAtTheTop(page)
 })
@@ -46,7 +47,7 @@ test('a walk-in who picked up last week is told when they can come', async ({ pa
   await page.getByRole('button', { name: 'Check the cards' }).click()
 
   await expect(page.getByRole('heading', { name: "Can't be served today" })).toBeVisible()
-  await expect(page.getByText('Not yet. Their next pickup can be on')).toBeVisible()
+  await expect(page.getByText('Not eligible yet. Their next pickup can be on')).toBeVisible()
 })
 
 // 202300021 had food at another food bank 10 days ago: Link2Feed's visit counts (L11).
@@ -58,7 +59,7 @@ test('a visit at another food bank counts at the walk-in desk too', async ({ pag
   await page.getByRole('button', { name: 'Check the cards' }).click()
 
   await expect(page.getByRole('heading', { name: "Can't be served today" })).toBeVisible()
-  await expect(page.getByText('Not yet. Their next pickup can be on')).toBeVisible()
+  await expect(page.getByText('Not eligible yet. Their next pickup can be on')).toBeVisible()
 })
 
 // Someone else's MCP, or a typo in either card: Link2Feed's record doesn't match.
@@ -69,6 +70,6 @@ test("an MCP that isn't on their record stops the walk-in", async ({ page }) => 
   await page.getByLabel('MCP number on their MCP card').fill(demoMcp('202300005'))
   await page.getByRole('button', { name: 'Check the cards' }).click()
 
-  await expect(page.getByRole('alert')).toContainText("That MCP number doesn't match their MUN card in Link2Feed.")
+  await expect(page.getByRole('alert')).toContainText("The MCP number doesn't match this student's record.")
   await expect(page.getByText('They can be served.')).toHaveCount(0)
 })

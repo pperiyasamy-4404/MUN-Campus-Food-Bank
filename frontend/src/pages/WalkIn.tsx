@@ -68,14 +68,14 @@ export function WalkIn() {
   useTopOnNewStep(done ? 'done' : checked === null ? 'check' : checked.can_serve ? 'record' : 'refused')
 
   if (load.state === 'loading') return <Loading shape="page" />
-  if (load.state === 'failed') return <p className="problem">Could not get the counter. Is the server running?</p>
+  if (load.state === 'failed') return <p className="problem">We couldn't load the counter. Please try again in a moment.</p>
   const { page } = load
 
   return (
     <DeskCard
       icon="person"
       title="Walk-in"
-      lead="A student without a booking. Check their MUN card and MCP card, then record the visit."
+      lead="For a student without a booking. Check their MUN card and MCP card, then record the visit."
       steps={['Check their cards', 'Record it']}
       step={step}
     >
@@ -92,7 +92,7 @@ export function WalkIn() {
               Their booking for {showDate(done.cancelled.pickup_date)} (bag {done.cancelled.code}) was cancelled.
             </p>
           )}
-          <p>The visit is saved in Link2Feed. Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
+          <p>Walk-in recorded. Their next pickup can be on {showDate(done.next_pickup_on)}.</p>
           <div className="desk-actions">
             <button type="button" onClick={nextStudent}>
               Next student
@@ -104,7 +104,7 @@ export function WalkIn() {
           <Problem message={problem} />
           <Field
             label="ID number on their MUN card"
-            hint="Type it from the card itself. No card, no food: a student who lost it gets a new MUN card first."
+            hint="Enter the number from the card. A MUN card is required."
             inputMode="numeric"
             value={values.id_number}
             onChange={set('id_number')}
@@ -112,7 +112,6 @@ export function WalkIn() {
           />
           <Field
             label="MCP number on their MCP card"
-            hint="Link2Feed checks it's the same person as the MUN card. Not in Link2Feed yet? Sign them up there first."
             inputMode="numeric"
             value={values.mcp}
             onChange={set('mcp')}
@@ -197,7 +196,7 @@ function RecordWalkIn({
         They can be served.
       </div>
       <p>
-        They choose from the shelf themselves: up to {limits.item_limit} things, at most {limits.max_per_item} of any one
+        They choose from the shelf themselves: up to {limits.item_limit} items, at most {limits.max_per_item} of any one
         food, plus one of each extra.
       </p>
       {checked.cancels && (
@@ -281,7 +280,7 @@ function BookingPausedBox({
   if (state === 'on') {
     return (
       <p className="done-box" role="status">
-        Online booking is back on. Their missed pickups don't count any more.
+        Online booking is back on. Their missed pickups no longer count.
       </p>
     )
   }
@@ -291,7 +290,7 @@ function BookingPausedBox({
         <strong>Their online booking is paused:</strong> {paused.missed} missed pickups in the last year. It comes back
         by itself on {showDate(paused.back_on)}.
       </p>
-      <p>Have a quick word: if they can't come, they can cancel before booking closes. Then you can turn it back on.</p>
+      <p>Please remind them to cancel before booking closes if they can't make it, then turn online booking back on.</p>
       <Problem message={problem} />
       <button
         type="button"

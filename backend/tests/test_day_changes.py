@@ -86,7 +86,7 @@ def test_nobody_can_hold_or_book_a_closed_day(db, monday, food, alex):
 
     refusal = refused(db, Problem, lambda: booking_rules.hold_slot(db, ana, slot.id, OPEN))
 
-    assert refusal.message == "Monday, November 9 is closed: Snow storm"
+    assert refusal.message == "The food bank is closed on Monday, November 9. Reason: Snow storm"
 
 
 def test_students_whose_day_was_closed_can_book_another_day(db, monday, food, alex):
@@ -279,7 +279,7 @@ def test_closing_while_a_student_presses_book_closing_first(engine, world):  # n
         )
 
         assert isinstance(results["second"], Problem)
-        assert results["second"].message.endswith("is closed: Snow storm")
+        assert results["second"].message.endswith("Reason: Snow storm")
         with engine.connect() as check:
             assert check.execute(select(func.count()).select_from(Booking).where(Booking.pickup_day_id == world["day"])).scalar_one() == 0
             assert check.execute(select(Variety.stock).where(Variety.id == world["tin"])).scalar_one() == 1

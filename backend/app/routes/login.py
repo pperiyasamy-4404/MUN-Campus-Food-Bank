@@ -115,7 +115,7 @@ class PasswordLinkIn(BaseModel):
 
 
 class PasswordLinkOut(BaseModel):
-    # Always the same words (L8).
+    # Sent, or sent a moment ago. A mismatch or no email is a 400 with the words.
     message: str
 
 
@@ -131,16 +131,19 @@ def ask_for_a_password_link(
 ) -> PasswordLinkOut:
     """MUN number and MCP: if Link2Feed matches them, a link goes to the email on their record.
 
-    The same answer whatever happened (L8). The email goes after the answer, so the
-    time it takes doesn't tell anyone that it was sent.
+    The answer says what happened (19 Nov evening). The email goes after the answer, so
+    a slow email service never keeps the student waiting.
     """
-    link = password_links.ask_for_a_link(
-        db, details.id_number.get_secret_value(), details.mcp.get_secret_value(), link2feed, client_ip(request), now
-    )
-    db.commit()
-    if link is not None:
-        subject, body = password_links.the_email(link, config.site_url)
-        background.add_task(mailer.send, Email(to=link.to, subject=subject, body=body, sent_at=now))
+    try:
+        link = password_links.ask_for_a_link(
+            db, details.id_number.get_secret_value(), details.mcp.get_secret_value(), link2feed, client_ip(request), now
+        )
+    finally:
+        db.commit()  # a wrong try counts even though the answer is a refusal
+    if link is None:
+        return PasswordLinkOut(message=password_links.SENT_ALREADY)
+    subject, body = password_links.the_email(link, config.site_url)
+    background.add_task(mailer.send, Email(to=link.to, subject=subject, body=body, sent_at=now))
     return PasswordLinkOut(message=password_links.SENT)
 
 

@@ -310,7 +310,7 @@ def test_too_many_tries_says_how_long_to_wait(client, db):
 
     assert response.status_code == 429
     assert response.headers["retry-after"] == "900"
-    assert response.json() == {"detail": "Too many wrong tries. Try again in 15 minutes."}
+    assert response.json() == {"detail": "Too many attempts. Please try again in 15 minutes."}
 
 
 def test_a_strangers_wrong_tries_do_not_keep_the_student_waiting(client, db):
@@ -329,7 +329,7 @@ def test_a_strangers_wrong_tries_do_not_keep_the_student_waiting(client, db):
 @pytest.mark.parametrize(
     "body, message",
     [
-        ({"id_number": "2023", "password": PASSWORD}, "Enter the 9 digits on your MUN card."),
+        ({"id_number": "2023", "password": PASSWORD}, "Enter the 9-digit number from your MUN card."),
         ({"id_number": "2023 98765", "password": "x" * 129}, "A password can be at most 128 characters."),
     ],
 )
