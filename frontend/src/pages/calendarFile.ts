@@ -39,7 +39,7 @@ export function calendarFile(booking: CalendarBooking, cancelUntilWords: string,
     `DTEND:${utc(booking.ends_at)}`,
     `SUMMARY:${text(`Pickup, code ${booking.code}`)}`,
     `DESCRIPTION:${text(
-      `Say code ${booking.code} at the counter and bring your MUN card. Can't come? Cancel on the booking page until ${cancelUntilWords}`,
+      `Give code ${booking.code} at the counter and bring your MUN card. Can't make it? Cancel on the booking page until ${cancelUntilWords}`,
       // No full stop: the time ends in "p.m." already.
     )}`,
     // The phone's own alarm, an hour before: set by the student's calendar, not sent by us.

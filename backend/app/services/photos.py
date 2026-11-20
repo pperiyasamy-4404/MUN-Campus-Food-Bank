@@ -57,7 +57,7 @@ def redrawn(data: bytes, content_type: str) -> bytes:
                 raise _CantRead
             # Read from the header, before the pixels: a small file can hold a huge picture.
             if image.width * image.height > MOST_PIXELS:
-                raise Problem("That photo has too many pixels. Use a smaller copy, like one a phone shares.")
+                raise Problem("That photo is too large. Please use a smaller copy.")
             # Phones often save a photo sideways and say "turn me" in the hidden details.
             upright = ImageOps.exif_transpose(image)
             if kind == "JPEG" and upright.mode not in ("RGB", "L"):
@@ -66,9 +66,9 @@ def redrawn(data: bytes, content_type: str) -> bytes:
             # No exif= here, so none is written: only the pixels are kept.
             upright.save(out, kind, quality=85)
     except (_CantRead, OSError, SyntaxError, ValueError, Image.DecompressionBombError):
-        raise Problem("That photo couldn't be read. Use a JPEG, PNG or WebP photo.") from None
+        raise Problem("That photo couldn't be read. Please use a JPEG, PNG or WebP photo.") from None
     if out.tell() > MOST_BYTES:
-        raise Problem("That photo is too big. Use one of 2 MB or less: a phone can share a smaller copy.")
+        raise Problem("That photo is too large. Please use one that is 2 MB or smaller.")
     return out.getvalue()
 
 
@@ -79,12 +79,12 @@ class _CantRead(Exception):
 def set_photo(db: Session, item_id: int, data: bytes, now: datetime) -> ItemPhoto:
     """Add or replace an item's photo."""
     if db.get(Item, item_id) is None:
-        raise NotFound("There's no item with that number.")
+        raise NotFound("That item couldn't be found. Please reload the page.")
     if len(data) > MOST_BYTES:
-        raise Problem("That photo is too big. Use one of 2 MB or less: a phone can share a smaller copy.")
+        raise Problem("That photo is too large. Please use one that is 2 MB or smaller.")
     content_type = picture_type(data)
     if content_type is None:
-        raise Problem("Use a JPEG, PNG or WebP photo.")
+        raise Problem("Please use a JPEG, PNG or WebP photo.")
     data = redrawn(data, content_type)
     photo = db.get(ItemPhoto, item_id)
     if photo is None:

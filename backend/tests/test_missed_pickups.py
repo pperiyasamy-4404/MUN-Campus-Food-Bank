@@ -29,7 +29,7 @@ COUNTER = datetime(2026, 11, 9, 19, 10, tzinfo=UTC)  # Monday 3:40 pm: walk-ins 
 NO_SHOW = datetime(2026, 11, 9, 21, 30, tzinfo=UTC)  # Monday 6:00 pm
 AFTER = datetime(2026, 11, 9, 21, 45, tzinfo=UTC)  # Monday 6:15 pm
 
-PAUSED_FROM = "Online booking is paused: you missed 3 pickups in the last year."
+PAUSED_FROM = "Online booking is paused because you've missed 3 pickups in the last 12 months."
 
 
 @pytest.fixture
@@ -128,7 +128,7 @@ def test_three_misses_in_a_year_pause_online_booking(db, monday, student):
         booking_rules.hold_slot(db, student, first_slot(db, monday).id, OPEN)
     assert refusal.value.message.startswith(PAUSED_FROM)
     assert "You can still come as a walk-in" in refusal.value.message
-    assert refusal.value.message.endswith("or it comes back by itself on Tuesday, January 12.")
+    assert "Online booking will be available again on Tuesday, January 12" in refusal.value.message
 
 
 def test_a_miss_counts_for_365_days_then_drops_off(db, student):
@@ -145,14 +145,14 @@ def test_the_page_says_a_note_after_one_miss_and_a_warning_after_two(db, student
     level, words = missed_pickups.student_saying(standing(db, student))
     assert level == "note"
     assert words == (
-        "You missed your pickup on Friday, October 9. A missed pickup counts for a year, and 3 pause online "
-        "booking. If you can't come, cancel before booking closes."
+        "You missed your pickup on Friday, October 9. Missed pickups count for 12 months, and 3 will pause online "
+        "booking. If you can't make it, please cancel before booking closes."
     )
 
     missed(db, student, 10)
     level, words = missed_pickups.student_saying(standing(db, student))
     assert level == "warning"
-    assert words.startswith("You've missed 2 pickups in the last year. One more pauses online booking")
+    assert words.startswith("You've missed 2 pickups in the last 12 months. One more will pause online booking")
 
 
 def test_excused_and_forgiven_misses_dont_count(db, student):

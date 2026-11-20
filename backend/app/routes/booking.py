@@ -183,21 +183,21 @@ def bag_news(booking: Booking, day: PickupDay, slot: Slot, now: datetime) -> str
 def if_you_cant_come(settings) -> str:
     """What happens to a bag nobody picks up, and whether it counts against them (F1, 18 Nov)."""
     gap = (
-        f" It also counts like a pickup, so you'd wait {settings.pickup_gap_days} days to book again."
+        f" It also counts as a pickup, so you'd need to wait {settings.pickup_gap_days} days to book again."
         if settings.no_shows_count
         else ""
     )
     if settings.no_show_limit > 0:
         # Not "you don't need to do anything" any more: a miss counts (18 Nov).
         return (
-            "If you can't come, your food goes back on the shelf for others, but it counts as a missed pickup: "
-            f"{settings.no_show_limit} in a year pause online booking.{gap}"
+            "If you can't make it, your food will go to someone else, but it will count as a missed pickup. "
+            f"{settings.no_show_limit} missed pickups within 12 months pause online booking.{gap}"
         )
     if gap:
-        return f"If you can't come, you don't need to do anything: your food goes back on the shelf for others.{gap}"
+        return f"If you can't make it, you don't need to do anything. Your food will go to someone else.{gap}"
     return (
-        "If you can't come, you don't need to do anything: your food goes back on the shelf for others. "
-        "A missed pickup doesn't count against you."
+        "If you can't make it, you don't need to do anything. Your food will go to someone else, "
+        "and a missed pickup won't count against you."
     )
 
 

@@ -155,7 +155,7 @@ export function StyleGuide() {
         </div>
         <p className="notice">Booking for Monday, November 16 closes at 12:00 p.m.</p>
         <p className="problem" role="alert">
-          Sorry, Chunk chicken has just run out. Choose something else.
+          Sorry, Chunk chicken just ran out. Please choose something else.
         </p>
       </section>
 

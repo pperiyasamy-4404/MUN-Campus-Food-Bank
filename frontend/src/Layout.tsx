@@ -137,7 +137,7 @@ export function Layout() {
         </p>
       )}
       {me.state === 'failed' && online && (
-        <p className="problem banner">Could not reach the server. Is it running?</p>
+        <p className="problem banner">We can't connect right now. Please try again in a moment.</p>
       )}
       {/* Changing page (13 Nov night): the old page fades and lifts away, and the new one
           rises in (React's <ViewTransition>, styled as "page" in motion.css). The header

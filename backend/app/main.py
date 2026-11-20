@@ -117,24 +117,24 @@ def plain_words(error: dict) -> str:
     if kind not in PYDANTIC_CHECKS:
         return error["msg"]
     if kind == "missing":
-        return "This box is needed."
+        return "This field is required."
     if kind.startswith(("int_", "float_", "decimal_")):
-        return "Type a whole number." if kind.startswith("int_") else "Type a number."
+        return "Enter a whole number." if kind.startswith("int_") else "Enter a number."
     if kind in ("greater_than_equal", "greater_than"):
-        return f"Type a number of {limits.get('ge', limits.get('gt'))} or more."
+        return f"Enter a number of {limits.get('ge', limits.get('gt'))} or more."
     if kind in ("less_than_equal", "less_than"):
-        return f"Type a number of {limits.get('le', limits.get('lt'))} or less."
+        return f"Enter a number of {limits.get('le', limits.get('lt'))} or less."
     if kind == "string_too_short":
-        return "This box is needed." if limits.get("min_length") == 1 else f"Use at least {limits.get('min_length')} characters."
+        return "This field is required." if limits.get("min_length") == 1 else f"Use at least {limits.get('min_length')} characters."
     if kind == "string_too_long":
         return f"Use at most {limits.get('max_length')} characters."
     if kind.startswith(("date_", "datetime_")):
-        return "Type a date."
+        return "Enter a date."
     if kind.startswith("time_"):
-        return "Type a time, like 3:30 PM."
+        return "Enter a time, like 3:30 PM."
     if kind.startswith("bool_"):
         return "Choose yes or no."
-    return "Check what's typed in this box."
+    return "Please check this field."
 
 
 @app.exception_handler(Exception)
@@ -225,7 +225,7 @@ async def only_from_this_site(request: Request, call_next):
         if (fetch_site is not None and fetch_site != "same-origin") or (
             fetch_site is None and origin is not None and origin != this_site
         ):
-            return JSONResponse({"detail": "This came from another website, so it was refused."}, status_code=403)
+            return JSONResponse({"detail": "This request was blocked for security reasons."}, status_code=403)
     return await call_next(request)
 
 

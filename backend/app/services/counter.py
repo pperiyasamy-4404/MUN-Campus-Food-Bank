@@ -83,12 +83,12 @@ def why_counter_closed(db: Session, day: PickupDay | None, now: datetime) -> str
         )
         return "Today isn't a pickup day." + (f" The next one is {say_day(upcoming)}." if upcoming else "")
     if day.closed_at is not None:
-        return f"{say_day(day.pickup_date)} is closed: {day.closed_reason}"
+        return f"The food bank is closed on {say_day(day.pickup_date)}. Reason: {day.closed_reason}"
     if now < day.booking_closes_at:
         # No full stop: the time ends in "p.m." already.
         return f"The counter opens when booking closes, at {say_clock(day.booking_closes_at)}"
     if now >= day.no_show_at:
-        return f"Pickup for {say_day(day.pickup_date)} is over."
+        return f"Pickup for {say_day(day.pickup_date)} has ended."
     return None
 
 
@@ -105,7 +105,7 @@ def why_walk_ins_closed(db: Session, day: PickupDay | None, now: datetime) -> st
     if now < day.pickup_starts_at:
         return f"Walk-ins are served {hours}"
     if now >= day.pickup_ends_at:
-        return f"Walk-ins are over for today. They're served {hours}"
+        return f"Walk-ins have ended for today. They're served {hours}"
     return None
 
 
@@ -150,12 +150,12 @@ def _check_shelf_food(
     """
     chosen_ids = [choice.variety_id for choice in choices]
     if len(set(chosen_ids)) != len(chosen_ids) or len(set(extras)) != len(extras):
-        raise Problem("Each kind of food can be listed once.")
+        raise Problem("Each food can only be added once.")
     if any(choice.quantity < 1 for choice in choices):
-        raise Problem("Choose at least 1 of each thing on the list.")
+        raise Problem("Each food on the list needs a quantity of at least 1.")
     found = _look_up(db, chosen_ids + extras)
     if any(variety_id not in found for variety_id in chosen_ids + extras):
-        raise NotFound("Some of that food isn't on the list any more. Please reload the page.")
+        raise NotFound("Some of that food is no longer available. Please reload the page.")
 
     for variety_id in chosen_ids + extras:
         variety, item = found[variety_id]
@@ -167,11 +167,11 @@ def _check_shelf_food(
     for choice in choices:
         variety, item = found[choice.variety_id]
         if item.is_extra:
-            raise Problem(f"{item.name} is an extra: add it under Extras.")
+            raise Problem(f"{item.name} is an extra. Please add it under Extras.")
         counts[item.id] += choice.quantity
         if counts[item.id] > settings.max_per_item:
             limit = settings.max_per_item
-            raise Problem(f"{item.name}: {limit} at most, counting all its kinds together.")
+            raise Problem(f"Up to {limit} {item.name} in total, across all its kinds.")
 
     # E3: one variety of each extra item, like one bread. The database keeps this too.
     extra_items: set[int] = set()
@@ -181,7 +181,7 @@ def _check_shelf_food(
             raise Problem(f"{variety.name} isn't an extra.")
         # A bread booked with the bag counts too (extras are booked since 15 Nov).
         if item.id in extra_items or in_bag[item.id] > 0:
-            raise Problem(f"One {item.name} only: extras are one of each.")
+            raise Problem(f"Only one {item.name} can be given. Extras are limited to one of each.")
         extra_items.add(item.id)
     return found
 
@@ -377,13 +377,13 @@ def _why_not_walk_in(
     """
     allowed_on = _latest(booking_rules.next_pickup_allowed_on(db, student, settings), link2feed_allows)
     if allowed_on is not None and day.pickup_date < allowed_on:
-        return f"Not yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}.", None
+        return f"Not eligible yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}.", None
     upcoming = booking_rules.upcoming_booking(db, student)
     if upcoming is not None and upcoming.pickup_day_id == day.id:
         slot = db.get(Slot, upcoming.slot_id)
         # No full stop after the time: it ends in "p.m." already.
         return (
-            f"They booked for today: bag {upcoming.code}, at {say_clock(slot.starts_at)} Hand over that bag instead.",
+            f"They have a booking today: bag {upcoming.code}, at {say_clock(slot.starts_at)} Please hand over that bag instead.",
             None,
         )
     return None, upcoming
@@ -412,7 +412,7 @@ def check_walk_in(db: Session, id_number: str, now: datetime, link2feed_allows: 
     if student is None:
         allowed_on = link2feed_allows
         if allowed_on is not None and day.pickup_date < allowed_on:
-            why_not = f"Not yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}."
+            why_not = f"Not eligible yet. Their next pickup can be on {say_day(booking_rules.first_pickup_day_from(db, allowed_on))}."
             return WalkInCheck(can_serve=False, why_not=why_not, new_account=True)
         return WalkInCheck(
             can_serve=True, why_not=None, new_account=True, next_pickup_on=_next_pickup_if_served(db, day, settings)

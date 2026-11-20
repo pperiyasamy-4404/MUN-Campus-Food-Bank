@@ -71,9 +71,9 @@ export function nextMove(m: Moment): Move {
   return 'wait'
 }
 
-/** "You were away for 3 minutes, so your time was let go." */
+/** "You were inactive for 3 minutes, so your time was released." */
 export function awaySaying(idleMinutes: number): string {
-  return `You were away for ${idleMinutes === 1 ? '1 minute' : `${idleMinutes} minutes`}, so your time was let go.`
+  return `You were inactive for ${idleMinutes === 1 ? '1 minute' : `${idleMinutes} minutes`}, so your time was released.`
 }
 
 /**

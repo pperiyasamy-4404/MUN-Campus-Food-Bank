@@ -80,7 +80,7 @@ def test_a_hand_over_is_marked_saved_in_link2feed(client, setup, link2feed):
 def test_a_real_hand_over_cant_be_fixed_back(client, setup, link2feed):
     """L14: it's in Link2Feed, and both cards were checked, so a wrong bag is almost impossible."""
     code = setup["handed_over"].code
-    said = f"Bag {code} was handed over with both cards checked, and the visit is in Link2Feed, so it can't be changed here."
+    said = f"Bag {code}'s pickup has been recorded, so it can't be changed."
 
     response = client.post(f"/api/fixes/{setup['handed_over'].id}/no-show")
 

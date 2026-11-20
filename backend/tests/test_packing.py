@@ -294,7 +294,7 @@ def test_a_late_bag_can_be_packed_until_the_no_show_time(db, monday, food, sam):
     problem = refused(db, Problem, lambda: packing.pack(db, late.id, [], [], [], sam, NO_SHOW))
 
     assert bag.status == "packed"
-    assert problem.message == "Pickup for Monday, November 9 is over."
+    assert problem.message == "Pickup for Monday, November 9 has ended."
 
 
 def test_a_closed_day_is_not_packed(db, monday, food, sam):
@@ -303,7 +303,7 @@ def test_a_closed_day_is_not_packed(db, monday, food, sam):
 
     problem = refused(db, Problem, lambda: packing.pack(db, bag.id, [], [], [], sam, PACKING))
 
-    assert problem.message == "Monday, November 9 is closed: Snow day"
+    assert problem.message == "The food bank is closed on Monday, November 9. Reason: Snow day"
 
 
 # ---------- what Packed saves ----------
@@ -516,7 +516,7 @@ def test_a_bag_that_was_handed_over_cannot_be_unpacked(db, monday, food, sam):
 
     problem = refused(db, NotPacked, lambda: packing.unpack(db, bag.id, sam, PACKING))
 
-    assert problem.message == f"Bag {bag.code} was picked up already, so Packed can't be undone."
+    assert problem.message == f"Bag {bag.code} has already been picked up, so Packed can't be undone."
 
 
 def test_undo_ends_at_the_no_show_time(db, monday, food, sam):
@@ -525,7 +525,7 @@ def test_undo_ends_at_the_no_show_time(db, monday, food, sam):
 
     problem = refused(db, Problem, lambda: packing.unpack(db, bag.id, sam, NO_SHOW))
 
-    assert problem.message == "Pickup for Monday, November 9 is over."
+    assert problem.message == "Pickup for Monday, November 9 has ended."
 
 
 # ---------- the queue and its flags (U7) ----------

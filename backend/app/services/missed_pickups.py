@@ -94,9 +94,9 @@ def _pickups(count: int) -> str:
 def paused_saying(now_standing: Standing) -> str:
     """Why online booking is paused, for the student, in words."""
     return (
-        f"Online booking is paused: you missed {_pickups(now_standing.count)} in the last year. "
-        "You can still come as a walk-in during pickup hours. A volunteer can turn online booking back on, "
-        f"or it comes back by itself on {say_day(now_standing.back_on)}."
+        f"Online booking is paused because you've missed {_pickups(now_standing.count)} in the last 12 months. "
+        "You can still come as a walk-in during pickup hours. Online booking will be available again on "
+        f"{say_day(now_standing.back_on)}, or a volunteer at the counter can turn it back on sooner."
     )
 
 
@@ -120,13 +120,13 @@ def student_saying(now_standing: Standing) -> tuple[str, str] | None:
     if now_standing.count == now_standing.limit - 1:
         return (
             "warning",
-            f"You've missed {_pickups(now_standing.count)} in the last year. One more pauses online booking, "
-            "though you can still come as a walk-in. If you can't come, cancel before booking closes.",
+            f"You've missed {_pickups(now_standing.count)} in the last 12 months. One more will pause online booking, "
+            "but you can still come as a walk-in. If you can't make it, please cancel before booking closes.",
         )
     return (
         "note",
-        f"You missed your pickup on {say_day(now_standing.last_missed_on)}. A missed pickup counts for a year, "
-        f"and {now_standing.limit} pause online booking. If you can't come, cancel before booking closes.",
+        f"You missed your pickup on {say_day(now_standing.last_missed_on)}. Missed pickups count for 12 months, "
+        f"and {now_standing.limit} will pause online booking. If you can't make it, please cancel before booking closes.",
     )
 
 
@@ -169,13 +169,13 @@ def excuse(db: Session, booking_id: int, excused: bool, staff: Staff, now: datet
     """
     booking = db.get(Booking, booking_id)
     if booking is None:
-        raise NotFound("There's no bag with that number.")
+        raise NotFound("That bag couldn't be found. Please reload the page.")
     locks.student(db, booking.student_id)
     row = db.scalar(select(MissedPickup).where(MissedPickup.booking_id == booking_id))
     if booking.status != "no_show" or row is None:
         raise Problem(f"Bag {booking.code} isn't a missed pickup that counts, so there's nothing to excuse.")
     if row.forgiven_at is not None:
-        raise Problem(f"Bag {booking.code} doesn't count any more: online booking was turned back on at the counter.")
+        raise Problem(f"Bag {booking.code} no longer counts, because online booking was turned back on at the counter.")
     if (row.excused_at is not None) == excused:
         return
     row.excused_at = now if excused else None

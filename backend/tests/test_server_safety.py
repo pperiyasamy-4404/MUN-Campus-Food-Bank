@@ -90,7 +90,7 @@ def test_a_change_sent_from_another_website_is_refused(client, headers):
     answer = client.post("/api/logout", headers=headers)
 
     assert answer.status_code == 403
-    assert answer.json() == {"detail": "This came from another website, so it was refused."}
+    assert answer.json() == {"detail": "This request was blocked for security reasons."}
 
 
 @pytest.mark.parametrize(

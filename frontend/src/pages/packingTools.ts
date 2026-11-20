@@ -129,9 +129,9 @@ export function outcomeWords(outcome: Outcome, item: string, replaces: string | 
     case 'not_on_shelf':
       return 'Out of stock'
     case 'none_left':
-      return 'Skipped: none left that nobody booked'
+      return "Skipped. None left that isn't already booked."
     case 'already_has_item':
-      return `Skipped: the bag already has ${item}`
+      return `Skipped. The bag already has ${item}.`
     case 'not_needed':
       return 'Not needed'
   }

@@ -77,7 +77,7 @@ def test_an_mcp_must_be_12_digits(client, setup):
     response = check(client, "1002003004")
 
     assert response.status_code == 422
-    assert response.json()["detail"][0]["msg"] == "Enter the 12 digits on your MCP card."
+    assert response.json()["detail"][0]["msg"] == "Enter the 12-digit number from your MCP card."
 
 
 def test_someone_elses_mcp_says_the_same_as_nobodys(client, setup, link2feed):
@@ -112,7 +112,7 @@ def test_five_wrong_tries_then_a_wait(client, setup):
     response = check(client)  # even the right one
 
     assert response.status_code == 429
-    assert response.json() == {"detail": "Too many wrong tries. Try again in 15 minutes."}
+    assert response.json() == {"detail": "Too many attempts. Please try again in 15 minutes."}
     assert response.headers["Retry-After"] == "900"
 
 
@@ -135,7 +135,7 @@ def test_a_visit_at_another_food_bank_counts(client, setup, link2feed):
     assert checked.json()["next_pickup_allowed_on"] == "2026-12-07"  # Saturday 5th: Monday 7th is the first pickup day
     assert client.get("/api/my-booking").json()["next_pickup_allowed_on"] == "2026-12-07"
     assert response.status_code == 400
-    assert response.json() == {"detail": "You can book again from Monday, December 7."}
+    assert response.json() == {"detail": "You can book your next pickup from Monday, December 7."}
 
 
 def test_an_old_visit_doesnt_stop_them(client, setup, link2feed):

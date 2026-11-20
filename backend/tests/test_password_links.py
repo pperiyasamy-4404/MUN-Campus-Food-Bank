@@ -1,8 +1,8 @@
 """A first or forgotten password, by email (rules L7, L8, L2).
 
 The student types their MUN number and MCP. If Link2Feed matches them, a one-time
-link goes to the email on their Link2Feed record. The page says the same thing
-whatever happened.
+link goes to the email on their Link2Feed record. Since 19 Nov evening the page says
+what happened: sent, no match, or no email on the record.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from app.models import AuditLog, Student
 from app.security.keyed_hash import id_hash
-from app.services.password_links import LINK_GONE, SENT
+from app.services.password_links import LINK_GONE, NO_EMAIL, NO_MATCH, SENT, SENT_ALREADY
 from tests.helpers import ID_NUMBER, OTHER_ID_NUMBER, PASSWORD, add, make_staff, mcp_of, sign_up, stop_the_clock_at
 from tests.test_privacy import every_log_line, every_row_as_text  # noqa: F401 (a fixture)
 
@@ -49,7 +49,7 @@ def test_a_link_goes_to_the_email_on_their_link2feed_record(client, setup, maile
     assert (response.status_code, response.json()) == (200, {"message": SENT})
     [email] = mailer.inbox()
     assert email.to == EMAIL
-    assert email.subject == "Choose your Campus Food Bank password"
+    assert email.subject == "Set your Campus Food Bank password"
     assert "http://localhost:5173/set-password#" in email.body
 
 
@@ -111,25 +111,29 @@ def test_a_made_up_link_does_nothing(client, setup):
     assert choose(client, "x" * 500).status_code == 410
 
 
-def test_the_same_answer_whatever_was_typed(client, setup, link2feed, mailer):
-    """L8: someone else's MCP, an MCP nobody has, and a record with no email all say
-    what the right numbers say. Only the right ones send an email."""
+def test_each_answer_says_what_happened(client, setup, link2feed, mailer):
+    """19 Nov evening (Prakash, changing L8): someone else's MCP and an MCP nobody has say
+    the numbers don't match, a record with no email says so, and only the right numbers
+    send an email."""
     link2feed.add_person("777777777777", "202377777", None)
-    answers = [
-        ask(client, ID_NUMBER, mcp=mcp_of(OTHER_ID_NUMBER)),
-        ask(client, ID_NUMBER, mcp="999999999999"),
-        ask(client, "202377777", mcp="777777777777"),
-        ask(client),
-    ]
 
-    assert {(response.status_code, response.text) for response in answers} == {(200, answers[-1].text)}
+    someone_elses = ask(client, ID_NUMBER, mcp=mcp_of(OTHER_ID_NUMBER))
+    nobodys = ask(client, ID_NUMBER, mcp="999999999999")
+    no_email = ask(client, "202377777", mcp="777777777777")
+    right = ask(client)
+
+    assert (someone_elses.status_code, someone_elses.json()) == (400, {"detail": NO_MATCH})
+    assert (nobodys.status_code, nobodys.json()) == (400, {"detail": NO_MATCH})
+    assert (no_email.status_code, no_email.json()) == (400, {"detail": NO_EMAIL})
+    assert (right.status_code, right.json()) == (200, {"message": SENT})
     assert [email.to for email in mailer.inbox()] == [EMAIL]
 
 
 def test_one_email_every_2_minutes(client, setup, mailer):
     """So nobody can fill someone's inbox. A new link replaces the one before."""
     ask(client)
-    ask(client)
+    again = ask(client)
+    assert again.json() == {"message": SENT_ALREADY}
     assert len(mailer.inbox()) == 1
     first = secret_in(mailer.inbox()[0])
 

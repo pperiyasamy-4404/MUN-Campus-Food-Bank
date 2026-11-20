@@ -228,7 +228,7 @@ function StudentBooking({ page }: { page: Page }) {
               reload()
             }}
             onTimeUp={(hold, message) =>
-              navigate('/', { state: { ranOut: { hold, message: message ?? 'Your time ran out and was released.' } } })
+              navigate('/', { state: { ranOut: { hold, message: message ?? 'Your time has expired and was released.' } } })
             }
             onStartOver={() => navigate('/')}
             onFoodChanged={() => reload({ food: true })}
@@ -361,7 +361,7 @@ function CheckMcp({ onChecked, onLoggedOut }: { onChecked: () => void; onLoggedO
         <Problem message={problem} />
         <Field
           label="MCP number"
-          hint="12 digits, on your MCP card."
+          hint="The 12-digit number on your MCP card."
           inputMode="numeric"
           autoComplete="off"
           maxLength={20}
@@ -429,7 +429,7 @@ const JUST_TAKEN_MS = 4_000
 const STATUS_TEXT: Record<BookingStatus, string> = {
   not_open_yet: 'Booking not open yet',
   open: 'Booking open',
-  booking_over: 'Booking over',
+  booking_over: 'Booking closed',
   day_closed: 'Day closed',
 }
 
@@ -595,7 +595,7 @@ function ChooseTime({
       )}
       {days.length === 0 && (
         <Empty icon="calendar" title="No pickup days coming up">
-          New days appear a week ahead. Check back soon.
+          New pickup days are added a week ahead. Please check back soon.
         </Empty>
       )}
       {/* Once, at the top, for a student inside the pickup gap (UX review B2, 15 Nov). */}
@@ -674,7 +674,7 @@ function DayChoices({
     return (
       <p className="muted">
         {cancelled.you_cancelled ? 'You cancelled your booking for this day' : 'Your booking for this day was cancelled'}, so
-        it can't be booked again. You can book a later day.
+        this day can't be booked again. Please choose a later day.
       </p>
     )
   }
@@ -821,7 +821,7 @@ function YourBooking({
       await navigator.clipboard.writeText(booking.code)
       toast(`Code ${booking.code} copied`)
     } catch {
-      toast(`Couldn't copy it. Your code is ${booking.code}`, 'info')
+      toast(`Couldn't copy the code. Your code is ${booking.code}.`, 'info')
     }
   }
 
@@ -837,7 +837,7 @@ function YourBooking({
 
   function addToCalendar() {
     saveCalendarFile(booking, showDayAndClock(booking.cancel_until))
-    toast('Calendar file made. Open it to add the pickup to your calendar.', 'info')
+    toast('Calendar file downloaded. Open it to add your pickup to your calendar.', 'info')
   }
 
   return (
@@ -871,7 +871,7 @@ function YourBooking({
         <p>
           <strong>{showDayAndClock(booking.starts_at)}</strong>
         </p>
-        <p>Say this code at the counter, and bring your MUN card: the volunteer checks it before handing over your bag.</p>
+        <p>Give this code at the counter and bring your MUN card. A volunteer will check your card before handing over your bag.</p>
         {/* Where to go (UX review, 15 Nov: a first-time booker had to guess). */}
         <p className="where-to-go">
           <strong>Where:</strong> {FOOD_BANK.room} ({FOOD_BANK.detail.toLowerCase()})
@@ -899,7 +899,7 @@ function YourBooking({
       )}
       {booking.substitutes.length > 0 && (
         <>
-          <h3>If something is gone, use these, in this order</h3>
+          <h3>Your backups, in order</h3>
           <ol className="booked-list">
             {booking.substitutes.map((line) => (
               <li key={line.rank}>
@@ -925,7 +925,7 @@ function YourBooking({
           </ul>
         </>
       )}
-      <h2>Can't come?</h2>
+      <h2>Can't make it?</h2>
       <Problem message={problem} />
       {booking.can_cancel ? (
         <>
@@ -940,8 +940,8 @@ function YourBooking({
       ) : (
         // Before 15 Nov: "please tell the food bank", with no way to (UX review).
         <p>
-          Cancelling has closed, because the bags are being packed.{' '}
-          {booking.if_you_cant_come ?? "If you can't come, your food goes back on the shelf for others."}
+          Cancellations have closed because bags are being packed.{' '}
+          {booking.if_you_cant_come ?? "If you can't make it, your food will go to someone else."}
         </p>
       )}
       <p className="muted">
@@ -999,7 +999,7 @@ function CancelBooking({
       <div className="confirm-body">
         <h2 id={title}>Cancel your booking?</h2>
         <p>
-          Your food and your time for <strong>{day}</strong> go back for someone else.
+          Your time and food for <strong>{day}</strong> will be released for other students.
         </p>
         <p>You won't be able to book that day again, but you can book a later day.</p>
         <div className="confirm-actions">

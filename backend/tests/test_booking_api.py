@@ -117,7 +117,7 @@ def test_pressing_book_twice(client, db, setup):
     again = client.post("/api/bookings", json=order)
 
     assert again.status_code == 409
-    assert again.json() == {"detail": f"You're booked already. Your code is {code}."}
+    assert again.json() == {"detail": f"You're already booked. Your code is {code}."}
 
 
 def test_a_quantity_must_be_at_least_1(client, db, setup):
@@ -161,7 +161,7 @@ def test_a_hold_that_ran_out_is_gone(client, db, setup):
     response = client.post("/api/bookings", json={"items": [{"variety_id": setup["rice"].id}]})
 
     assert response.status_code == 410
-    assert response.json() == {"detail": "Your 10 minutes ran out, so the time was let go. Choose a time again."}
+    assert response.json() == {"detail": "Your 10 minutes are up, so your time was released. Please choose a time again."}
 
 
 def test_booking_closed_early_while_holding_goes_back_to_the_times(client, db, setup):
@@ -180,7 +180,7 @@ def test_booking_closed_early_while_holding_goes_back_to_the_times(client, db, s
     response = client.post("/api/bookings", json={"items": [{"variety_id": setup["rice"].id}]})
 
     assert response.status_code == 410
-    assert response.json() == {"detail": "Booking for Monday, November 9 is over."}
+    assert response.json() == {"detail": "Booking for Monday, November 9 has closed."}
     assert mine(client)["hold"] is None
 
 
@@ -194,7 +194,7 @@ def test_a_day_closed_while_holding_goes_back_to_the_times(client, db, setup):
     response = client.post("/api/bookings", json={"items": [{"variety_id": setup["rice"].id}]})
 
     assert response.status_code == 410
-    assert response.json() == {"detail": "Monday, November 9 is closed: Snow storm"}
+    assert response.json() == {"detail": "The food bank is closed on Monday, November 9. Reason: Snow storm"}
     assert mine(client)["hold"] is None
 
 
@@ -209,8 +209,8 @@ def test_the_booking_page_says_where_the_bag_is(client, db, setup):
     assert booking["news"] == "Your bag is being packed."
     # Not "you don't need to do anything" since 18 Nov: a missed pickup counts toward the pause.
     assert booking["if_you_cant_come"] == (
-        "If you can't come, your food goes back on the shelf for others, but it counts as a missed pickup: "
-        "3 in a year pause online booking."
+        "If you can't make it, your food will go to someone else, but it will count as a missed pickup. "
+        "3 missed pickups within 12 months pause online booking."
     )
 
     bag = db.scalars(select(Booking).where(Booking.code == booking["code"])).one()

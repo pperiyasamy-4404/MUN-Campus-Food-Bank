@@ -26,8 +26,8 @@ PASS_COOKIE = "link2feed_pass"
 # Long enough to type the MCP before booking opens at 5 pm, and come back to it.
 PASS_LIFETIME = timedelta(hours=2)
 
-TYPE_YOUR_MCP = "Please type your MCP number first."
-TYPE_IT_AGAIN = "Please type your MCP number again. The check lasts 2 hours."
+TYPE_YOUR_MCP = "Please enter your MCP number first."
+TYPE_IT_AGAIN = "For your security, please enter your MCP number again."
 
 
 class CheckAgain(Problem):

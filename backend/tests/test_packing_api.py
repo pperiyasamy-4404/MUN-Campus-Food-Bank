@@ -136,7 +136,7 @@ def test_a_plan_that_changed_answers_409(client, db, setup):
     )
 
     assert response.status_code == 409
-    assert response.json()["detail"].startswith("The substitutes changed while you packed")
+    assert response.json()["detail"].startswith("The substitutes changed while you were packing")
 
 
 def test_food_that_ran_out_shows_on_the_bag_and_the_stock_page_until_counted(client, db, setup):

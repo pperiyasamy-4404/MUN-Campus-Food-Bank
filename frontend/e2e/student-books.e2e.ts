@@ -17,12 +17,12 @@ test('a student who walks away loses the held time, after a warning', async ({ p
 
   const warning = page.getByRole('alertdialog', { name: 'Are you still there?' })
   await waitWithoutDoingAnything(page, () => warning.isVisible())
-  await expect(warning).toContainText("You'll lose your time")
+  await expect(warning).toContainText('will be released in')
   await warning.getByRole('button', { name: "I'm still here" }).click()
   await expect(warning).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Choose your food' })).toBeVisible()
 
-  const away = page.getByText('You were away for 3 minutes, so your time was let go.')
+  const away = page.getByText('You were inactive for 3 minutes, so your time was released.')
   await waitWithoutDoingAnything(page, () => away.isVisible())
   // Back on Pickup days, where the time can be held again (19 Nov).
   await expect(page.getByRole('heading', { name: 'Pickup days' })).toBeVisible()
@@ -46,7 +46,7 @@ test('Link2Feed checks the MCP, and a visit at another food bank counts', async 
   await page.goto('/')
   await page.getByLabel('MCP number').fill(demoMcp('202300005'))
   await page.getByRole('button', { name: 'Continue' }).click()
-  await expect(page.getByRole('alert')).toContainText("That MCP number doesn't match the food bank's records")
+  await expect(page.getByRole('alert')).toContainText("This MCP number doesn't match our records.")
 
   await page.getByLabel('MCP number').fill(demoMcp('202300021'))
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -96,7 +96,7 @@ test('a student books a time and food, and gets a code', async ({ page }) => {
   // An extra, on top of the food (booked since 15 Nov).
   const extras = page.locator('section.food-section', { has: page.getByRole('heading', { name: 'Extras', exact: true }) })
   await extras.locator('button.add-button').first().click()
-  await expect(page.locator('.book-bar button')).toHaveText('Book 2 things + 1 extra')
+  await expect(page.locator('.book-bar button')).toHaveText('Book 2 items + 1 extra')
   await page.getByRole('button', { name: /^Backups/ }).click()
   await page.locator('button.backup-add').first().click()
 

@@ -32,9 +32,9 @@ describe('calendarFile', () => {
   })
 
   it('escapes commas, as the calendar standard wants', () => {
-    const description = lines.find((line) => line.startsWith('DESCRIPTION:Say'))
+    const description = lines.find((line) => line.startsWith('DESCRIPTION:Give'))
     expect(description).toBe(
-      "DESCRIPTION:Say code D5J at the counter and bring your MUN card. Can't come? Cancel on the booking page until Monday\\, November 9 at 12:00 p.m.",
+      "DESCRIPTION:Give code D5J at the counter and bring your MUN card. Can't make it? Cancel on the booking page until Monday\\, November 9 at 12:00 p.m.",
     )
   })
 

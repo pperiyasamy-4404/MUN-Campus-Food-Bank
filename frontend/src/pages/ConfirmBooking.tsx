@@ -85,7 +85,7 @@ export function ConfirmBooking({
 
         {substitutes.length > 0 ? (
           <>
-            <h3>Your backups: if something runs out, use these, in order</h3>
+            <h3>Your backups, in order</h3>
             <ol className="confirm-list confirm-ranked">
               {substitutes.map((line) => {
                 const only = replaces(line)
@@ -138,7 +138,7 @@ export function ConfirmBooking({
           </>
         )}
 
-        <p className="confirm-note">You can still cancel later on your booking page, until booking closes.</p>
+        <p className="confirm-note">You can cancel from your booking page until booking closes.</p>
 
         <div className="confirm-actions">
           <button type="button" className="secondary" disabled={sending} onClick={() => dialog.current?.close()}>

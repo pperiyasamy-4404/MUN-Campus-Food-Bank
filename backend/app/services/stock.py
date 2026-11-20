@@ -56,7 +56,7 @@ def count_shelf(db: Session, variety_id: int, on_shelf: int, staff: Staff, now: 
     same tin twice.
     """
     if not 0 <= on_shelf <= MOST_ON_A_SHELF:
-        raise Problem(f"Type a number from 0 to {MOST_ON_A_SHELF}.")
+        raise Problem(f"Enter a number from 0 to {MOST_ON_A_SHELF}.")
     variety = _locked_variety(db, variety_id)
     promised = booked_not_packed(db, [variety.id]).get(variety.id, 0)
     variety.stock = max(0, on_shelf - promised)
@@ -92,7 +92,7 @@ def _locked_variety(db: Session, variety_id: int) -> Variety:
     # Read again even if this session has it already: the lock is the point.
     variety = locks.food(db, [variety_id]).get(variety_id)
     if variety is None or variety.deleted_at is not None:
-        raise NotFound("There's no food with that number.")
+        raise NotFound("That food couldn't be found. Please reload the page.")
     return variety
 
 
@@ -150,7 +150,7 @@ def add_item(
 ) -> Variety:
     """A new kind of food, with its first variety. An item with no varieties would show nothing."""
     if _live(db, Category, category_id) is None:
-        raise NotFound("There's no category with that number.")
+        raise NotFound("That category couldn't be found. Please reload the page.")
     item = Item(name=name, category_id=category_id, is_extra=is_extra)
     _save_name(db, item, f"There's already an item called {name}. Add a variety to it instead.")
     return add_variety(db, item.id, first_variety, tag_ids, on_shelf, staff, now)
@@ -166,9 +166,9 @@ def add_variety(
     """
     item = _live(db, Item, item_id)
     if item is None:
-        raise NotFound("There's no item with that number.")
+        raise NotFound("That item couldn't be found. Please reload the page.")
     if on_shelf is not None and not 0 <= on_shelf <= MOST_ON_A_SHELF:
-        raise Problem(f"Type a number from 0 to {MOST_ON_A_SHELF}.")
+        raise Problem(f"Enter a number from 0 to {MOST_ON_A_SHELF}.")
     tags = _tags_with_ids(db, tag_ids)
     variety = Variety(item_id=item.id, name=name, stock=on_shelf, counted_at=now, counted_by_staff_id=staff.id)
     _save_name(db, variety, f"{item.name} already has a variety called {name}.")
@@ -212,7 +212,7 @@ def rename(db: Session, kind: type[Category] | type[Item] | type[Variety], row_i
     """Fix a name, like "Spagetti". Bookings point to the row, so they show the new name."""
     row = _live(db, kind, row_id)
     if row is None:
-        raise NotFound("There's nothing with that number.")
+        raise NotFound("That couldn't be found. Please reload the page.")
     _save_name(db, row, f"That name is already used: {name}.", new_name=name)
 
 
@@ -221,9 +221,9 @@ def move_item(db: Session, item_id: int, category_id: int) -> None:
     (15 Nov, Prakash). Bookings point to the item, so nothing else changes."""
     item = _live(db, Item, item_id)
     if item is None:
-        raise NotFound("There's nothing with that number.")
+        raise NotFound("That couldn't be found. Please reload the page.")
     if _live(db, Category, category_id) is None:
-        raise NotFound("That category isn't there any more. Please reload the page.")
+        raise NotFound("That category is no longer available. Please reload the page.")
     item.category_id = category_id
     db.flush()
 
@@ -238,7 +238,7 @@ def remove_category(db: Session, category_id: int, now: datetime) -> None:
     """
     category = _live(db, Category, category_id)
     if category is None:
-        raise NotFound("There's nothing with that number.")
+        raise NotFound("That couldn't be found. Please reload the page.")
     if db.scalar(select(func.count()).select_from(Item).where(Item.category_id == category.id, Item.deleted_at.is_(None))):
         raise Problem(f"{category.name} still has food in it. Move the food to another category first.")
     if not _removed_for_good(db, category):
@@ -258,7 +258,7 @@ def delete_item(db: Session, item_id: int, now: datetime) -> bool:
     """
     item = _live(db, Item, item_id)
     if item is None:
-        raise NotFound("There's nothing with that number.")
+        raise NotFound("That couldn't be found. Please reload the page.")
     if _removed_for_good(db, item, varieties_of=item.id):
         return True
     item = db.get(Item, item_id)
@@ -343,7 +343,7 @@ def _variety(db: Session, variety_id: int) -> Variety:
     """A variety that hasn't been deleted."""
     variety = db.get(Variety, variety_id)
     if variety is None or variety.deleted_at is not None:
-        raise NotFound("There's no food with that number.")
+        raise NotFound("That food couldn't be found. Please reload the page.")
     return variety
 
 

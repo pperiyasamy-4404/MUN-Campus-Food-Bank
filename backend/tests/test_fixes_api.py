@@ -74,6 +74,19 @@ def test_the_fix_page_lists_the_days_bags(client, setup):
     handed_over = bags[setup["handed_over"].code]
     assert (handed_over["status"], handed_over["picked_up_by"], handed_over["why_not"]) == ("picked_up", "Sam", None)
     assert bags[setup["no_show"].code]["status"] == "no_show"
+    assert handed_over["fixed"] is False
+
+
+def test_a_pickup_fixed_after_the_day_says_so(client, setup):
+    """19 Nov: its tag says "Fixed pickup", not "Picked up", since nobody handed it over at the counter."""
+    no_show = setup["no_show"]
+
+    fixed = client.post(f"/api/fixes/{no_show.id}/picked-up").json()
+
+    assert (fixed["status"], fixed["fixed"]) == ("picked_up", True)
+    bags = {bag["code"]: bag for bag in client.get("/api/fixes").json()["bags"]}
+    assert bags[no_show.code]["fixed"] is True
+    assert bags[setup["handed_over"].code]["fixed"] is False
 
 
 def test_the_fix_page_waits_until_the_day_is_over(client, setup):

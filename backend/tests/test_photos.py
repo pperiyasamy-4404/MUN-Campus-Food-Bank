@@ -81,10 +81,10 @@ def test_a_new_photo_replaces_the_old_one(client, db, oats, sam):
 @pytest.mark.parametrize(
     "data, message",
     [
-        (b"<svg>a drawing that could hold a script</svg>", "Use a JPEG, PNG or WebP photo."),
+        (b"<svg>a drawing that could hold a script</svg>", "Please use a JPEG, PNG or WebP photo."),
         # It starts like a JPEG, but it isn't a picture at all.
-        (JPEG, "That photo couldn't be read. Use a JPEG, PNG or WebP photo."),
-        (JPEG + b"x" * photos.MOST_BYTES, "That photo is too big. Use one of 2 MB or less: a phone can share a smaller copy."),
+        (JPEG, "That photo couldn't be read. Please use a JPEG, PNG or WebP photo."),
+        (JPEG + b"x" * photos.MOST_BYTES, "That photo is too large. Please use one that is 2 MB or smaller."),
     ],
 )
 def test_only_real_photos_of_2_mb_or_less(client, db, oats, sam, data, message):
@@ -151,7 +151,7 @@ def test_a_photo_with_far_too_many_pixels_is_refused(db, oats):
     out = BytesIO()
     Image.new("1", (6000, 5000)).save(out, "PNG")
 
-    with pytest.raises(Problem, match="too many pixels"):
+    with pytest.raises(Problem, match="too large. Please use a smaller copy"):
         photos.set_photo(db, oats.id, out.getvalue(), NOW)
 
 

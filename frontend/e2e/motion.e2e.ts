@@ -99,7 +99,7 @@ test('keeping a time and changing it slide like new pages', async ({ page }) => 
   )
   // Adding food is a small change on the same screen: no slide.
   await expectSlides(page, 0, () => page.locator('button.add-button').first().click(), () =>
-    expect(page.locator('.book-bar button')).toHaveText(/^Book 1 thing/),
+    expect(page.locator('.book-bar button')).toHaveText(/^Book 1 item/),
   )
   // Change time goes back to Pickup days with the time still held (19 Nov).
   await expectSlides(page, 1, () => page.getByRole('button', { name: 'Change time' }).click(), () =>

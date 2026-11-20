@@ -1350,3 +1350,16 @@ Prakash, trying the demo: Pickup days and Book showed the same page before a tim
 **Why not hide Pickup days for students, or show the times only on Book:** Prakash chose this one. It also makes the steps match the pages: step 1 on Pickup days, steps 2 and 3 on Book.
 
 Checked: 71 page tests, 24 browser tests (1 new: hold one time, go back, choose another, and the hold moves).
+
+## 2026-11-19: professional wording, and no Link2Feed on the website
+
+From Prakash's demo test: explanations students don't need ("We check it with Link2Feed ... It isn't saved", "The check lasts 2 hours"), long counter hints, Link2Feed named on screens, and messages that read like notes ("let go", "Is the server running?"). He asked for professional, consistent wording across the **whole app**. The rules are now in `docs/WRITING.md`.
+
+- **No Link2Feed on the website,** anywhere: not in hints, messages, or the success screens ("Pickup recorded.", "Walk-in recorded."). Fix a pickup no longer says "Not in Link2Feed yet". The volunteer's mismatch message is "The MCP number doesn't match this student's record. Check both cards and try again. If they aren't registered yet, register them first."
+- **Log in** has "Forgot password?" under the password field, and "New to the Campus Food Bank?" with **Set up your password** below. Both open the same page, titled "Reset your password" or "Set up your password". Its explanation is gone; the note at the bottom says to register at the counter first.
+- **The password page says what happened (L8 changed, Prakash's choice):** the link was sent ("Check your email"), the numbers don't match, the record has no email, or a link was sent a moment ago. The one answer for everything confused real students. The cost, said to Prakash before he chose: someone holding both of a student's cards could learn whether they use the food bank. Wrong tries are still limited (5 per 15 minutes). The email is now "Set your Campus Food Bank password".
+- **Fix a pickup:** every row has a tag in the same place: Picked up, No-show, or **Fixed pickup** (a new `fixed` flag: picked up after the day ended, which only a fix can do). Under it: "Marked as picked up at 3:35 p.m. by Staff", or "on Thursday, November 19 at 8:05 p.m." for a fix.
+- **The wrong wording in scene 5b** ("handed over with both cards checked" for a fixed pickup) is now "Bag K3P's pickup has been recorded, so it can't be changed."
+- **Server messages** (about 90 of them) and **page words** follow the same rules: "Booking closed" not "Booking over", "items" not "things", "Enter" not "Type", "released" not "let go", "couldn't be found. Please reload the page." for a missing record, "12 months" not "a year".
+
+Checked: 751 server tests (1 new: the fixed flag; the password tests now check each answer), 71 page tests, 24 browser tests.

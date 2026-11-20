@@ -119,11 +119,11 @@ def test_a_volunteer_saves_a_count(client, db, sam):
 @pytest.mark.parametrize(
     "on_shelf, message",
     [
-        (-1, "Type a number from 0 to 999."),
-        (1000, "Type a number from 0 to 999."),
+        (-1, "Enter a number from 0 to 999."),
+        (1000, "Enter a number from 0 to 999."),
         # UX review B4 (15 Nov): was "Input should be a valid integer, got a number with a fractional part".
-        (2.5, "Type a whole number."),
-        ("lots", "Type a whole number."),
+        (2.5, "Enter a whole number."),
+        ("lots", "Enter a whole number."),
     ],
 )
 def test_a_count_must_be_a_sensible_number(client, db, sam, on_shelf, message):
@@ -263,7 +263,7 @@ def test_moving_food_needs_a_real_food_and_category(client, db, sam, protein):
     assert client.put("/api/items/999999/category", json={"category_id": protein.id}).status_code == 404
     gone = client.put(f"/api/items/{item_id}/category", json={"category_id": 999999})
     assert gone.status_code == 404
-    assert gone.json() == {"detail": "That category isn't there any more. Please reload the page."}
+    assert gone.json() == {"detail": "That category is no longer available. Please reload the page."}
 
 
 def test_moving_food_and_removing_a_category_need_a_login(client, db, protein):

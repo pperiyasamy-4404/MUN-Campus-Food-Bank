@@ -44,6 +44,9 @@ class FixBag(BaseModel):
     # Picked up: where the visit is with Link2Feed (L14). "saved", "waiting" (fixed after the
     # day, saved when they next type their MCP), or None (not through Link2Feed).
     link2feed: str | None = None
+    # Picked up by a fix after the day was over, not at the counter (19 Nov): the page says
+    # "Fixed pickup". Fixes start at the no-show time, so a pickup marked after it is one.
+    fixed: bool = False
 
 
 class FixPage(BaseModel):
@@ -68,6 +71,7 @@ def _bag_out(db: DB, booking: Booking, slot: Slot, day: PickupDay, now: datetime
         why_not=no_shows.why_not_fix(booking, day, now),
         missed=missed_pickups.state_of(db, booking, food_bank_settings(db)),
         link2feed=booking.link2feed_visit,
+        fixed=booking.status == "picked_up" and booking.picked_up_at is not None and booking.picked_up_at >= day.no_show_at,
     )
 
 
@@ -104,8 +108,8 @@ def fix_to_picked_up(booking_id: int, staff: CurrentStaff, db: DB, now: Now) -> 
     if fixed.cancelled is not None:
         gap = food_bank_settings(db).pickup_gap_days
         out.cancelled = (
-            f"Their booking for {say_day(fixed.cancelled_on)} (bag {fixed.cancelled.code}) was cancelled: "
-            f"it's less than {gap} days after this pickup. They'll see it when they next open the app."
+            f"Their booking for {say_day(fixed.cancelled_on)} (bag {fixed.cancelled.code}) was cancelled because "
+            f"it's less than {gap} days after this pickup. They'll see this the next time they open the app."
         )
     return out
 

@@ -59,8 +59,8 @@ export function PackBag() {
     fetch(`/api/packing/bags/${bookingId}`)
       .then(async (response) => {
         if (response.status === 401) return stillWanted && forget()
-        if (response.status === 404) throw new Error("There's no bag with that number.")
-        if (!response.ok) throw new Error('Could not get the bag. Is the server running?')
+        if (response.status === 404) throw new Error("That bag couldn't be found.")
+        if (!response.ok) throw new Error("We couldn't load the bag. Please try again in a moment.")
         const bag = (await response.json()) as Bag
         if (stillWanted) setLoad({ state: 'ready', bag })
       })
@@ -126,8 +126,8 @@ export function PackBag() {
           bag={bag}
           onUnpacked={(unpacked) => {
             setNotice(
-              'Packed is undone. Take the substitutes out and put them back on the shelf, and throw away the ' +
-                'sticky note. The bag is back in the queue, to pack again.',
+              'Packed is undone. Put the substitutes back on the shelf and remove the ' +
+                'sticky note. The bag is back in the packing queue.',
             )
             setJustPacked(false)
             setLoad({ state: 'ready', bag: unpacked })
@@ -344,7 +344,7 @@ function Packer({
       <section className="card">
         <h2 className="in-card">2. Substitutes, best first</h2>
         {bag.substitutes.length === 0 ? (
-          <p className="muted">The student didn't list any.</p>
+          <p className="muted">The student didn't choose any.</p>
         ) : (
           <ol className="ranked">
             {bag.substitutes.map((line) => (

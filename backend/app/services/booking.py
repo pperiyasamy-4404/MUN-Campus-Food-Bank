@@ -159,26 +159,26 @@ def why_not(
     """
     status = booking_status(day, now)
     if status == "day_closed":
-        return f"{say_day(day.pickup_date)} is closed: {day.closed_reason}"
+        return f"The food bank is closed on {say_day(day.pickup_date)}. Reason: {day.closed_reason}"
     if status == "not_open_yet":
         # No full stop: the time ends in "p.m." already.
         return f"Booking for {say_day(day.pickup_date)} opens {say_moment(day.booking_opens_at)}"
     if status == "booking_over":
-        return f"Booking for {say_day(day.pickup_date)} is over."
+        return f"Booking for {say_day(day.pickup_date)} has closed."
 
     that_day = db.scalar(select(Booking).where(Booking.student_id == student.id, Booking.pickup_day_id == day.id))
     if that_day is not None:
         # S6: otherwise cancelling and booking again would be a way to change the items (I7).
         if that_day.status == "cancelled" and that_day.cancel_reason == "student":
-            return f"You cancelled your booking for {say_day(day.pickup_date)}, so it can't be booked again. You can book a later day."
+            return f"You cancelled your booking for {say_day(day.pickup_date)}, so that day can't be booked again. Please choose a later day."
         if that_day.status == "cancelled":
-            return f"Your booking for {say_day(day.pickup_date)} was cancelled, so it can't be booked again. You can book a later day."
+            return f"Your booking for {say_day(day.pickup_date)} was cancelled, so that day can't be booked again. Please choose a later day."
         return f"You already have a booking for {say_day(day.pickup_date)}."
 
     upcoming = upcoming_booking(db, student)
     if upcoming is not None:  # F2
         upcoming_day = db.get(PickupDay, upcoming.pickup_day_id)
-        return f"You already have a booking, for {say_day(upcoming_day.pickup_date)}. You can book again after it."
+        return f"You already have a booking for {say_day(upcoming_day.pickup_date)}. You can book again after that pickup."
 
     # 3 missed pickups in a year pause online booking (18 Nov). Walk-ins still work.
     paused = missed_pickups.why_paused(db, student, settings, now)
@@ -190,7 +190,7 @@ def why_not(
     if link2feed_allows is not None:
         allowed_on = max(allowed_on or link2feed_allows, link2feed_allows)
     if allowed_on is not None and day.pickup_date < allowed_on:  # F1
-        return f"You can book again from {say_day(first_pickup_day_from(db, allowed_on))}."
+        return f"You can book your next pickup from {say_day(first_pickup_day_from(db, allowed_on))}."
     return None
 
 
@@ -220,7 +220,7 @@ def hold_slot(db: Session, student: Student, slot_id: int, now: datetime, link2f
     # The slot's row is locked, so two students can't both take the last place's hold.
     slot = locks.slot(db, slot_id)
     if slot is None:
-        raise NotFound("There's no pickup time with that number.")
+        raise NotFound("That pickup time couldn't be found. Please reload the page.")
     day = _day_as_it_is_now(db, slot)
     reason = why_not(db, student, day, settings, now, link2feed_allows)
     if reason is not None:
@@ -236,7 +236,7 @@ def hold_slot(db: Session, student: Student, slot_id: int, now: datetime, link2f
         .where(Hold.slot_id == slot.id, Hold.held_until > now - HOLD_GRACE, Hold.student_id != student.id)
     )
     if slot.booked_count + others_holding >= slot.capacity:
-        raise TimeTaken("Someone else just took that time. Choose another one.")
+        raise TimeTaken("Sorry, that time was just taken. Please choose another one.")
 
     held_at_most_until = now + timedelta(minutes=settings.hold_minutes)
     held_until = min(held_at_most_until, now + timedelta(minutes=settings.idle_minutes))
@@ -288,8 +288,8 @@ def ran_out_saying(hold: Hold, settings: Settings) -> str:
     """Why a hold that ran out was let go, in words: the 10 minutes ended, or the student was away."""
     if hold.held_until < hold.held_at_most_until:
         minutes = "1 minute" if settings.idle_minutes == 1 else f"{settings.idle_minutes} minutes"
-        return f"You were away for {minutes}, so your time was let go. Choose a time again."
-    return f"Your {settings.hold_minutes} minutes ran out, so the time was let go. Choose a time again."
+        return f"You were inactive for {minutes}, so your time was released. Please choose a time again."
+    return f"Your {settings.hold_minutes} minutes are up, so your time was released. Please choose a time again."
 
 
 def let_go(db: Session, student: Student) -> None:
@@ -361,7 +361,7 @@ def book(db: Session, student: Student, items: list[Choice], substitutes: list[i
     # safety net. But a Book that waited for the slot's lock past someone else's
     # hold running out may have filled it a moment ago (review C1): say so in words.
     if slot.booked_count >= slot.capacity:
-        raise TimeTaken("Someone else just took that time. Choose another one.")
+        raise TimeTaken("Sorry, that time was just taken. Please choose another one.")
     slot.booked_count += 1
 
     # 5. The food off stock, and the substitutes locked, all lowest id first.
@@ -377,7 +377,7 @@ def book(db: Session, student: Student, items: list[Choice], substitutes: list[i
         choice = booked[variety_id]
         variety = locked[variety_id]
         if not variety.has(choice.quantity):
-            raise TimeTaken(f"Sorry, {variety.name} has just run out. Choose something else.")
+            raise TimeTaken(f"Sorry, {variety.name} just ran out. Please choose something else.")
         variety.take(choice.quantity)
 
     # 6. Save it all.
@@ -407,25 +407,25 @@ def _day_as_it_is_now(db: Session, slot: Slot) -> PickupDay:
 def _no_hold(db: Session, student: Student) -> Problem:
     upcoming = upcoming_booking(db, student)
     if upcoming is not None:
-        return AlreadyBooked(f"You're booked already. Your code is {upcoming.code}.")
+        return AlreadyBooked(f"You're already booked. Your code is {upcoming.code}.")
     return HoldRanOut("Choose a pickup time first.")
 
 
 def _check_food(db: Session, items: list[Choice], substitutes: list[int], settings: Settings) -> None:
     """The limits that need settings or other tables, so the code checks them (I3, U2)."""
     if not items:
-        raise Problem("Choose at least one thing.")
+        raise Problem("Please choose at least one item.")
     chosen_ids = [choice.variety_id for choice in items]
     if len(set(chosen_ids)) != len(chosen_ids):
-        raise Problem("Each kind of food can be listed once.")
+        raise Problem("Each food can only be added once.")
     if any(choice.quantity < 1 for choice in items):
-        raise Problem("Choose at least 1 of each thing on your list.")
+        raise Problem("Each food on your list needs a quantity of at least 1.")
     if len(substitutes) > settings.substitute_limit:
-        raise Problem(f"You can list up to {settings.substitute_limit} substitutes.")
+        raise Problem(f"You can choose up to {settings.substitute_limit} backups.")
     if len(set(substitutes)) != len(substitutes):
-        raise Problem("Each substitute can be listed once.")
+        raise Problem("Each backup can only be added once.")
     if set(substitutes) & set(chosen_ids):
-        raise Problem("A substitute can't be something already on your list.")
+        raise Problem("A backup can't be a food that's already on your list.")
 
     rows = db.execute(
         select(Variety, Item).join(Item, Item.id == Variety.item_id).where(Variety.id.in_(chosen_ids + substitutes))
@@ -433,10 +433,10 @@ def _check_food(db: Session, items: list[Choice], substitutes: list[int], settin
     found = {variety.id: (variety, item) for variety, item in rows}
     for variety_id in chosen_ids + substitutes:
         if variety_id not in found:
-            raise NotFound("Some of that food isn't on the list any more. Please reload the page.")
+            raise NotFound("Some of that food is no longer available. Please reload the page.")
         variety, item = found[variety_id]
         if not variety.active:
-            raise Problem(f"{variety.name} isn't on the list any more. Choose something else.")
+            raise Problem(f"{variety.name} is no longer available. Please choose something else.")
         # U2: a backup stands in for missing food, and extras have no backups.
         if item.is_extra and variety_id in substitutes:
             raise Problem(f"{item.name} is an extra, so it can't be a backup.")
@@ -448,13 +448,13 @@ def _check_food(db: Session, items: list[Choice], substitutes: list[int], settin
         item = found[choice.variety_id][1]
         if item.is_extra:
             if choice.quantity != 1 or item.id in extra_items:
-                raise Problem(f"One {item.name} only: extras are one of each.")
+                raise Problem(f"You can choose only one {item.name}. Extras are limited to one of each.")
             extra_items.add(item.id)
     food_choices = [choice for choice in items if not found[choice.variety_id][1].is_extra]
 
     total = sum(choice.quantity for choice in food_choices)
     if total > settings.item_limit:
-        raise Problem(f"You can choose up to {settings.item_limit} things. Your list has {total}.")
+        raise Problem(f"You can choose up to {settings.item_limit} items. Your list has {total}.")
     per_item: Counter[int] = Counter()
     for choice in food_choices:
         per_item[found[choice.variety_id][1].id] += choice.quantity
@@ -462,7 +462,7 @@ def _check_food(db: Session, items: list[Choice], substitutes: list[int], settin
         if count > settings.max_per_item:
             name = next(item.name for _, item in found.values() if item.id == item_id)
             limit = settings.max_per_item
-            raise Problem(f"You can choose {limit} {name} at most, counting all its kinds together.")
+            raise Problem(f"You can choose up to {limit} {name} in total, across all its kinds.")
 
 
 def _save_with_a_free_code(db: Session, student: Student, day: PickupDay, slot: Slot, now: datetime) -> Booking:
@@ -491,7 +491,7 @@ def _save_with_a_free_code(db: Session, student: Student, day: PickupDay, slot: 
         except IntegrityError as error:
             if refused_by(error) != "uq_bookings_pickup_day_id_code":
                 raise
-    raise Problem("Sorry, something got in the way. Please press Book again.")
+    raise Problem("Something went wrong. Please press Book again.")
 
 
 def _new_code(db: Session, day: PickupDay) -> str:
@@ -504,7 +504,7 @@ def _new_code(db: Session, day: PickupDay) -> str:
     taken = set(db.scalars(select(Booking.code).where(Booking.pickup_day_id == day.id)))
     if len(taken) >= len(CODE_LETTERS) * len(CODE_DIGITS) * len(CODE_LETTERS):
         raise Problem(
-            f"There are no booking codes left for {say_day(day.pickup_date)}. Please tell the food bank."
+            f"We couldn't create a booking code for {say_day(day.pickup_date)}. Please contact the food bank."
         )
     while True:
         code = secrets.choice(CODE_LETTERS) + secrets.choice(CODE_DIGITS) + secrets.choice(CODE_LETTERS)
@@ -533,8 +533,8 @@ def cancel(db: Session, student: Student, now: datetime) -> Booking:
     day = db.get(PickupDay, booking.pickup_day_id)
     if now >= day.booking_closes_at:
         raise Problem(
-            f"Cancelling closed at {say_moment(day.booking_closes_at)}, because the bags are being packed. "
-            "If you can't come, please tell the food bank."
+            f"Cancellations closed at {say_moment(day.booking_closes_at)} because bags are being packed. "
+            "If you can't make it, your food will go to someone else."
         )
 
     slot.booked_count -= 1

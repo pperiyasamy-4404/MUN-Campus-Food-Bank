@@ -26,7 +26,7 @@ test('a student with 2 missed pickups is warned before they book', async ({ page
   await page.goto('/')
   await checkMcp(page, '202300006')
 
-  await expect(page.getByText("You've missed 2 pickups in the last year. One more pauses online booking")).toBeVisible()
+  await expect(page.getByText("You've missed 2 pickups in the last 12 months. One more will pause online booking")).toBeVisible()
   await expect(page.locator('button.slot-button:not([disabled])').first()).toBeVisible()
 })
 

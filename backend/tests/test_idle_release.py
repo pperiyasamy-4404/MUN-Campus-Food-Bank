@@ -21,8 +21,8 @@ from tests.helpers import MONDAY, add, log_in, make_student, stop_the_clock_at
 
 OPEN = datetime(2026, 11, 8, 21, 0, tzinfo=UTC)  # Sunday 5:30 pm: booking for Monday is open
 
-AWAY = "You were away for 3 minutes, so your time was let go. Choose a time again."
-MINUTES_RAN_OUT = "Your 10 minutes ran out, so the time was let go. Choose a time again."
+AWAY = "You were inactive for 3 minutes, so your time was released. Please choose a time again."
+MINUTES_RAN_OUT = "Your 10 minutes are up, so your time was released. Please choose a time again."
 # Past the 5 seconds a hold that ran out is still kept (HOLD_GRACE).
 JUST_AFTER = timedelta(seconds=6)
 

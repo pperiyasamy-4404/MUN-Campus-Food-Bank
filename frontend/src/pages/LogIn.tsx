@@ -59,11 +59,11 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
     // Both boxes marked, not only the first (UX review, 15 Nov).
     const nameBox = student ? 'id_number' : 'username'
     const empty = {
-      ...(values.name.trim() === '' && { [nameBox]: student ? 'Type your ID number.' : 'Type your username.' }),
-      ...(values.password === '' && { password: 'Type your password.' }),
+      ...(values.name.trim() === '' && { [nameBox]: student ? 'Enter your ID number.' : 'Enter your username.' }),
+      ...(values.password === '' && { password: 'Enter your password.' }),
     }
     if (Object.keys(empty).length > 0) {
-      setProblem('Please fix the boxes marked in red.')
+      setProblem('Please correct the highlighted fields.')
       setFields(empty)
       return
     }
@@ -85,7 +85,7 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
       account.kind === 'staff'
         ? {
             words: `Welcome back, ${account.username}`,
-            sub: account.role === 'coordinator' ? 'Opening the counter. The Coordinator tab is up top.' : 'Opening the counter',
+            sub: account.role === 'coordinator' ? 'Opening the counter. The Coordinator tab is at the top.' : 'Opening the counter',
             to: loggedOut?.from?.startsWith('/') ? loggedOut.from : '/counter',
           }
         : {
@@ -107,7 +107,7 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
           {wanted
             ? `Log in to book ${wanted.label}`
             : student
-              ? 'Book a pickup, choose your food, and see your booking.'
+              ? 'Log in to book a pickup and manage your booking.'
               : 'For food bank volunteers and coordinators.'}
         </p>
         {/* Two tabs, Student and Staff (decided 12 Nov): staff find their way in from
@@ -123,7 +123,7 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
         </nav>
         {loggedOut && problem === null && (
           <p className="notice" role="status">
-            You were logged out, so please log in again.
+            Your session has ended. Please log in again.
           </p>
         )}
         <form onSubmit={logIn} noValidate>
@@ -131,7 +131,7 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
           {student ? (
             <Field
               label="ID number"
-              hint="The 9 digits on your MUN card."
+              hint="The 9-digit number on your MUN card."
               inputMode="numeric"
               autoComplete="username"
               value={values.name}
@@ -159,11 +159,19 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
             error={fields.password}
             required
           />
-          {/* Passphrases are easy to mistype on a phone (UX review, 15 Nov). */}
-          <label className="check">
-            <input type="checkbox" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} />
-            Show the password
-          </label>
+          <div className="password-row">
+            {/* Passphrases are easy to mistype on a phone (UX review, 15 Nov). */}
+            <label className="check">
+              <input type="checkbox" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} />
+              Show password
+            </label>
+            {/* Where most websites put it (19 Nov, Prakash: "phrase this like professional websites"). */}
+            {student && (
+              <Link className="forgot-link" to="/password-link" state={withReset(location.state)}>
+                Forgot password?
+              </Link>
+            )}
+          </div>
           <button type="submit" className="auth-submit" disabled={sending} aria-busy={sending}>
             {sending ? 'Checking...' : 'Log in'}
           </button>
@@ -172,22 +180,23 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
         {/* Setting up is a one-time thing, so it lives here, under the form, and not in
             the top bar (13 Nov night). */}
         <div className="auth-divider">
-          <span>{student ? 'New here, or forgot your password?' : 'Got a setup code?'}</span>
+          <span>{student ? 'New to the Campus Food Bank?' : 'Have a setup code?'}</span>
         </div>
         {student ? (
           <>
             {/* By email since 19 Nov (L7): no setup code, no trip to the counter. */}
             <Link className="button ghost auth-secondary" to="/password-link" state={location.state}>
-              Get a password link by email
+              Set up your password
             </Link>
             <p className="auth-small">
-              Never been to the food bank? Come to the counter first: a volunteer signs you up.
+              Haven't visited the food bank yet? Please register at the counter first. A volunteer will set up your
+              account.
             </p>
           </>
         ) : (
           <>
             <Link className="button ghost auth-secondary" to="/staff/setup">
-              Choose your staff password
+              Set your staff password
             </Link>
             <p className="auth-small">Forgot your password? Ask a coordinator for a new setup code.</p>
           </>
@@ -195,6 +204,11 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
       </section>
     </div>
   )
+}
+
+/** The page state for "Forgot password?": a reset, keeping a wanted time if there is one. */
+function withReset(state: unknown): object {
+  return { ...(typeof state === 'object' && state !== null ? state : {}), reset: true }
 }
 
 /** The login ran out on a page: where that page was, for staff to go back to. */

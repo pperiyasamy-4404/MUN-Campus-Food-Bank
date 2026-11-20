@@ -183,7 +183,7 @@ function CheckRow({
 
   async function count(event: FormEvent) {
     event.preventDefault()
-    if (onShelf.trim() === '') return setMessage({ kind: 'problem', text: 'Type how many are on the shelf.' })
+    if (onShelf.trim() === '') return setMessage({ kind: 'problem', text: 'Enter how many are on the shelf.' })
     // Checked here too, so "2.5" gets the same words as "-3" (UX review B4, 15 Nov).
     if (!/^\d{1,3}$/.test(onShelf.trim())) return setMessage({ kind: 'problem', text: 'Type a whole number from 0 to 999.' })
     setSaving(true)

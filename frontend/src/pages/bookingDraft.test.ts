@@ -128,17 +128,17 @@ describe('fitDraft', () => {
 describe('goneSaying', () => {
   it('reads as plain words', () => {
     expect(goneSaying([])).toBe('')
-    expect(goneSaying(['Oats'])).toBe('Oats is gone.')
-    expect(goneSaying(['Oats', 'Rice'])).toBe('Oats and Rice are gone.')
-    expect(goneSaying(['Oats', 'Rice', 'Tea'])).toBe('Oats, Rice and Tea are gone.')
+    expect(goneSaying(['Oats'])).toBe('Oats is no longer available.')
+    expect(goneSaying(['Oats', 'Rice'])).toBe('Oats and Rice are no longer available.')
+    expect(goneSaying(['Oats', 'Rice', 'Tea'])).toBe('Oats, Rice and Tea are no longer available.')
   })
 })
 
 describe('listWords', () => {
   it('counts the food and the extras apart', () => {
-    expect(listWords(0, 0)).toBe('0 things')
-    expect(listWords(1, 0)).toBe('1 thing')
+    expect(listWords(0, 0)).toBe('0 items')
+    expect(listWords(1, 0)).toBe('1 item')
     expect(listWords(0, 1)).toBe('1 extra')
-    expect(listWords(5, 2)).toBe('5 things + 2 extras')
+    expect(listWords(5, 2)).toBe('5 items + 2 extras')
   })
 })

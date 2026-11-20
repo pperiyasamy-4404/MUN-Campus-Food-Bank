@@ -115,17 +115,17 @@ export function fitDraft(draft: Draft, food: Food, limits: Limits): { draft: Dra
   return { draft: { chosen, substitutes }, dropped }
 }
 
-/** "Oats is gone." / "Oats and Rice are gone." / "Oats, Rice and Tea are gone." */
+/** "Oats is no longer available." / "Oats and Rice are no longer available." */
 export function goneSaying(names: string[]): string {
   if (names.length === 0) return ''
-  if (names.length === 1) return `${names[0]} is gone.`
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are gone.`
+  if (names.length === 1) return `${names[0]} is no longer available.`
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are no longer available.`
 }
 
-/** "5 things", "1 extra", "5 things + 2 extras": what's on the list, for the Book bar. */
+/** "5 items", "1 extra", "5 items + 2 extras": what's on the list, for the Book bar. */
 export function listWords(things: number, extras: number): string {
   const parts = []
-  if (things > 0 || extras === 0) parts.push(`${things} ${things === 1 ? 'thing' : 'things'}`)
+  if (things > 0 || extras === 0) parts.push(`${things} ${things === 1 ? 'item' : 'items'}`)
   if (extras > 0) parts.push(`${extras} ${extras === 1 ? 'extra' : 'extras'}`)
   return parts.join(' + ')
 }

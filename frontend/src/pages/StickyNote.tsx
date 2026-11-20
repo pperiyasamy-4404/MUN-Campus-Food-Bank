@@ -13,7 +13,7 @@ export function StickyNote({ plan }: { plan: PackingPlan | null }) {
       {short > 0 && (
         <p className="notice">
           The substitutes ran out too, so the bag is {short} short. At pickup, the student chooses{' '}
-          {short === 1 ? 'something' : `${short} things`} from the shelf instead.
+          {short === 1 ? 'something' : `${short} items`} from the shelf instead.
         </p>
       )}
     </>
