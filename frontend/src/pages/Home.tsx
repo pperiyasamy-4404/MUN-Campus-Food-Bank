@@ -5,19 +5,30 @@ import { useAccount } from '../me.ts'
 import { showDay } from '../time.ts'
 import { PageHeading } from '../PageHeading.tsx'
 import logoFull from '../assets/logo-full.png'
+import { StudentPickupDays } from './Book.tsx'
 
 export function Home() {
   const account = useAccount()
 
+  // A logged-in student's Pickup days is where they choose a time (19 Nov): the
+  // introduction and the food list are for visitors, and Book shows the food.
+  if (account?.kind === 'student') {
+    return (
+      <>
+        {account.password_reset_at !== null && (
+          // R4: so a student notices if someone else reset their password.
+          <p className="notice">
+            Your password was reset on {showDay(account.password_reset_at)}. If this wasn't you, please let a volunteer
+            at the counter know.
+          </p>
+        )}
+        <StudentPickupDays />
+      </>
+    )
+  }
+
   return (
     <>
-      {account?.kind === 'student' && account.password_reset_at !== null && (
-        // R4: so a student notices if someone else reset their password.
-        <p className="notice">
-          Your password was reset on {showDay(account.password_reset_at)}. If that wasn't you, please tell a
-          volunteer at the counter.
-        </p>
-      )}
       <section className="hero">
         {/* The logo is the heading (13 Nov): no "Campus Food Bank" in letters next to it.
             The hidden words give the heading its name for screen readers and the tab title. */}
@@ -40,11 +51,6 @@ export function Home() {
                 First time? Get your password
               </Link>
             </>
-          )}
-          {account?.kind === 'student' && (
-            <Link className="button" to="/book">
-              Book a pickup, or see your booking
-            </Link>
           )}
           {account?.kind === 'staff' && (
             <Link className="button" to="/counter">

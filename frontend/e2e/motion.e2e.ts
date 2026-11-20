@@ -76,7 +76,7 @@ test('every step on the desk pages slides in like a new page', async ({ page }) 
 })
 
 test('cancelling a booking slides back to the times', async ({ page }) => {
-  // 202300015 booked next Monday and cancels: back to choosing, which starts with the MCP (19 Nov).
+  // 202300015 booked next Monday and cancels: back to Pickup days, which starts with the MCP (19 Nov).
   await logInStudent(page, '202300015')
   await page.goto('/book')
   await page.getByRole('button', { name: 'Cancel this booking' }).click()
@@ -84,7 +84,7 @@ test('cancelling a booking slides back to the times', async ({ page }) => {
     page,
     1,
     () => page.getByRole('dialog', { name: 'Cancel your booking?' }).getByRole('button', { name: 'Cancel booking' }).click(),
-    () => expect(page.getByText('Your booking is cancelled.')).toBeVisible(),
+    () => expect(page.getByText('Your booking has been cancelled.')).toBeVisible(),
   )
 })
 
@@ -92,7 +92,7 @@ test('keeping a time and changing it slide like new pages', async ({ page }) => 
   // 202300005 can book: keep a time, then change it. Let go at the end, so the booking
   // test after this one finds them as the demo made them.
   await logInStudent(page, '202300005')
-  await page.goto('/book')
+  await page.goto('/')
   await checkMcp(page, '202300005')
   await expectSlides(page, 1, () => page.locator('button.slot-button:not([disabled])').first().click(), () =>
     expect(page.getByRole('heading', { name: 'Choose your food' })).toBeVisible(),
@@ -101,7 +101,10 @@ test('keeping a time and changing it slide like new pages', async ({ page }) => 
   await expectSlides(page, 0, () => page.locator('button.add-button').first().click(), () =>
     expect(page.locator('.book-bar button')).toHaveText(/^Book 1 thing/),
   )
+  // Change time goes back to Pickup days with the time still held (19 Nov).
   await expectSlides(page, 1, () => page.getByRole('button', { name: 'Change time' }).click(), () =>
-    expect(page.locator('button.slot-button:not([disabled])').first()).toBeVisible(),
+    expect(page.locator('button.slot-yours')).toHaveText(/Your time/),
   )
+  // Let go of it, so the next test finds them as the demo made them.
+  await page.evaluate(() => fetch('/api/holds', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: '{}' }))
 })

@@ -106,6 +106,12 @@
   --footer-today-text: var(--color-black);
   --section-title: var(--color-claret); /* h2 */
   --accent-line: var(--color-claret); /* under each h2, and along the top of each card */
+  --status-card-icon-bg: var(--color-claret-8); /* the circle behind a status card's icon: claret on it is 7.6 */
+  --status-card-icon: var(--color-claret);
+  --status-card-warning-icon-bg: var(--color-gold-25); /* paused booking: black on pale gold */
+  --status-card-warning-icon: var(--color-black);
+  --slot-yours-bg: var(--color-claret); /* "Your time": the time they're holding, white words on claret 8.98 */
+  --slot-yours-text: var(--color-white);
 
   /* Depth and motion (13 Nov): soft shadows made from MUN Black, never claret. */
   --shadow-soft: 0 1px 2px rgb(35 31 32 / 0.06), 0 4px 14px rgb(35 31 32 / 0.08);

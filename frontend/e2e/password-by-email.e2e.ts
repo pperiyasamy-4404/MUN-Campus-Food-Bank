@@ -26,8 +26,9 @@ test('a student gets their first password by email, then books', async ({ page }
   await page.getByLabel('Choose a password').fill('a long demo password')
   await page.getByLabel('Re-enter password').fill('a long demo password')
   await page.getByRole('button', { name: 'Save my password and log in' }).click()
+  // Pickup days, where a time is chosen, starting with the MCP (19 Nov).
   await expect(page.getByLabel('MCP number')).toBeVisible()
-  await expect(page).toHaveURL(/\/book$/)
+  await expect(page).toHaveURL(/\/$/)
 })
 
 // L8: numbers that don't match say exactly the same, and nothing is sent.

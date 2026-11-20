@@ -1221,3 +1221,132 @@ button.card-open-title {
   min-height: 2.75rem;
   text-align: left;
 }
+
+/* ---------- Pickup days and Book (19 Nov) ----------
+   Pickup days is where a time is chosen, Book is the food and the booking. */
+
+/* The time they're holding: filled claret, "Your time", still tappable to go on. */
+.slot-button.slot-yours {
+  background: var(--slot-yours-bg);
+  border-color: var(--slot-yours-bg);
+  color: var(--slot-yours-text);
+}
+
+.slot-button.slot-yours .slot-places {
+  color: var(--slot-yours-text);
+  background: transparent;
+  border-left-color: var(--slot-yours-text);
+}
+
+li.slot.slot-yours {
+  background: var(--slot-yours-bg);
+  border-color: var(--slot-yours-bg);
+  color: var(--slot-yours-text);
+}
+
+li.slot.slot-yours .slot-places {
+  color: var(--slot-yours-text);
+  background: transparent;
+  border-left-color: var(--slot-yours-text);
+}
+
+/* "You're holding 4:00 p.m." and "You're booked for ...": the words, and a button beside them. */
+.notice.your-booking-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.notice.your-booking-note p {
+  margin: 0;
+}
+
+/* A card that says where the student stands: online booking paused, or no booking yet. */
+.status-card {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  margin: 1rem 0 1.5rem;
+  padding: 1.25rem 1.25rem 1.1rem;
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  border-top: 4px solid var(--accent-line);
+  border-radius: calc(var(--radius) * 2);
+  box-shadow: var(--shadow-soft);
+  animation: page-in var(--duration-slow) var(--ease-out);
+}
+
+.status-card-warning {
+  border-top-color: var(--alert-warning-accent);
+}
+
+.status-card-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--status-card-icon-bg);
+  color: var(--status-card-icon);
+}
+
+.status-card-warning .status-card-icon {
+  background: var(--status-card-warning-icon-bg);
+  color: var(--status-card-warning-icon);
+}
+
+.status-card-icon svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.status-card-body {
+  min-width: 0;
+}
+
+.status-card-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* The title inside a card, not a page section: no line under it. */
+.status-card-title {
+  margin: 0.35rem 0 0.5rem;
+  padding: 0;
+  border: none;
+  font-size: 1.2rem;
+  color: var(--text-primary);
+}
+
+.status-card-title::after {
+  content: none;
+}
+
+.status-list {
+  margin: 0.5rem 0 0.75rem;
+  padding-left: 1.2rem;
+}
+
+.status-list li + li {
+  margin-top: 0.3rem;
+}
+
+@media (max-width: 30rem) {
+  .status-card {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}
+
+/* "Your time" stays on one line, under the time. */
+.slot-yours .slot-places {
+  white-space: nowrap;
+}
+
+/* A time that can't be booked right now (not open yet, or a student who is booked or
+   paused): grey words, so it doesn't look like a button. "Full" keeps its grey badge. */
+.slot.slot-not-bookable {
+  color: var(--text-secondary);
+}
