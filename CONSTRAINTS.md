@@ -76,13 +76,13 @@ Rules marked **(under review)** are waiting on a decision. See questions-and-iss
 
 ### Packing
 
-- **K1** Volunteers pack on the pickup day, from when booking closes until the no-show time: with the sample settings, 12 pm to 8 pm (said so since 15 November). Most bags are packed before pickup starts at 3:30 pm, but a bag that isn't packed by then can still be packed until the no-show time, while the student waits.
+- **K1** Volunteers pack on the pickup day, from when booking closes until the no-show time: with the sample settings, 12 pm to 7:30 pm (said so since 15 November). Most bags are packed before pickup starts at 3:30 pm, but a bag that isn't packed by then can still be packed until the no-show time, while the student waits.
 - **K2** When a volunteer opens a bag to pack it, the packing queue says "Sam is packing". Anyone else who opens it is warned first, and can still pack it anyway (Sam went home, say). Packed, or undoing Packed, clears it (decided 12 November).
 
 ### Walk-ins
 
 - **W1** Walk-ins are recorded in the same system. The volunteer checks the student's MUN card and MCP card and enters both numbers, Link2Feed checks they belong to the same person, the system checks the pickup gap (with their visits at every food bank), and the volunteer records the walk-in with one button. The student chooses their food from the shelf in person, within the same limits as a booking (the volunteer's job, shown on the Walk-in page as a reminder). What they take isn't recorded (decided 19 November: searching and selecting every item was slow, busy work for the volunteer while the student stood there). A walk-in who hasn't reached the pickup gap is refused. There's no override. This keeps the pickup gap fair (nobody can walk in one week and book online the next). The visit is saved in Link2Feed by itself (L13, L15). Someone not in Link2Feed signs up there first (L4).
-- **W3** Walk-ins are served in their own line, by their own volunteers, side by side with online pickups. They don't use slots. They are served only during pickup hours (3:30 to 7:30 pm, the food bank's hours). A student with a booking can still collect their bag until the no-show time.
+- **W3** Walk-ins are served in their own line, by their own volunteers, side by side with online pickups. They don't use slots. They are served only during pickup hours (3:30 to 7 pm, the food bank's hours). A student with a booking can still collect their bag until the no-show time.
 - **W4** If a walk-in already has an upcoming booking, the volunteer cancels the booking and serves them now.
 
 ### Booking life
@@ -131,7 +131,7 @@ The rules agreed with Prakash on 19 November, explained with examples in docs/ex
 | Setting | Sample value |
 |---|---|
 | Pickup gap | 30 days |
-| Pickup days and hours | Monday and Thursday, 3:30–7:30 pm (the food bank's real hours, 13 November) |
+| Pickup days and hours | Monday and Thursday, 3:30–7 pm (the food bank's real hours: 13 November, closing at 7 pm since 19 November) |
 | Booking opens | 5 pm, 2 days before the pickup day (Saturday for Monday, Tuesday for Thursday) |
 | Booking closes (and cancelling) | 12 pm on the pickup day |
 | Slot length | 10 minutes |
@@ -142,7 +142,7 @@ The rules agreed with Prakash on 19 November, explained with examples in docs/ex
 | Max of each item | 1 |
 | Substitute limit | 5 per booking |
 | Extras per student | 1 of each extra item |
-| No-show time | 8 pm on the pickup day (half an hour after pickup ends) |
+| No-show time | 7:30 pm on the pickup day (half an hour after pickup ends) |
 | No-shows count toward the pickup gap | No |
 | Missed pickups that pause online booking | 3 in 365 days, rolling (18 November; 0 turns it off) |
 | Retention period | 90 days |
@@ -163,7 +163,7 @@ Problems we know about and accept for now.
 - **Internet down at the counter.** Volunteers can't check cards or the pickup gap. No paper plan: Prakash decided it isn't needed (13 November).
 - **First visit in person.** A new student can't book online until they've signed up in Link2Feed at the counter (L4). They can take food as a walk-in on that visit.
 - **A stranger guessing can delay logging in on a new phone.** If someone keeps guessing a student's password, the student's usual phone still gets in. A phone that has never logged in to the account shares the stranger's wrong-try count, so it may wait up to 15 minutes. A password link by email logs them in straight away, so a reset is never held up (19 November).
-- **Food with a number can still be counted twice.** If a volunteer counts it after the no-show time (8 pm), before the jobs mark a bag as a no-show, the no-show adds the bag's food back on top of the count. Only food with a number, which is now a few foods at a time, and only in the minutes before the jobs run (they run every 15 minutes). Food with no number can't be counted twice (decided 12 November).
+- **Food with a number can still be counted twice.** If a volunteer counts it after the no-show time (7:30 pm), before the jobs mark a bag as a no-show, the no-show adds the bag's food back on top of the count. Only food with a number, which is now a few foods at a time, and only in the minutes before the jobs run (they run every 15 minutes). Food with no number can't be counted twice (decided 12 November).
 - **Walk-ins don't take counted food off.** Since 19 November a walk-in's food isn't recorded (W1), so food with a number can show more than the shelf has once walk-ins take some. A student could book the last jar that a walk-in already took. The packer taps Out of stock and a substitute goes in, and a recount on the Stock page puts the number right. Only food with a number, which is a few foods at a time. The weekly totals still count each walk-in, but not the food they took.
 - **Still logged in on a shared computer.** A student login lasts 30 days. On a shared computer, the next person could see their booking if they don't press Log out. Left as it is: university computers log everyone out at the end of a session anyway (decided 12 November).
 - **No "Delete my account" button.** A student account is deleted after a year with no pickup (P13), and not sooner. Left as it is: few students would ask (decided 12 November).

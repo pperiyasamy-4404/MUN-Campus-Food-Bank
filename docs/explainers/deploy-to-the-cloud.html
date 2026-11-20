@@ -476,7 +476,7 @@ sudo systemctl reload caddy</pre>
 <h2 id="jobs"><span class="num">10</span>Steps 13 and 14: the jobs and the backups</h2>
 
 <h3>Step 13. The jobs, every 15 minutes <span class="where server">server</span></h3>
-<p>This is "whoever hosts it runs <code>python -m app.jobs</code> every 15 minutes" from CONSTRAINTS.md: no-shows at 8 pm, pickup days a week ahead, deleting old details, tidying up. Linux's built-in timer, <b>cron</b>, does it:</p>
+<p>This is "whoever hosts it runs <code>python -m app.jobs</code> every 15 minutes" from CONSTRAINTS.md: no-shows at 7:30 pm, pickup days a week ahead, deleting old details, tidying up. Linux's built-in timer, <b>cron</b>, does it:</p>
 <pre class="code">crontab -e        <span class="c"># choose nano if it asks, then add this line at the bottom and save:</span>
 
 */15 * * * * cd /home/ubuntu/MUN-Campus-Food-Bank/backend &amp;&amp; .venv/bin/python -m app.jobs &gt; /dev/null 2&gt;&gt; jobs-crash.log &amp;&amp; curl -fsS -m 10 --retry 3 https://hc-ping.com/<span class="y">YOUR-CHECK-ID</span> &gt; /dev/null</pre>
@@ -540,7 +540,7 @@ cd backend &amp;&amp; uv pip install --python .venv/bin/python -r requirements.t
 .venv/bin/python -m alembic upgrade head          <span class="c"># only does something if the tables changed</span>
 cd ../frontend &amp;&amp; npm ci &amp;&amp; npm run build &amp;&amp; sudo rsync -a --delete dist/ /var/www/foodbank/
 sudo systemctl restart foodbank</pre>
-<p>Do it outside busy times: not around 5 pm on Saturday or Tuesday (booking opens), and not between 12 pm and 8 pm on a pickup day (Monday, Thursday). The restart takes a few seconds.</p>
+<p>Do it outside busy times: not around 5 pm on Saturday or Tuesday (booking opens), and not between 12 pm and 7:30 pm on a pickup day (Monday, Thursday). The restart takes a few seconds.</p>
 
 <!-- ============================================================ -->
 <h2 id="trouble"><span class="num">13</span>If something goes wrong</h2>
@@ -563,7 +563,7 @@ sudo systemctl restart foodbank</pre>
   <li><b>The Campus Food Bank agrees</b>, and answers the open questions in CONSTRAINTS.md. MUN's privacy office may want to know what's stored: no names, emails or phone numbers, only a keyed hash of the card number, in Toronto. The privacy rules (P1 to P13 in CONSTRAINTS.md) say it all, and can be written up for them in plain words.</li>
   <li><b>A new database and a new secret key</b> for the real thing, with none of the made-up students in it.</li>
   <li><b>Their real food list</b> on the Stock page.</li>
-  <li><b>A load test on this server.</b> The load test is written for Windows today (how it stops processes and measures memory). It needs small changes to run on Linux. Ask me then. It matters, because on Windows 4 processes sometimes left a quarter of the logins unanswered, and this server runs 2. It should use the real 24 times a day, the photos (it loads them since 15 November), and Caddy in front, with the timeouts from step 12.</li>
+  <li><b>A load test on this server.</b> The load test is written for Windows today (how it stops processes and measures memory). It needs small changes to run on Linux. Ask me then. It matters, because on Windows 4 processes sometimes left a quarter of the logins unanswered, and this server runs 2. It should use the real 21 times a day, the photos (it loads them since 15 November), and Caddy in front, with the timeouts from step 12.</li>
   <li><b>A restored backup</b>, tried once (part 10).</li>
   <li><b>Someone besides you</b> who can log in to the server, with the key and the secret key, in case you're away.</li>
 </ol>

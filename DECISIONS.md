@@ -1326,3 +1326,11 @@ Checked: 742 server tests, 71 page tests, 22 browser tests.
 **Why not keep the MCP until then:** the rule is to keep nothing from Link2Feed (L2). The column says only where the visit is, nothing about the person.
 
 Checked: 750 server tests (8 new in test_link2feed_fixes.py), 71 page tests, 23 browser tests (1 new: fix a no-show to picked up, see "Not in Link2Feed yet", fix it back).
+
+## 2026-11-19: the food bank closes at 7 pm
+
+Prakash: the food bank is open until 7 pm, not 7:30. **Pickup is now 3:30 to 7 pm on Mondays and Thursdays, and no-shows are at 7:30 pm** (was 8 pm). That keeps the same half hour after closing, so a student who is late or stuck in a queue still gets their bag (Prakash chose 7:30 over 7:00). A day now has 21 ten-minute times, not 24, and walk-ins stop at 7 (W3). Packing is allowed from 12 pm until 7:30 pm (K1).
+
+Changed: the sample settings (`app/sample_data.py`, used by the demo and a fresh database), README, CONSTRAINTS and the explainer pages that state the hours (each says "Updated 19 November" at the top). Records of past events (the load test, the old questions list, the overnight notes) keep the times they had. The tests use their own hours (`TEST_SETTINGS`), so none of them changed.
+
+**Not changed: the working database.** Its hours are settings. The coordinator can change them on the Settings page, and days already made keep the hours they were made with (S5).

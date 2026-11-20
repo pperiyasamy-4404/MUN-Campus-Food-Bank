@@ -258,12 +258,12 @@ def test_settings_that_dont_fit_get_a_sentence(client, db_with_sample_week, alex
 
 
 def test_the_food_banks_real_hours_fit_the_other_sample_settings():
-    # Monday and Thursday 3:30 to 7:30 pm (13 Nov), so no-shows can't be before 7:30.
+    # Monday and Thursday 3:30 to 7 pm (13 Nov; 7 pm, not 7:30, since 19 Nov), so no-shows can't be before 7.
     from app.sample_data import SAMPLE_PICKUP_HOURS, SAMPLE_SETTINGS
 
     hours = [WeeklyHours(weekday, starts, ends) for weekday, starts, ends in SAMPLE_PICKUP_HOURS]
     assert rules.why_not_fit(SAMPLE_SETTINGS, hours) is None
-    assert [(h.starts_at, h.ends_at) for h in hours] == [(time(15, 30), time(19, 30))] * 2
+    assert [(h.starts_at, h.ends_at) for h in hours] == [(time(15, 30), time(19, 0))] * 2
 
 
 def test_the_coordinator_changes_the_idle_minutes(client, alex_logged_in):
