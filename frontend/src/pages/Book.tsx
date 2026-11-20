@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import {
   send,
   type BookingDetails,
@@ -18,30 +18,45 @@ import { showClock, showDate, showDayAndClock } from '../time.ts'
 import { ChooseFood } from './ChooseFood.tsx'
 import { FOOD_BANK } from '../foodBankInfo.ts'
 import { inOrder } from '../dayOrder.ts'
-import { WalkInsOnly } from '../PickupDayList.tsx'
+import { PickupDayList, WalkInsOnly } from '../PickupDayList.tsx'
 import { PageHeading } from '../PageHeading.tsx'
 import { BookingSteps } from '../ui/BookingSteps.tsx'
 import { Empty } from '../ui/Empty.tsx'
 import { nextStep, prefersLessMotion, useNow, useTopOnNewStep } from '../ui/hooks.ts'
 import { Icon } from '../ui/Icon.tsx'
 import { Loading } from '../ui/Loading.tsx'
+import { StatusCard } from '../ui/StatusCard.tsx'
 import { untilText } from '../ui/timing.ts'
 import { useToast } from '../ui/toast.ts'
 import { firstTimeFor, wantedSlot } from '../wantedSlot.ts'
 import { forgetDraft, loadDraft } from './bookingDraft.ts'
 import { saveCalendarFile } from './calendarFile.ts'
 
-// A student's booking page, in three stages (S8):
-//   1. choose a time: it's held for them for 10 minutes. Before that, their MCP,
-//      which Link2Feed checks (L10): it lasts 2 hours, so a reload doesn't ask again.
-//   2. choose food, with a countdown, and press Book
-//   3. their booking: the code to say at the counter, and Cancel
-// The server decides which stage they're at, so a reload never loses their place.
+// A student's booking, on two pages (19 Nov, Prakash: "Pickup days and Book showed
+// the same page"). Pickup days is where a time is chosen; Book is the rest:
+//   Pickup days: their MCP first (L10: it lasts 2 hours, so a reload doesn't ask
+//     again), then the times. A tapped time is held for them for 10 minutes and
+//     Book opens. A time already held shows as "Your time"; tapping another moves it.
+//   Book: choose food, with a countdown, and press Book. Then their booking: the
+//     code to say at the counter, and Cancel.
+// The server decides what each page shows, so a reload never loses their place.
 
 type Data =
   | { state: 'loading' }
   | { state: 'failed' }
-  | { state: 'ready'; mine: MyBooking; days: PickupDay[]; food: Food }
+  | { state: 'ready'; mine: MyBooking; days: PickupDay[]; food: Food | null }
+
+/** Which of the two pages: choosing a time, or the food and the booking. */
+type Page = 'days' | 'book'
+
+/** What a page leaves for the other one: a word at the top, or a time that ran out. */
+type Handover = { notice?: string; ranOut?: { hold: HeldTime; message: string } }
+
+function handoverFrom(state: unknown): Handover {
+  if (typeof state !== 'object' || state === null) return {}
+  const { notice, ranOut } = state as Handover
+  return { notice: typeof notice === 'string' ? notice : undefined, ranOut: ranOut ?? undefined }
+}
 
 async function getJson<T>(path: string): Promise<T> {
   const response = await fetch(path)
@@ -50,12 +65,20 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T
 }
 
-/** Which stage the page shows: 'check', 'time', 'food' or 'booked', or 'loading' and 'failed'. */
-function stageOf(data: Data): string {
+/**
+ * What the page shows. Pickup days: 'check' (the MCP), 'time', 'look' (booked: the
+ * times only to look at) or 'paused'. Book: 'food', 'booked' or 'none'.
+ * Or 'loading' and 'failed'.
+ */
+function stageOf(data: Data, page: Page): string {
   if (data.state !== 'ready') return data.state
-  if (data.mine.booking) return 'booked'
-  if (data.mine.hold) return 'food'
-  return needsLink2FeedCheck(data.mine, data.days) ? 'check' : 'time'
+  const { mine, days } = data
+  if (page === 'book') return mine.booking ? 'booked' : mine.hold ? 'food' : 'none'
+  if (mine.booking) return 'look'
+  if (mine.missed_pickups?.paused) return 'paused'
+  // A time held already, but no MCP check on this phone (another phone, or the 2 hours
+  // are over): the MCP first, or another tap would only be refused.
+  return needsLink2FeedCheck(mine, days) ? 'check' : 'time'
 }
 
 /**
@@ -73,33 +96,43 @@ function needsLink2FeedCheck(mine: MyBooking, days: PickupDay[]): boolean {
   )
 }
 
+/** Pickup days, for a logged-in student: where a time is chosen. */
+export function StudentPickupDays() {
+  return <StudentBooking page="days" />
+}
+
+/** Book: choosing food for the time held, and then the booking. */
 export function Book() {
+  return <StudentBooking page="book" />
+}
+
+function StudentBooking({ page }: { page: Page }) {
   const { forget } = useMe()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const handover = handoverFrom(location.state)
 
   const [data, setData] = useState<Data>({ state: 'loading' })
   // What to ask the server for again (review H2, 14 Nov). /api/my-booking every time.
-  // The food list, the biggest answer, once per visit, and again only when Book said
-  // something changed (409). The times only when the student will choose one: not
-  // after holding one or booking. At 5 pm that's about a third fewer requests.
-  const [wanted, setWanted] = useState({ version: 0, days: true, food: true })
-  const lastDays = useRef<PickupDay[] | null>(null)
+  // Pickup days asks for the times, Book for the food list: the biggest answer, once per
+  // visit, and again only when Book said something changed (409).
+  const [wanted, setWanted] = useState({ version: 0, food: true })
   const lastFood = useRef<Food | null>(null)
-  // Something to tell the student after the page changes stage, like "Your 10 minutes ran out."
-  const [notice, setNotice] = useState<string | null>(null)
+  // Something to say at the top after the page changes stage, like "Your 10 minutes ran out."
+  const [notice, setNotice] = useState<string | null>(handover.notice ?? null)
   // True right after pressing Book: the booking page celebrates once (13 Nov).
   const [justBooked, setJustBooked] = useState(false)
   // The time that just ran out, or couldn't be booked any more, and why (review S-1, S-5b).
-  const [ranOut, setRanOut] = useState<{ hold: HeldTime; message: string } | null>(null)
-  // The stage on screen: choose a time, choose your food, or booked. A new one slides
-  // in like a new page (19 Nov); the same one refreshed (new times every 20 seconds) doesn't move.
-  const stage = stageOf(data)
+  const [ranOut, setRanOut] = useState<{ hold: HeldTime; message: string } | null>(handover.ranOut ?? null)
+  // The stage on screen. A new one slides in like a new page (19 Nov); the same one
+  // refreshed (new times every 20 seconds) doesn't move.
+  const stage = stageOf(data, page)
   const stageShown = useRef(stage)
   useEffect(() => {
     stageShown.current = stage
   }, [stage])
   const reload = useCallback(
-    (also: { days?: boolean; food?: boolean } = {}) =>
-      setWanted((old) => ({ version: old.version + 1, days: also.days ?? true, food: also.food ?? false })),
+    (also: { food?: boolean } = {}) => setWanted((old) => ({ version: old.version + 1, food: also.food ?? false })),
     [],
   )
 
@@ -107,7 +140,6 @@ export function Book() {
   const refreshDays = useCallback(async () => {
     try {
       const days = await getJson<PickupDay[]>('/api/pickup-days')
-      lastDays.current = days
       setData((old) => (old.state === 'ready' ? { ...old, days } : old))
     } catch {
       // Offline for a moment, or logged out: the next refresh or tap will say.
@@ -118,23 +150,17 @@ export function Book() {
     // An object, so the async load below sees the clean-up's change.
     const request = { stillWanted: true }
     async function load() {
-      const [mine, freshDays, freshFood] = await Promise.all([
+      const [mine, days, freshFood] = await Promise.all([
         getJson<MyBooking>('/api/my-booking'),
-        wanted.days || lastDays.current === null ? getJson<PickupDay[]>('/api/pickup-days') : null,
-        wanted.food || lastFood.current === null ? getJson<Food>('/api/food') : null,
+        page === 'days' ? getJson<PickupDay[]>('/api/pickup-days') : Promise.resolve([]),
+        page === 'book' && (wanted.food || lastFood.current === null) ? getJson<Food>('/api/food') : null,
       ])
-      // The times weren't asked for, but there's a time to choose after all (the
-      // hold ran out meanwhile): ask now, so the times shown are never old.
-      const days =
-        freshDays ??
-        (mine.hold === null && mine.booking === null ? await getJson<PickupDay[]>('/api/pickup-days') : lastDays.current!)
-      const food = freshFood ?? lastFood.current!
-      lastDays.current = days
+      const food = freshFood ?? lastFood.current
       lastFood.current = food
       if (!request.stillWanted) return
       const ready: Data = { state: 'ready', mine, days, food }
       const shown = stageShown.current
-      if (shown !== 'loading' && shown !== stageOf(ready)) nextStep(() => setData(ready))
+      if (shown !== 'loading' && shown !== stageOf(ready, page)) nextStep(() => setData(ready))
       else setData(ready)
     }
     load().catch((error: Error) => {
@@ -145,16 +171,7 @@ export function Book() {
     return () => {
       request.stillWanted = false
     }
-  }, [wanted, forget])
-
-  const timeUp = useCallback(
-    (hold: HeldTime, message?: string) => {
-      setNotice(null)
-      setRanOut({ hold, message: message ?? 'Your time ran out, so it was let go.' })
-      reload()
-    },
-    [reload],
-  )
+  }, [wanted, forget, page])
 
   // Booked (here or on another phone): the kept food list isn't needed any more.
   const booked = data.state === 'ready' && data.mine.booking !== null
@@ -162,87 +179,113 @@ export function Book() {
     if (booked) forgetDraft()
   }, [booked])
 
-  // Each stage starts at the top (18 Nov): a time tapped low on the list opens Choose
-  // your food at its top, Book at the bottom opens "You're booked!", and a cancel or a
-  // time running out opens the times with the message above them.
+  // Each stage starts at the top (18 Nov): Book at the bottom opens "You're booked!" at its top.
   useTopOnNewStep(stage)
 
-  if (data.state === 'loading') return <Loading shape="days" label="Getting the pickup days" />
-  if (data.state === 'failed') return <p className="problem">Could not get your booking. Is the server running?</p>
+  if (data.state === 'loading') {
+    return <Loading shape={page === 'days' ? 'days' : 'page'} label={page === 'days' ? 'Loading pickup days' : 'Loading your booking'} />
+  }
+  if (data.state === 'failed') {
+    return <p className="problem">We couldn't load your booking. Please check your connection and try again.</p>
+  }
 
   const { mine, days, food } = data
+  const closedDay = mine.closed_day && !mine.booking && (
+    <div className="problem" role="status">
+      <p>
+        <strong>The food bank is closed on {showDate(mine.closed_day.pickup_date)},</strong> so your booking for that
+        day was cancelled. You can book another day.
+      </p>
+      <p>Reason: {mine.closed_day.reason}</p>
+    </div>
+  )
+
+  if (page === 'book') {
+    return (
+      <div>
+        {notice && <p className="notice">{notice}</p>}
+        {closedDay}
+        {mine.booking ? (
+          <YourBooking
+            booking={mine.booking}
+            missedPickupsCount={mine.missed_pickups !== null}
+            celebrate={justBooked}
+            onCancelled={() =>
+              navigate('/', { state: { notice: 'Your booking has been cancelled. You can book another day.' } })
+            }
+            onLoggedOut={forget}
+          />
+        ) : mine.hold && food ? (
+          <ChooseFood
+            key={mine.hold.slot_id}
+            hold={mine.hold}
+            limits={mine.limits}
+            food={food}
+            onBooked={() => {
+              setNotice(null)
+              forgetDraft()
+              setJustBooked(true)
+              reload()
+            }}
+            onTimeUp={(hold, message) =>
+              navigate('/', { state: { ranOut: { hold, message: message ?? 'Your time ran out and was released.' } } })
+            }
+            onStartOver={() => navigate('/')}
+            onFoodChanged={() => reload({ food: true })}
+            onLoggedOut={forget}
+          />
+        ) : mine.missed_pickups?.paused ? (
+          <BookingPaused missed={mine.missed_pickups} withLink />
+        ) : (
+          <NoBookingYet />
+        )}
+      </div>
+    )
+  }
+
   return (
     <div>
       {notice && <p className="notice">{notice}</p>}
-      {mine.closed_day && !mine.booking && (
-        <div className="problem" role="status">
-          <p>
-            <strong>The food bank closed {showDate(mine.closed_day.pickup_date)},</strong> so your booking for that day
-            was cancelled. You can book another day.
-          </p>
-          <p>Why: {mine.closed_day.reason}</p>
-        </div>
-      )}
-      {mine.booking ? (
-        <YourBooking
-          booking={mine.booking}
-          missedPickupsCount={mine.missed_pickups !== null}
-          celebrate={justBooked}
-          onCancelled={() => {
-            setJustBooked(false)
-            // At the top, where the times open (UX review B6, 15 Nov; useTopOnNewStep since 18 Nov).
-            setNotice('Your booking is cancelled. The food and the time went back for someone else.')
-            reload()
-          }}
-          onLoggedOut={forget}
-        />
-      ) : mine.hold ? (
-        <ChooseFood
-          key={mine.hold.slot_id}
-          hold={mine.hold}
-          limits={mine.limits}
-          food={food}
-          onBooked={() => {
-            setNotice(null)
-            setRanOut(null)
-            forgetDraft()
-            setJustBooked(true)
-            reload({ days: false })
-          }}
-          onTimeUp={timeUp}
-          onStartOver={() => {
-            setNotice(null)
-            setRanOut(null)
-            reload()
-          }}
-          onFoodChanged={() => reload({ days: false, food: true })}
-          onLoggedOut={forget}
-        />
-      ) : mine.missed_pickups?.paused ? (
-        // 3 missed pickups in a year (18 Nov): no times to choose, and why.
-        <BookingPaused saying={mine.missed_pickups.saying ?? ''} />
+      {closedDay}
+      {stage === 'look' && mine.booking ? (
+        <>
+          <PickupDaysHeading />
+          <div className="notice your-booking-note" role="status">
+            <p>
+              {/* No full stop: the time ends in "p.m." already. */}
+              You're booked for <strong>{showDayAndClock(mine.booking.starts_at)}</strong>
+            </p>
+            <Link className="button" to="/book">
+              View your booking
+            </Link>
+          </div>
+          <PickupDayList heading={false} lookOnly yourSlotStartsAt={mine.booking.starts_at} />
+        </>
+      ) : stage === 'paused' && mine.missed_pickups ? (
+        <>
+          <PickupDaysHeading />
+          <BookingPaused missed={mine.missed_pickups} />
+          <PickupDayList heading={false} lookOnly />
+        </>
       ) : stage === 'check' ? (
         <CheckMcp
           onChecked={() => {
             setNotice(null)
-            reload({ days: false })
+            reload()
           }}
           onLoggedOut={forget}
         />
       ) : (
         <ChooseTime
           days={days}
+          hold={mine.hold}
           missed={mine.missed_pickups}
           allowedOn={mine.next_pickup_allowed_on}
           cancelledDays={mine.cancelled_days}
           holdMinutes={mine.limits.hold_minutes}
           idleMinutes={mine.limits.idle_minutes}
           ranOut={ranOut}
-          onHeld={() => {
-            setNotice(null)
-            setRanOut(null)
-            reload({ days: false })
-          }}
+          onHeld={() => navigate('/book')}
           onTaken={() => reload()}
           onOpened={() => reload()}
           onRefresh={refreshDays}
@@ -250,11 +293,32 @@ export function Book() {
             // The 2 hours ran out, or they logged in as someone else: the MCP again.
             setRanOut(null)
             setNotice(message)
-            reload({ days: false })
+            reload()
           }}
           onLoggedOut={forget}
         />
       )}
+    </div>
+  )
+}
+
+function PickupDaysHeading() {
+  return <PageHeading>Pickup days</PageHeading>
+}
+
+/** Book with no time held and no booking: where to start. */
+function NoBookingYet() {
+  return (
+    <div className="narrow-wide">
+      <PageHeading>Your booking</PageHeading>
+      <StatusCard icon="calendar" title="No booking in progress">
+        <p>Choose a pickup time to start your booking.</p>
+        <p className="actions">
+          <Link className="button" to="/">
+            Choose a time
+          </Link>
+        </p>
+      </StatusCard>
     </div>
   )
 }
@@ -291,16 +355,13 @@ function CheckMcp({ onChecked, onLoggedOut }: { onChecked: () => void; onLoggedO
   return (
     <div className="narrow-wide">
       <BookingSteps current={1} />
-      <PageHeading>Book a pickup</PageHeading>
-      <p className="lead">
-        First, your MCP number. We check it with Link2Feed, the records the food banks in St. John's share, to see when
-        you can book. It isn't saved.
-      </p>
-      <form onSubmit={check} noValidate>
+      <PickupDaysHeading />
+      <p className="lead">Enter your MCP number to see the available pickup times.</p>
+      <form onSubmit={check} noValidate className="narrow">
         <Problem message={problem} />
         <Field
           label="MCP number"
-          hint="The 12 digits on your MCP card (your health card)."
+          hint="12 digits, on your MCP card."
           inputMode="numeric"
           autoComplete="off"
           maxLength={20}
@@ -310,31 +371,38 @@ function CheckMcp({ onChecked, onLoggedOut }: { onChecked: () => void; onLoggedO
           required
         />
         <button type="submit" disabled={checking} aria-busy={checking}>
-          {checking ? 'Checking...' : 'Check and choose a time'}
+          {checking ? 'Checking...' : 'Continue'}
         </button>
       </form>
-      <p className="muted">The check lasts 2 hours on this phone, so you won't need to type it again before booking.</p>
     </div>
   )
 }
 
 /**
- * Online booking paused by missed pickups (the president's ask, 18 Nov). The server
- * says why, and when it comes back by itself. Walk-ins still work.
+ * Online booking paused by missed pickups (the president's ask, 18 Nov): a card that
+ * says why, what they can still do, and when it comes back by itself (19 Nov,
+ * Prakash: the plain message at the top of an empty page didn't look good).
+ * withLink: on Book, a way to the pickup days, where walk-in hours are shown.
  */
-function BookingPaused({ saying }: { saying: string }) {
+function BookingPaused({ missed, withLink = false }: { missed: MissedPickups; withLink?: boolean }) {
   return (
-    <>
-      <PageHeading>Book a pickup</PageHeading>
-      <div className="notice ran-out" role="status">
-        <p>{saying}</p>
+    <StatusCard icon="warning" tone="warning" title="Online booking is paused">
+      <p>
+        You've missed {missed.count === 1 ? '1 pickup' : `${missed.count} pickups`} in the last 12 months.
+      </p>
+      <ul className="status-list">
+        <li>You can still come as a walk-in during pickup hours.</li>
+        {missed.back_on && <li>Online booking will be available again on {showDate(missed.back_on)}.</li>}
+        <li>A volunteer at the counter can turn it back on sooner.</li>
+      </ul>
+      {withLink && (
         <p className="actions">
           <Link className="button secondary" to="/">
-            See the pickup days
+            See pickup hours
           </Link>
         </p>
-      </div>
-    </>
+      )}
+    </StatusCard>
   )
 }
 
@@ -367,6 +435,7 @@ const STATUS_TEXT: Record<BookingStatus, string> = {
 
 function ChooseTime({
   days,
+  hold: held,
   missed,
   allowedOn,
   cancelledDays,
@@ -381,6 +450,8 @@ function ChooseTime({
   onLoggedOut,
 }: {
   days: PickupDay[]
+  // The time they're holding already, if any: it shows as "Your time" (19 Nov).
+  hold: HeldTime | null
   missed: MissedPickups | null
   allowedOn: string | null
   cancelledDays: MyBooking['cancelled_days']
@@ -436,6 +507,8 @@ function ChooseTime({
   const [holding, setHolding] = useState<number | null>(null)
 
   async function hold(day: PickupDay, slot: Slot) {
+    // Their own time too: holding it again keeps it as it is (no extra minutes), or
+    // holds it afresh if it was let go meanwhile, so Book never opens with nothing held.
     setProblem(null)
     setHolding(slot.id)
     const answer = await send<HeldTime>('/api/holds', { slot_id: slot.id })
@@ -445,6 +518,14 @@ function ChooseTime({
     if (answer.status === 428) return onCheckAgain(answer.message) // no MCP check with Link2Feed, or it ran out (L10)
     setProblem({ date: day.pickup_date, message: answer.message })
     if (answer.status === 409) onTaken() // someone else took it: show the times as they are now
+  }
+
+  /** "Continue to your food": the time they hold, through the server like a tap on it. */
+  function continueWithHeld() {
+    const day = days.find((one) => one.slots.some((slot) => slot.id === held?.slot_id))
+    const slot = day?.slots.find((one) => one.id === held?.slot_id)
+    if (day && slot) void hold(day, slot)
+    else onHeld()
   }
 
   // The time tapped on the home page: hold it now, just like a tap here. If it's gone,
@@ -467,13 +548,22 @@ function ChooseTime({
   return (
     <>
       <BookingSteps current={1} />
-      <PageHeading>Book a pickup</PageHeading>
+      <PickupDaysHeading />
       <p className="lead">
-        Choose a time first. It's kept for you for {holdMinutes} minutes while you choose your food
+        Choose a time to start your booking. We'll hold it for {holdMinutes} minutes while you choose your food
         {/* Said before, not only in the warning (idle release, 18 Nov). Off when as long as the hold. */}
-        {idleMinutes < holdMinutes && `, but let go if you do nothing for ${idleMinutes} minutes`}. All times are
-        Newfoundland time.
+        {idleMinutes < holdMinutes && `, or ${idleMinutes} minutes if you're inactive`}. All times are Newfoundland time.
       </p>
+      {held !== null && (
+        <div className="notice your-booking-note" role="status">
+          <p>
+            You're holding <strong>{showDayAndClock(held.starts_at)}</strong> Choose another time to change it.
+          </p>
+          <button type="button" disabled={holding !== null} onClick={continueWithHeld}>
+            Continue to your food
+          </button>
+        </div>
+      )}
       {/* Missed pickups (18 Nov): said before it happens, so it's fair. A note after one,
           a warning when one more would pause online booking, or the rule itself. */}
       {missed?.saying ? (
@@ -483,9 +573,10 @@ function ChooseTime({
       ) : (
         missed && (
           <p className="muted">
-            If you can't come, cancel before booking closes:{' '}
-            {missed.limit === 1 ? 'a missed pickup pauses' : `${missed.limit} missed pickups in a year pause`} online
-            booking.
+            Can't make it? Please cancel before booking closes.{' '}
+            {missed.limit === 1
+              ? 'A missed pickup pauses online booking.'
+              : `${missed.limit} missed pickups within 12 months pause online booking.`}
           </p>
         )
       )}
@@ -510,8 +601,7 @@ function ChooseTime({
       {/* Once, at the top, for a student inside the pickup gap (UX review B2, 15 Nov). */}
       {allowedOn !== null && days.some((day) => tooSoon(day, allowedOn)) && (
         <p className="notice" role="status">
-          <strong>You can book again from {showDate(allowedOn)}.</strong> The days before that are too soon after your
-          last pickup.
+          <strong>You can book your next pickup from {showDate(allowedOn)}.</strong>
         </p>
       )}
       {inOrder(days).map((day) => (
@@ -520,7 +610,7 @@ function ChooseTime({
             <h2 className="in-card">{showDate(day.pickup_date)}</h2>
             {/* Not a green "Booking open" on a day this student can't book (UX review B2). */}
             {tooSoon(day, allowedOn) ? (
-              <span className="status status-booking_over">Too soon for you</span>
+              <span className="status status-booking_over">Not yet available</span>
             ) : (
               <span className={`status status-${day.booking_status}`}>{STATUS_TEXT[day.booking_status]}</span>
             )}
@@ -531,6 +621,7 @@ function ChooseTime({
             cancelled={cancelledDays.find((one) => one.pickup_date === day.pickup_date) ?? null}
             problem={problem?.date === day.pickup_date ? problem.message : null}
             holding={holding}
+            heldSlotId={held?.slot_id ?? null}
             justTaken={justTaken}
             onChoose={(slot) => hold(day, slot)}
             onOpened={onOpened}
@@ -547,6 +638,7 @@ function DayChoices({
   cancelled,
   problem,
   holding,
+  heldSlotId,
   justTaken,
   onChoose,
   onOpened,
@@ -556,13 +648,14 @@ function DayChoices({
   cancelled: MyBooking['cancelled_days'][number] | null
   problem: string | null
   holding: number | null
+  heldSlotId: number | null
   justTaken: number[]
   onChoose: (slot: Slot) => void
   onOpened: () => void
 }) {
   if (day.booking_status === 'day_closed') return <p>This day is closed: {day.closed_reason}</p>
   if (tooSoon(day, allowedOn)) {
-    return <p className="muted">Too soon after your last pickup. You can book again from {showDate(allowedOn!)}.</p>
+    return <p className="muted">You can book from {showDate(allowedOn!)}.</p>
   }
   // No full stop after a time: it ends in "p.m." already.
   if (day.booking_status === 'not_open_yet') {
@@ -590,25 +683,36 @@ function DayChoices({
       <p className="muted">Booking closes {showDayAndClock(day.booking_closes_at)}</p>
       {problem !== null && <DayProblem message={problem} />}
       <ul className="slots">
-        {day.slots.map((slot) => (
-          <li key={slot.id}>
-            <button
-              type="button"
-              className={justTaken.includes(slot.id) ? 'slot-button slot-just-taken' : 'slot-button'}
-              disabled={!slot.free || holding !== null}
-              aria-busy={holding === slot.id}
-              onClick={() => onChoose(slot)}
-            >
-              <span className="slot-time">{showClock(slot.starts_at)}</span>
-              {/* Only taken times get a word: free is the plain look (UX review, 15 Nov). */}
-              {slot.free ? (
-                <span className="visually-hidden">, free</span>
-              ) : (
-                <span className="slot-places">{justTaken.includes(slot.id) ? 'Just taken' : 'Taken'}</span>
-              )}
-            </button>
-          </li>
-        ))}
+        {day.slots.map((slot) => {
+          const yours = slot.id === heldSlotId
+          const className = yours
+            ? 'slot-button slot-yours'
+            : justTaken.includes(slot.id)
+              ? 'slot-button slot-just-taken'
+              : 'slot-button'
+          return (
+            <li key={slot.id}>
+              <button
+                type="button"
+                className={className}
+                disabled={(!slot.free && !yours) || holding !== null}
+                aria-busy={holding === slot.id}
+                aria-current={yours ? 'true' : undefined}
+                onClick={() => onChoose(slot)}
+              >
+                <span className="slot-time">{showClock(slot.starts_at)}</span>
+                {/* Only taken times get a word: free is the plain look (UX review, 15 Nov). */}
+                {yours ? (
+                  <span className="slot-places">Your time</span>
+                ) : slot.free ? (
+                  <span className="visually-hidden">, available</span>
+                ) : (
+                  <span className="slot-places">{justTaken.includes(slot.id) ? 'Just taken' : 'Taken'}</span>
+                )}
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </>
   )
@@ -641,12 +745,12 @@ function RanOut({
     <div className="notice ran-out" role="status">
       <p>
         <strong>{ranOut.message}</strong>
-        {listKept && ' Your food list is kept, so you won\'t need to choose it again.'}
+        {listKept && ' Your food choices have been saved.'}
       </p>
       {day && slot && bookable(day) && (
         <p className="actions">
           <button type="button" disabled={holding !== null} aria-busy={holding === slot.id} onClick={() => onKeep(day, slot)}>
-            Keep {showClock(slot.starts_at)}
+            Hold {showClock(slot.starts_at)} again
           </button>
           <span className="muted">or choose another time below.</span>
         </p>

@@ -17,15 +17,26 @@ const STATUS_TEXT: Record<BookingStatus, string> = {
   day_closed: 'Day closed',
 }
 
-export function PickupDayList() {
+/**
+ * The pickup days and their times, to look at. On the home page for visitors (a free
+ * time can be tapped, to log in and book it) and staff. A logged-in student sees it
+ * only when they can't choose a time: booked (their time says "Your time") or paused.
+ * heading: false when the page has its own "Pickup days" heading already.
+ * lookOnly: a student who can't book now: free times are grey, like times not open yet.
+ */
+export function PickupDayList({
+  heading = true,
+  lookOnly = false,
+  yourSlotStartsAt = null,
+}: { heading?: boolean; lookOnly?: boolean; yourSlotStartsAt?: string | null } = {}) {
   const days = useServerData<PickupDay[]>('/api/pickup-days')
 
   return (
     <section>
-      <h2>Pickup days</h2>
+      {heading && <h2>Pickup days</h2>}
       {days.state === 'loading' && <Loading shape="days" label="Getting the pickup days" />}
       {days.state === 'failed' && (
-        <p className="problem">Could not get the pickup days. Is the server running?</p>
+        <p className="problem">We couldn't load the pickup days. Please try again in a moment.</p>
       )}
       {days.state === 'ready' && days.data.length === 0 && (
         <Empty icon="calendar" title="No pickup days coming up">
@@ -34,7 +45,13 @@ export function PickupDayList() {
       )}
       {days.state === 'ready' &&
         inOrder(days.data).map((day, index) => (
-          <PickupDayCard key={day.pickup_date} day={day} folded={index > 0} />
+          <PickupDayCard
+            key={day.pickup_date}
+            day={day}
+            folded={index > 0}
+            lookOnly={lookOnly}
+            yourSlotStartsAt={yourSlotStartsAt}
+          />
         ))}
     </section>
   )
@@ -45,7 +62,17 @@ export function PickupDayList() {
  * date and status, and open with a tap (UX review, 15 Nov: three days of 24 times
  * each made the home page 14,500 pixels long on a phone).
  */
-function PickupDayCard({ day, folded }: { day: PickupDay; folded: boolean }) {
+function PickupDayCard({
+  day,
+  folded,
+  lookOnly,
+  yourSlotStartsAt,
+}: {
+  day: PickupDay
+  folded: boolean
+  lookOnly: boolean
+  yourSlotStartsAt: string | null
+}) {
   const header = (
     <>
       <h3>{showDate(day.pickup_date)}</h3>
@@ -59,19 +86,19 @@ function PickupDayCard({ day, folded }: { day: PickupDay; folded: boolean }) {
           {header}
           <span className="fold-hint" aria-hidden="true" />
         </summary>
-        <DayBody day={day} />
+        <DayBody day={day} lookOnly={lookOnly} yourSlotStartsAt={yourSlotStartsAt} />
       </details>
     )
   }
   return (
     <article className="card">
       <header className="card-header">{header}</header>
-      <DayBody day={day} />
+      <DayBody day={day} lookOnly={lookOnly} yourSlotStartsAt={yourSlotStartsAt} />
     </article>
   )
 }
 
-function DayBody({ day }: { day: PickupDay }) {
+function DayBody({ day, lookOnly, yourSlotStartsAt }: { day: PickupDay; lookOnly: boolean; yourSlotStartsAt: string | null }) {
   return (
     <>
       {day.closed_reason !== null ? (
@@ -91,7 +118,13 @@ function DayBody({ day }: { day: PickupDay }) {
           </p>
           <ul className="slots">
             {day.slots.map((slot) => (
-              <SlotChip key={slot.starts_at} day={day} slot={slot} bookable={day.booking_status === 'open'} />
+              <SlotChip
+                key={slot.starts_at}
+                day={day}
+                slot={slot}
+                bookable={day.booking_status === 'open' && !lookOnly}
+                yours={yourSlotStartsAt !== null && sameMoment(slot.starts_at, yourSlotStartsAt)}
+              />
             ))}
           </ul>
         </>
@@ -113,36 +146,42 @@ export function WalkInsOnly({ day }: { day: PickupDay }) {
 // Green "1 place" only while booking is open. Before it opens or after it
 // closes, the places show in grey, since nobody can take them right now.
 //
-// Since 13 Nov night a free time can be tapped here too, even before logging in:
-// someone logged out goes to Log in, and then straight on to that time on the
-// Book page; a student goes straight there. Staff only look, so theirs stay still.
-function SlotChip({ day, slot, bookable }: { day: PickupDay; slot: Slot; bookable: boolean }) {
+// Since 13 Nov night a free time can be tapped here before logging in: Log in, and
+// then straight on to that time. Since 19 Nov a logged-in student chooses times on
+// their own Pickup days page (Book.tsx), so here only visitors can tap. Staff only look.
+function SlotChip({ day, slot, bookable, yours }: { day: PickupDay; slot: Slot; bookable: boolean; yours: boolean }) {
   const account = useAccount()
   const navigate = useNavigate()
   const full = !slot.free
   // Free is the plain look, so only taken times get a word (UX review, 15 Nov: 24 green
   // "Free" labels). Screen readers still hear "free".
-  const places = full ? <span className="slot-places">Full</span> : <span className="visually-hidden">, free</span>
-  const tappable = bookable && !full && account?.kind !== 'staff'
+  const places = yours ? (
+    <span className="slot-places">Your time</span>
+  ) : full ? (
+    <span className="slot-places">Full</span>
+  ) : (
+    <span className="visually-hidden">, available</span>
+  )
+  const tappable = bookable && !full && account === null
 
   if (tappable) {
     const label = `${showDate(day.pickup_date)} at ${showClock(slot.starts_at)}`
     const choose = () => {
       const state = wantSlot(slot.id, label)
-      navigate(account?.kind === 'student' ? '/book' : '/login', { state })
+      navigate('/login', { state })
     }
     return (
       <li>
         <button type="button" className="slot-button" onClick={choose}>
           <span className="slot-time">{showClock(slot.starts_at)}</span>
           {places}
-          <span className="visually-hidden">. {account === null ? 'Log in to book this time' : 'Book this time'}</span>
+          <span className="visually-hidden">. Log in to book this time</span>
         </button>
       </li>
     )
   }
 
-  const className = full ? 'slot slot-full' : bookable ? 'slot' : 'slot slot-not-bookable'
+  const className = yours ? 'slot slot-yours' : full ? 'slot slot-full' : bookable ? 'slot' : 'slot slot-not-bookable'
   return (
     <li className={className}>
       <span className="slot-time">{showClock(slot.starts_at)}</span>
@@ -166,4 +205,9 @@ function OpensIn({ seconds }: { seconds: number }) {
       (opens <span className="countdown">{untilText(left)}</span>)
     </>
   )
+}
+
+/** The same moment, whatever offset each was written with. */
+function sameMoment(one: string, other: string): boolean {
+  return new Date(one).getTime() === new Date(other).getTime()
 }

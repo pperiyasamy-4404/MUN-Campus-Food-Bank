@@ -1334,3 +1334,19 @@ Prakash: the food bank is open until 7 pm, not 7:30. **Pickup is now 3:30 to 7 p
 Changed: the sample settings (`app/sample_data.py`, used by the demo and a fresh database), README, CONSTRAINTS and the explainer pages that state the hours (each says "Updated 19 November" at the top). Records of past events (the load test, the old questions list, the overnight notes) keep the times they had. The tests use their own hours (`TEST_SETTINGS`), so none of them changed.
 
 **Not changed: the working database.** Its hours are settings. The coordinator can change them on the Settings page, and days already made keep the hours they were made with (S5).
+
+## 2026-11-19: Pickup days for the time, Book for the food
+
+Prakash, trying the demo: Pickup days and Book showed the same page before a time was tapped, and holding 4:00, going back to Pickup days, seeing 4:00 "Full" and tapping 4:10 still left him on 4:00. He chose: **Pickup days is where a time is chosen, Book is the food and the booking.**
+
+- **Pickup days, for a logged-in student:** the MCP first (L10), then the times. A tapped time is held and Book opens on Choose your food. Visitors still see the introduction, the times (a tap goes to Log in) and the food list; students don't, since Book shows the food.
+- **The time they hold says "Your time"** (filled claret), with "You're holding Monday at 4:20 p.m." and Continue at the top. Tapping another time moves the hold (the server always did: one hold per student). Before, their own held time showed as Full, and a tap on the home page reopened the old hold without a word: that was the 4:00/4:10 bug.
+- **Change time** on Choose your food goes back to Pickup days **with the time still held**, so it isn't lost if the new one is taken. Before, it let the time go.
+- **Book with nothing held:** "No booking in progress" and Choose a time. **Booked:** Pickup days says "You're booked for ..." with View your booking, and the times are only to look at (grey). **A time that ran out** opens Pickup days with "Hold 4:20 p.m. again". **Cancelling** opens Pickup days with "Your booking has been cancelled."
+- **Online booking paused:** a card with an icon instead of one line at the top of an empty page: what happened, that walk-ins still work, the date it comes back, and that a volunteer can turn it back on sooner. On Pickup days the days are under it, to look at (walk-in hours); on Book it has a link to them.
+- **A time held without an MCP check on this phone** (another phone, or the 2 hours are over): the MCP comes first, or a tap on another time would only be refused.
+- Logging in, and choosing a password from the email, now open Pickup days.
+
+**Why not hide Pickup days for students, or show the times only on Book:** Prakash chose this one. It also makes the steps match the pages: step 1 on Pickup days, steps 2 and 3 on Book.
+
+Checked: 71 page tests, 24 browser tests (1 new: hold one time, go back, choose another, and the hold moves).

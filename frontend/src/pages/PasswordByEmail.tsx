@@ -124,7 +124,7 @@ export function SetPassword() {
       <WelcomeSplash
         words="Welcome to the Campus Food Bank"
         sub="You're all set. Let's book your pickup"
-        onDone={() => navigate('/book', { replace: true })}
+        onDone={() => navigate('/', { replace: true })}
       />
     )
   }

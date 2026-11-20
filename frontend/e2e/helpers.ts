@@ -18,10 +18,10 @@ export function demoMcp(idNumber: string): string {
   return idNumber.slice(-3).repeat(4)
 }
 
-/** The MCP check with the pretend Link2Feed, before the times (L10, 19 Nov). */
+/** The MCP check with the pretend Link2Feed, before the times on Pickup days (L10, 19 Nov). */
 export async function checkMcp(page: Page, idNumber: string) {
   await page.getByLabel('MCP number').fill(demoMcp(idNumber))
-  await page.getByRole('button', { name: 'Check and choose a time' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.locator('button.slot-button').first()).toBeVisible()
 }
 

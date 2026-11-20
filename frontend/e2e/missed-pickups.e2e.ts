@@ -7,16 +7,23 @@ import { checkMcp, demoMcp, logInStaff, logInStudent } from './helpers.ts'
 
 test('a student with 3 missed pickups sees online booking paused, and no times', async ({ page }) => {
   await logInStudent(page, '202300020')
-  await page.goto('/book')
+  await page.goto('/')
 
-  await expect(page.getByText('Online booking is paused: you missed 3 pickups in the last year.')).toBeVisible()
-  await expect(page.getByText('You can still come as a walk-in during pickup hours.')).toBeVisible()
+  const paused = page.locator('.status-card')
+  await expect(paused.getByRole('heading', { name: 'Online booking is paused' })).toBeVisible()
+  await expect(paused).toContainText("You've missed 3 pickups in the last 12 months.")
+  await expect(paused).toContainText('You can still come as a walk-in during pickup hours.')
+  // The days are there to look at (walk-in hours), with no times to tap.
   await expect(page.locator('button.slot-button')).toHaveCount(0)
+
+  // Book says the same.
+  await page.goto('/book')
+  await expect(page.getByRole('heading', { name: 'Online booking is paused' })).toBeVisible()
 })
 
 test('a student with 2 missed pickups is warned before they book', async ({ page }) => {
   await logInStudent(page, '202300006')
-  await page.goto('/book')
+  await page.goto('/')
   await checkMcp(page, '202300006')
 
   await expect(page.getByText("You've missed 2 pickups in the last year. One more pauses online booking")).toBeVisible()

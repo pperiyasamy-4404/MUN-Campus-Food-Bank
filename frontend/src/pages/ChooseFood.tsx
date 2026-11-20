@@ -142,9 +142,9 @@ export function ChooseFood({
     if (answer.status === 409) onFoodChanged()
   }
 
-  async function startOver() {
-    const answer = await send('/api/holds', {}, 'DELETE')
-    if (!answer.ok && answer.status === 401) return onLoggedOut()
+  // Change time (19 Nov): back to Pickup days with the time still held, so it isn't
+  // lost if the new one is taken. Tapping another time there moves the hold.
+  function startOver() {
     onStartOver()
   }
 

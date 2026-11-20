@@ -45,7 +45,7 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
         sub={welcome.sub}
         // replace: the Back button skips the login page (UX review B5, 15 Nov).
         onDone={() =>
-          navigate(welcome.to, { replace: true, state: welcome.to === '/book' ? location.state : undefined })
+          navigate(welcome.to, { replace: true, state: welcome.to === '/' ? location.state : undefined })
         }
       />
     )
@@ -91,7 +91,8 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
         : {
             words: 'Welcome back',
             sub: wanted ? `Holding ${wanted.label} for you` : "Let's get your pickup booked",
-            to: '/book',
+            // Pickup days, where a time is chosen (19 Nov). A wanted time is held there.
+            to: '/',
           },
     )
     loggedIn(account)

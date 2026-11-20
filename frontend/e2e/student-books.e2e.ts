@@ -9,9 +9,9 @@ import { checkMcp, clickWhereItIs, demoMcp, expectAtTheTop, logInStudent, scroll
 test('a student who walks away loses the held time, after a warning', async ({ page }) => {
   await page.clock.install()
   await logInStudent(page, '202300005')
-  await page.goto('/book')
+  await page.goto('/')
   await checkMcp(page, '202300005')
-  await expect(page.getByText('but let go if you do nothing for 3 minutes')).toBeVisible()
+  await expect(page.getByText("or 3 minutes if you're inactive")).toBeVisible()
   await page.locator('button.slot-button:not([disabled])').first().click()
   await expect(page.getByRole('heading', { name: 'Choose your food' })).toBeVisible()
 
@@ -24,8 +24,9 @@ test('a student who walks away loses the held time, after a warning', async ({ p
 
   const away = page.getByText('You were away for 3 minutes, so your time was let go.')
   await waitWithoutDoingAnything(page, () => away.isVisible())
-  await expect(page.getByRole('heading', { name: 'Book a pickup' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Keep / })).toBeVisible()
+  // Back on Pickup days, where the time can be held again (19 Nov).
+  await expect(page.getByRole('heading', { name: 'Pickup days' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Hold .* again$/ })).toBeVisible()
 })
 
 /**
@@ -42,21 +43,47 @@ async function waitWithoutDoingAnything(page: Page, until: () => Promise<boolean
 // counts, so the times are too soon.
 test('Link2Feed checks the MCP, and a visit at another food bank counts', async ({ page }) => {
   await logInStudent(page, '202300021')
-  await page.goto('/book')
+  await page.goto('/')
   await page.getByLabel('MCP number').fill(demoMcp('202300005'))
-  await page.getByRole('button', { name: 'Check and choose a time' }).click()
+  await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByRole('alert')).toContainText("That MCP number doesn't match the food bank's records")
 
   await page.getByLabel('MCP number').fill(demoMcp('202300021'))
-  await page.getByRole('button', { name: 'Check and choose a time' }).click()
-  await expect(page.getByText(/^You can book again from/)).toBeVisible()
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByText(/^You can book your next pickup from/)).toBeVisible()
   await expect(page.locator('button.slot-button')).toHaveCount(0)
+})
+
+// 19 Nov (Prakash): held 4:00, went back, chose 4:10, and was still on 4:00. Now the
+// time held says "Your time" on Pickup days, and tapping another one moves the hold.
+test('choosing another time moves the hold to it', async ({ page }) => {
+  await logInStudent(page, '202300005')
+  await page.goto('/')
+  await checkMcp(page, '202300005')
+  const free = page.locator('button.slot-button:not([disabled])')
+  const first = (await free.first().locator('.slot-time').textContent())!
+  await free.first().click()
+  await expect(page.getByRole('heading', { name: 'Choose your food' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Change time' }).click()
+  await expect(page.locator('button.slot-yours .slot-time')).toHaveText(first)
+  await expect(page.getByText("You're holding")).toBeVisible()
+  const other = page.locator('button.slot-button:not([disabled]):not(.slot-yours)').first()
+  const second = (await other.locator('.slot-time').textContent())!
+  await other.click()
+  await expect(page.getByRole('heading', { name: 'Choose your food' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Change time' }).click()
+  await expect(page.locator('button.slot-yours .slot-time')).toHaveText(second)
+  await expect(page.locator('button.slot-yours')).toHaveCount(1)
+  // Let go of it, so the booking test after this one finds them as the demo made them.
+  await page.evaluate(() => fetch('/api/holds', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: '{}' }))
 })
 
 // A student books next Monday on their phone: a time, two foods, an extra, a backup, Book.
 test('a student books a time and food, and gets a code', async ({ page }) => {
   await logInStudent(page, '202300005')
-  await page.goto('/book')
+  await page.goto('/')
   await checkMcp(page, '202300005')
 
   // Tapped with the page scrolled down: the food opens at its top all the same (18 Nov).
