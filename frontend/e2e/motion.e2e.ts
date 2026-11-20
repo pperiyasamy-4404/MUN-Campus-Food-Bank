@@ -108,3 +108,64 @@ test('keeping a time and changing it slide like new pages', async ({ page }) => 
   // Let go of it, so the next test finds them as the demo made them.
   await page.evaluate(() => fetch('/api/holds', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: '{}' }))
 })
+
+// 19 Nov evening (Prakash's demo test): these changed without any movement.
+
+test('the MCP check slides on to the times', async ({ page }) => {
+  // 202300021 is too soon, so nothing is held: the check, then the times to look at.
+  await logInStudent(page, '202300021')
+  await page.goto('/')
+  await page.getByLabel('MCP number').fill(demoMcp('202300021'))
+  await expectSlides(page, 1, () => page.getByRole('button', { name: 'Continue' }).click(), () =>
+    expect(page.getByText(/^You can book your next pickup from/)).toBeVisible(),
+  )
+})
+
+test('sending a password link slides on to "Check your email"', async ({ page }) => {
+  await page.goto('/password-link')
+  // 202300023: password-by-email.e2e.ts checks that 202300025 gets no email.
+  await page.getByLabel('ID number').fill('202300023')
+  await page.getByLabel('MCP number').fill(demoMcp('202300023'))
+  await expectSlides(page, 1, () => page.getByRole('button', { name: 'Send link' }).click(), () =>
+    expect(page.getByText('Check your email')).toBeVisible(),
+  )
+})
+
+test("the browser's Back button eases the page in too", async ({ page }) => {
+  // Movement on for this one: with less movement asked for, nothing moves on purpose.
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await logInStaff(page, 'Staff')
+  await page.goto('/counter')
+  await page.getByRole('link', { name: 'Walk-in' }).click()
+  await expect(page.getByRole('heading', { name: 'Walk-in' })).toBeVisible()
+
+  await page.goBack()
+
+  await expect(page.getByRole('heading', { name: 'Hand over a bag' })).toBeVisible()
+  // React skips view transitions on Back (it finishes those updates at once), so the
+  // page rises in by itself instead (Layout.tsx).
+  const moving = await page.locator('main > div').evaluate((element) => element.getAnimations().length)
+  expect(moving).toBeGreaterThan(0)
+})
+
+test('a folded pickup day opens and closes smoothly', async ({ page }) => {
+  await page.goto('/')
+  const folded = page.locator('details.day-fold').first()
+  await expect(folded).toBeVisible()
+  // Read from the style sheet: with less movement asked for (the tests), every
+  // transition is switched off, so the computed style wouldn't show it.
+  const moves = await page.evaluate(() => {
+    const found: string[] = []
+    const look = (rules: CSSRuleList) => {
+      for (const rule of Array.from(rules)) {
+        if (rule instanceof CSSStyleRule && rule.selectorText.includes('day-fold::details-content')) found.push(rule.style.transition)
+        if ('cssRules' in rule) look((rule as CSSGroupingRule).cssRules)
+      }
+    }
+    for (const sheet of Array.from(document.styleSheets)) look(sheet.cssRules)
+    return found.join(' ')
+  })
+  expect(moves).toContain('block-size')
+  await folded.locator('summary').click()
+  await expect(folded).toHaveAttribute('open', '')
+})

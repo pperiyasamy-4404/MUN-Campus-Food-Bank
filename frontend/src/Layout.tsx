@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode } from 'react'
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { useMe } from './me.ts'
 import { PageHeading } from './PageHeading.tsx'
 import logoMark from './assets/logo-mark-white.png'
-import { goToTheTop, useOnline } from './ui/hooks.ts'
+import { goToTheTop, prefersLessMotion, useOnline } from './ui/hooks.ts'
 import { LineIcon, type LineShape } from './ui/LineIcon.tsx'
 import { Loading } from './ui/Loading.tsx'
 import { SiteFooter } from './ui/SiteFooter.tsx'
@@ -22,6 +22,27 @@ export function Layout() {
   const location = useLocation()
   const online = useOnline()
   const account = me.state === 'ready' ? me.me : null
+  // The browser's Back and Forward (19 Nov, Prakash: "no transition, harsh"). React
+  // finishes an update made during Back at once, with no view transition, so the new
+  // page rises in by itself, like the tab slide (page-rise in polish.css). Not the very
+  // first page, and not with less movement asked for. No fill, so no transform stays.
+  const navigationType = useNavigationType()
+  const page = useRef<HTMLElement>(null)
+  const firstPage = useRef(true)
+  useLayoutEffect(() => {
+    if (firstPage.current) {
+      firstPage.current = false
+      return
+    }
+    if (navigationType !== 'POP' || prefersLessMotion()) return
+    page.current?.firstElementChild?.animate(
+      [
+        { opacity: 0, transform: 'translateY(16px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    )
+  }, [location.key, navigationType])
   // On the Log in and Set up pages, the Log in button up top would only point at the page itself.
   const onLogInPage = /^\/(staff\/)?(login|setup)$/.test(location.pathname)
   // Logging out shows a goodbye screen (13 Nov night), so it feels like something happened.
@@ -143,7 +164,7 @@ export function Layout() {
           rises in (React's <ViewTransition>, styled as "page" in motion.css). The header
           stays put. The key makes each address a fresh page. */}
       <ViewTransition default="page">
-        <main>
+        <main ref={page}>
           <div key={location.pathname} className={smoothPageChanges ? undefined : 'page-enter'}>
             <Outlet />
           </div>

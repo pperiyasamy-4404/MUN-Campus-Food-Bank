@@ -1363,3 +1363,14 @@ From Prakash's demo test: explanations students don't need ("We check it with Li
 - **Server messages** (about 90 of them) and **page words** follow the same rules: "Booking closed" not "Booking over", "items" not "things", "Enter" not "Type", "released" not "let go", "couldn't be found. Please reload the page." for a missing record, "12 months" not "a year".
 
 Checked: 751 server tests (1 new: the fixed flag; the password tests now check each answer), 71 page tests, 24 browser tests.
+
+## 2026-11-19: smooth movement for Back, the folded days and messages
+
+From Prakash's demo test: the browser's Back button, the folded pickup days and the new screens changed with no movement.
+
+- **Back and Forward:** React finishes an update made during the browser's Back at once (it checks for a `popstate` event), so `<ViewTransition>` never runs there. `Layout.tsx` now makes the new page rise in by itself, like the tab slide (420 ms). Not on the first page, and not with less movement asked for.
+- **Folded pickup days** open and close smoothly to their own height (`::details-content` and `interpolate-size` in polish.css). Edge and Chrome animate it; other browsers open it at once, as before.
+- **Messages** (a refusal, a done box, a notice, a status card) slide down a little and fade in when they appear, instead of popping up.
+- **Already sliding, now tested:** the MCP Continue button and Send link on the password page (one view transition each).
+
+Checked: 71 page tests, 28 browser tests (4 new in motion.e2e.ts).
