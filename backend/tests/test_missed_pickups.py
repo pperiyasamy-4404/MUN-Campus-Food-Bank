@@ -231,6 +231,29 @@ def test_only_a_miss_that_counts_can_be_excused(db, monday, student, oats):
         missed_pickups.excuse(db, bag.id, True, coordinator(db), AFTER)
 
 
+def test_a_miss_forgiven_at_the_counter_cant_be_excused(db, monday, student, oats):
+    """Turning booking back on forgave it already: excusing it too would mean nothing (20 Nov)."""
+    missed(db, student, 10, 20)
+    bag = missed_bag(db, monday, student, oats)
+    missed_pickups.turn_booking_back_on(db, student, settings(db), make_staff(db), AFTER)
+
+    with pytest.raises(Problem, match="no longer counts, because online booking was turned back on"):
+        missed_pickups.excuse(db, bag.id, True, coordinator(db), AFTER)
+
+
+def test_excusing_twice_is_logged_once(db, monday, student, oats):
+    """Two coordinators press Excuse at the same time, say: one line in the activity log."""
+    bag = missed_bag(db, monday, student, oats)
+    alex = coordinator(db)
+
+    missed_pickups.excuse(db, bag.id, True, alex, AFTER)
+    missed_pickups.excuse(db, bag.id, True, alex, AFTER)
+
+    assert db.scalars(select(AuditLog.action).where(AuditLog.booking_id == bag.id, AuditLog.action == "excused_no_show")).all() == [
+        "excused_no_show"
+    ]
+
+
 # ---------- tidying up ----------
 
 

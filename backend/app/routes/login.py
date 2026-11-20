@@ -7,6 +7,7 @@ web address, so they can't end up in a browser's history or a server log (P10).
 
 from datetime import datetime
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response
 from pydantic import BaseModel, Field, SecretStr
@@ -114,6 +115,26 @@ class PasswordLinkIn(BaseModel):
     mcp: McpNumber
 
 
+THIS_COMPUTER = {"localhost", "127.0.0.1", "::1"}
+
+
+class SiteUrlNotSet(RuntimeError):
+    """A server error on purpose: the student sees "Something went wrong on our side",
+    and errors.log says what to fix."""
+
+
+def check_site_url(request: Request) -> None:
+    """SITE_URL left as this computer, on a server reached from somewhere else (20 Nov).
+
+    Every link would point at localhost, which on a student's phone is the phone itself,
+    so nobody could set a password, and nothing would say why. Refused before anything
+    is counted or saved. The request's own address is only compared, never used in the
+    link, so a made-up one can only cause this refusal (see config.site_url).
+    """
+    if urlsplit(config.site_url).hostname in THIS_COMPUTER and request.url.hostname not in THIS_COMPUTER:
+        raise SiteUrlNotSet("SITE_URL in backend/.env still points to this computer. Set it to the website's real address.")
+
+
 class PasswordLinkOut(BaseModel):
     # Sent, or sent a moment ago. A mismatch or no email is a 400 with the words.
     message: str
@@ -134,6 +155,7 @@ def ask_for_a_password_link(
     The answer says what happened (19 Nov evening). The email goes after the answer, so
     a slow email service never keeps the student waiting.
     """
+    check_site_url(request)
     try:
         link = password_links.ask_for_a_link(
             db, details.id_number.get_secret_value(), details.mcp.get_secret_value(), link2feed, client_ip(request), now

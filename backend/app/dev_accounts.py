@@ -17,8 +17,10 @@ emptied, so these stay until someone deletes them.
 Safe to run again: an account that's there already gets its password set back
 to the one above and is switched back on, and nothing is made twice.
 
-Only for a database on this computer: it refuses any other, so these easy
-passwords can never reach the real food bank's server.
+Only where DEV_ACCOUNTS=true is in backend/.env, and only for a database on this
+computer, so these easy passwords can never reach the real food bank's server.
+The second check alone wasn't enough: on the live server the database is on the
+same computer as the website (20 Nov).
 """
 
 import sys
@@ -41,6 +43,9 @@ STUDENT_IDS = ("202681309", "202681310")
 
 
 def main() -> int:
+    if not config.dev_accounts:
+        print("These accounts are for trying things on our own laptop only. Add DEV_ACCOUNTS=true to backend/.env there.")
+        return 1
     host = make_url(config.database_url).host
     if host not in ("localhost", "127.0.0.1", "::1"):
         print(f"The database is on {host}, not this computer. These accounts are for trying things locally only.")

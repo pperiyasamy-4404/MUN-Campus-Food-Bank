@@ -8,8 +8,11 @@ what happened: sent, no match, or no email on the record.
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from app.config import config
+from app.main import app
 from app.models import AuditLog, Student
 from app.security.keyed_hash import id_hash
 from app.services.password_links import LINK_GONE, NO_EMAIL, NO_MATCH, SENT, SENT_ALREADY
@@ -43,14 +46,14 @@ def choose(client, secret, password=PASSWORD):
     return client.post("/api/set-password", json={"link": secret, "new_password": password})
 
 
-def test_a_link_goes_to_the_email_on_their_link2feed_record(client, setup, mailer):
+def test_a_link_goes_to_the_email_on_their_link2feed_record(client, setup, mailer, site_url):
     response = ask(client)
 
     assert (response.status_code, response.json()) == (200, {"message": SENT})
     [email] = mailer.inbox()
     assert email.to == EMAIL
     assert email.subject == "Set your Campus Food Bank password"
-    assert "http://localhost:5173/set-password#" in email.body
+    assert f"{site_url}/set-password#" in email.body
 
 
 def test_the_link_sets_a_password_and_logs_them_in(client, setup, mailer):
@@ -193,7 +196,7 @@ def test_a_student_made_at_the_counter_gets_a_link_too(client, setup, mailer):
     assert response.json() == {"kind": "student", "password_reset_at": None}
 
 
-def test_the_link_points_at_our_own_website(client, setup, mailer):
+def test_the_link_points_at_our_own_website(client, setup, mailer, site_url):
     """Never at the address the request claims to be for (password-reset poisoning)."""
     client.post(
         "/api/password-link", json={"id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)}, headers={"Host": "evil.example"}
@@ -201,6 +204,30 @@ def test_the_link_points_at_our_own_website(client, setup, mailer):
 
     [email] = mailer.inbox()
     assert "evil.example" not in email.body
+    assert f"{site_url}/set-password#" in email.body
+
+
+def test_no_email_while_site_url_still_says_this_computer(client, setup, mailer, monkeypatch):
+    """SITE_URL forgotten on the live server: every link would point at the student's own
+    phone. Refused before anything is counted or saved, and errors.log says what to fix (20 Nov)."""
+    monkeypatch.setattr(config, "site_url", "http://localhost:5173")
+    browser = TestClient(app, base_url="https://foodbank.example.ca", raise_server_exceptions=False)
+
+    response = browser.post("/api/password-link", json={"id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)})
+
+    assert response.status_code == 500
+    assert mailer.inbox() == []
+    assert setup.scalar(select(Student)) is None
+    assert setup.scalar(select(AuditLog)) is None
+
+
+def test_localhost_is_fine_on_this_computer(client, setup, mailer, monkeypatch):
+    """On our laptop (and in the demo) the website really is on this computer."""
+    monkeypatch.setattr(config, "site_url", "http://localhost:5173")
+    laptop = TestClient(app, base_url="https://localhost")
+
+    assert laptop.post("/api/password-link", json={"id_number": ID_NUMBER, "mcp": mcp_of(ID_NUMBER)}).status_code == 200
+    [email] = mailer.inbox()
     assert "http://localhost:5173/set-password#" in email.body
 
 

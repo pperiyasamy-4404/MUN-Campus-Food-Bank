@@ -54,6 +54,10 @@ class Config(BaseSettings):
     # request: a request saying it came for another website would otherwise get a
     # password link pointing there (password-reset poisoning). Here: the Vite dev server.
     site_url: str = "http://localhost:5173"
+    # app.dev_accounts makes accounts with easy passwords (Admin123...). It only runs
+    # where this is turned on, in .env on our own laptop. Its "this computer only"
+    # check isn't enough: on the live server the database is on the same computer too.
+    dev_accounts: bool = False
 
     @field_validator("secret_key")
     @classmethod

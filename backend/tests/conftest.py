@@ -79,6 +79,18 @@ def mailer():
     app.dependency_overrides.pop(get_mailer, None)
 
 
+SITE_URL = "https://foodbank.example.ca"
+
+
+@pytest.fixture(autouse=True)
+def site_url(monkeypatch):
+    """The website's address in password emails, as on the live server. The tests talk to
+    "testserver", not this computer, so the default (localhost) would be refused there
+    (routes/login.py check_site_url). test_password_links.py tests that refusal."""
+    monkeypatch.setattr(config, "site_url", SITE_URL)
+    return SITE_URL
+
+
 @pytest.fixture
 def db(engine):
     """A database session for one test. Everything it changes is undone afterwards."""

@@ -181,6 +181,27 @@ def test_after_cancelling_a_day_it_cannot_be_booked_again(db, monday, food):
     rules.hold_slot(db, student, slots_of(db, thursday)[0].id, datetime(2026, 11, 11, 21, 0, tzinfo=UTC))
 
 
+def test_a_day_already_booked_cannot_be_held_again(db, monday, food):
+    """Another time on the same day: they have one already (the words end there, unlike F2's)."""
+    student = make_student(db)
+    booked(db, student, monday, food, "rice")
+
+    with pytest.raises(Problem, match=r"^You already have a booking for Monday, November 9\.$"):
+        rules.hold_slot(db, student, slots_of(db, monday)[5].id, OPEN)
+
+
+def test_a_day_cancelled_for_them_cannot_be_booked_again_either(db, monday, food):
+    """S6 too when it wasn't the student who cancelled: here, they were served as a walk-in
+    before Monday (W4). Different words: they didn't cancel it themselves (20 Nov)."""
+    student = make_student(db)
+    booking = booked(db, student, monday, food, "rice")
+    booking.status, booking.cancel_reason, booking.cancelled_at = "cancelled", "walk_in", OPEN
+    db.flush()
+
+    with pytest.raises(Problem, match="^Your booking for Monday, November 9 was cancelled, so that day can't be booked again"):
+        rules.hold_slot(db, student, slots_of(db, monday)[5].id, OPEN)
+
+
 @pytest.mark.parametrize(
     "last_pickup, allowed",
     [

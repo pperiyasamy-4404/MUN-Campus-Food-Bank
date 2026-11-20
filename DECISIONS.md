@@ -1382,3 +1382,13 @@ Prakash, after the re-test:
 - **Turn online booking back on asks first** at the walk-in desk: "Turn online booking back on?", "They can book online again straight away, and their 3 missed pickups will no longer count. This is logged with your name." with **Yes, turn it on** or **Not yet**. It can't be taken back, like recording a walk-in.
 
 Checked: the missed-pickup server tests (1 check added), 71 page tests, 28 browser tests (the walk-in test now tries Not yet first).
+
+## 2026-11-20: two safety checks for the live server, and a few missing tests
+
+From a check of the existing system (no new features until the board decides):
+- **The easy-password accounts need `DEV_ACCOUNTS=true` in backend/.env.** `app.dev_accounts` refused any database not on this computer, but on the planned live server the database is on the same computer, so that check alone wouldn't have stopped it. Now it also needs the line in .env, which only a laptop has.
+- **Password emails are refused while `SITE_URL` still says localhost on a server reached from elsewhere.** Every link would point at the student's own phone, nobody could set a password, and nothing would say why. Now the student sees "Something went wrong on our side", and errors.log says to set SITE_URL. Refused before anything is counted or saved. The request's address is only compared, never put in the link (password-reset poisoning stays impossible). The tests use `https://foodbank.example.ca`, like a live server.
+- **Tests added** for rules that worked but weren't tested: another time on a day already booked, a day cancelled for them (not by them) can't be booked again, a miss forgiven at the counter can't be excused, and excusing twice is logged once.
+- README: visits at any food bank count (not "the old system"), and the test counts.
+
+Checked: 757 server tests, ruff, 71 page tests.

@@ -10,7 +10,7 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
 
 **Link2Feed (this branch, `feature/link2feed`):** it works with Link2Feed, the client records the food banks in St. John's share, against a pretend Link2Feed with made-up people until there's an API key. Students type their MCP before booking and Link2Feed checks it's theirs and when they last had food anywhere; passwords come by email; the counter checks both cards and saves each visit in Link2Feed by itself. Nothing Link2Feed answers is kept. [docs/explainers/link2feed-built.html](docs/explainers/link2feed-built.html) explains it, with a demo script.
 
-**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (750 tests) · Vitest (71 page tests) · Playwright (23 browser tests) · GitHub Actions
+**Stack:** Python 3.14 · FastAPI · SQLAlchemy 2 · PostgreSQL 18 · Alembic · React 19 · TypeScript · Vite · pytest (757 tests) · Vitest (71 page tests) · Playwright (28 browser tests) · GitHub Actions
 
 <p>
   <img src="docs/screenshots/2-choose-food.png" alt="A student choosing food: cards with photos, dietary tags and stock badges, a 10-minute hold countdown, and a Book button" width="68%">
@@ -81,7 +81,7 @@ A request goes from the phone through Caddy to one of two app processes. The doo
 
 The full list is in [CONSTRAINTS.md](CONSTRAINTS.md), with a number for each rule. The main ones:
 
-- **One pickup every 30 days**, counted in Newfoundland calendar days. Pickups recorded in the food bank's old system count too.
+- **One pickup every 30 days**, counted in Newfoundland calendar days. Visits at any food bank in St. John's count too, from Link2Feed.
 - **At most one upcoming booking per student.** Pressing Book twice makes only one booking.
 - **A time never goes over its places**, and **stock never goes below zero**, even when many students book at the same second.
 - **Up to 13 things per bag, and one of each kind of food.** For example, one canned chicken, even if there are three kinds.
@@ -239,7 +239,7 @@ cd backend
 .venv\Scripts\python -m pytest
 ```
 
-750 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
+757 tests, all against a real PostgreSQL test database. It's rebuilt from the migrations on every run, and each test's changes are rolled back afterwards. They take about a minute. The tests cover:
 
 - **every rule** in CONSTRAINTS.md, through the service functions and through the HTTP API
 - **database rules:** a bad row is refused by the database itself, and the test checks the name of the constraint that refused it
@@ -258,7 +258,7 @@ cd frontend
 npm test
 ```
 
-And 23 browser tests (Playwright) use the real pages on a fresh demo, by themselves: a student books after the MCP check, a first password comes by email, a volunteer packs a bag and hands it over with both cards, walk-ins with Link2Feed, fixing a pickup, checking the shelf and editing food on Stock, the coordinator closes a day and adds a volunteer on the Accounts tab, missed pickups, and the pages sliding and opening at the top:
+And 28 browser tests (Playwright) use the real pages on a fresh demo, by themselves: a student books after the MCP check, a first password comes by email, a volunteer packs a bag and hands it over with both cards, walk-ins with Link2Feed, fixing a pickup, checking the shelf and editing food on Stock, the coordinator closes a day and adds a volunteer on the Accounts tab, missed pickups, and the pages sliding and opening at the top:
 
 ```powershell
 cd frontend
