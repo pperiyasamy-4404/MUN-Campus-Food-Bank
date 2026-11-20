@@ -393,10 +393,7 @@ function BookingPaused({ missed, withLink = false }: { missed: MissedPickups; wi
       <ul className="status-list">
         <li>You can still come as a walk-in during pickup hours.</li>
         {missed.back_on && <li>Online booking will be available again on {showDate(missed.back_on)}.</li>}
-        <li>
-          Want to book online again sooner? Please visit the counter and speak with a volunteer. They can turn
-          online booking back on for you.
-        </li>
+        <li>Want to book online again sooner? Please visit the counter and speak with a volunteer.</li>
       </ul>
       {withLink && (
         <p className="actions">
