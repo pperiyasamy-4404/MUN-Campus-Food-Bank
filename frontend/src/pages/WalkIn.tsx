@@ -266,11 +266,14 @@ function BookingPausedBox({
 }) {
   const [state, setState] = useState<'paused' | 'sending' | 'on'>('paused')
   const [problem, setProblem] = useState<string | null>(null)
+  // "Turn online booking back on?" first (19 Nov, Prakash): it can't be taken back.
+  const [asking, setAsking] = useState(false)
 
   async function turnOn() {
     setProblem(null)
     setState('sending')
     const answer = await send('/api/walk-ins/turn-booking-back-on', { id_number: idNumber })
+    setAsking(false)
     if (answer.ok) return setState('on')
     setState('paused')
     if (answer.status === 401) return onLoggedOut()
@@ -287,20 +290,29 @@ function BookingPausedBox({
   return (
     <div className="notice booking-paused" role="status">
       <p>
-        <strong>Their online booking is paused:</strong> {paused.missed} missed pickups in the last year. It comes back
-        by itself on {showDate(paused.back_on)}.
+        <strong>Their online booking is paused.</strong> They've missed {paused.missed} pickups in the last 12 months.
+        It will be available again on {showDate(paused.back_on)}.
       </p>
       <p>Please remind them to cancel before booking closes if they can't make it, then turn online booking back on.</p>
       <Problem message={problem} />
-      <button
-        type="button"
-        className="secondary"
-        onClick={turnOn}
-        disabled={state === 'sending'}
-        aria-busy={state === 'sending'}
-      >
-        {state === 'sending' ? 'Turning it on...' : 'Turn online booking back on'}
+      <button type="button" className="secondary" onClick={() => setAsking(true)} disabled={state === 'sending'}>
+        Turn online booking back on
       </button>
+      {asking && (
+        <ConfirmDialog
+          title="Turn online booking back on?"
+          yes={state === 'sending' ? 'Turning it on...' : 'Yes, turn it on'}
+          no="Not yet"
+          busy={state === 'sending'}
+          onYes={turnOn}
+          onNo={() => setAsking(false)}
+        >
+          <p>
+            They can book online again straight away, and their {paused.missed} missed pickups will no longer count. This
+            is logged with your name.
+          </p>
+        </ConfirmDialog>
+      )}
     </div>
   )
 }

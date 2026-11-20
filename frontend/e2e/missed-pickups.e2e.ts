@@ -13,6 +13,7 @@ test('a student with 3 missed pickups sees online booking paused, and no times',
   await expect(paused.getByRole('heading', { name: 'Online booking is paused' })).toBeVisible()
   await expect(paused).toContainText("You've missed 3 pickups in the last 12 months.")
   await expect(paused).toContainText('You can still come as a walk-in during pickup hours.')
+  await expect(paused).toContainText('Please visit the counter and speak with a volunteer.')
   // The days are there to look at (walk-in hours), with no times to tap.
   await expect(page.locator('button.slot-button')).toHaveCount(0)
 
@@ -39,7 +40,16 @@ test('a volunteer turns online booking back on at the walk-in desk', async ({ pa
 
   // Walk-ins still work: they can be served today.
   await expect(page.getByText('They can be served.')).toBeVisible()
-  await expect(page.getByText('Their online booking is paused:')).toBeVisible()
+  await expect(page.getByText('Their online booking is paused.')).toBeVisible()
+  // Asked first (19 Nov, Prakash): "Not yet" leaves it paused.
   await page.getByRole('button', { name: 'Turn online booking back on' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Turn online booking back on?' })
+  await expect(confirm).toContainText('They can book online again straight away')
+  await confirm.getByRole('button', { name: 'Not yet' }).click()
+  await expect(confirm).toHaveCount(0)
+  await expect(page.getByText('Online booking is back on.')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Turn online booking back on' }).click()
+  await page.getByRole('dialog', { name: 'Turn online booking back on?' }).getByRole('button', { name: 'Yes, turn it on' }).click()
   await expect(page.getByText('Online booking is back on.')).toBeVisible()
 })

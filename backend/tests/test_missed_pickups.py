@@ -128,6 +128,8 @@ def test_three_misses_in_a_year_pause_online_booking(db, monday, student):
         booking_rules.hold_slot(db, student, first_slot(db, monday).id, OPEN)
     assert refusal.value.message.startswith(PAUSED_FROM)
     assert "You can still come as a walk-in" in refusal.value.message
+    # 19 Nov: what to do, not who can do it.
+    assert refusal.value.message.endswith("To book online sooner, please visit the counter and speak with a volunteer.")
     assert "Online booking will be available again on Tuesday, January 12" in refusal.value.message
 
 
