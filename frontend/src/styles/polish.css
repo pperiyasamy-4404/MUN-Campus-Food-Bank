@@ -1388,3 +1388,47 @@ li.slot.slot-yours .slot-places {
 .done-box .done-detail {
   font-weight: 400;
 }
+
+/* ---------- a folded pickup day opens and closes smoothly (19 Nov) ----------
+   The browser animates the opening to the content's own height (interpolate-size and
+   ::details-content: Edge and Chrome). Other browsers open it at once, as before. */
+.day-fold {
+  interpolate-size: allow-keywords;
+  transition: padding-bottom 320ms var(--ease-out);
+}
+
+.day-fold > summary {
+  transition: margin-bottom 320ms var(--ease-out);
+}
+
+.day-fold::details-content {
+  block-size: 0;
+  overflow-y: clip;
+  opacity: 0;
+  transition:
+    block-size 320ms var(--ease-out),
+    opacity 240ms ease,
+    content-visibility 320ms allow-discrete;
+}
+
+.day-fold[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+/* ---------- messages ease in (19 Nov) ----------
+   A refusal, a "done" box or a notice that appears after a tap slides down a little and
+   fades in, instead of popping up. Only when it first shows; no fill, so nothing stays moved. */
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.problem,
+.done-box,
+.notice,
+.status-card {
+  animation: message-in 260ms var(--ease-out);
+}
