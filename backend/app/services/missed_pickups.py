@@ -96,7 +96,7 @@ def paused_saying(now_standing: Standing) -> str:
     return (
         f"Online booking is paused because you've missed {_pickups(now_standing.count)} in the last 12 months. "
         "You can still come as a walk-in during pickup hours. Online booking will be available again on "
-        f"{say_day(now_standing.back_on)}, or a volunteer at the counter can turn it back on sooner."
+        f"{say_day(now_standing.back_on)}. To book online sooner, please visit the counter and speak with a volunteer."
     )
 
 
