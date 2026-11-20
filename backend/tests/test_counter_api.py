@@ -16,7 +16,7 @@ from app.security.keyed_hash import id_hash
 from app.services import booking as booking_rules
 from app.services import packing
 from app.services.booking import Choice
-from app.services.link2feed_check import COUNTER_NO_MATCH
+from app.services.link2feed_check import COUNTER_NO_MATCH, HAND_OVER_NO_MATCH
 from app.services.pickup_days import make_pickup_day
 from tests.helpers import ID_NUMBER, MONDAY, OTHER_ID_NUMBER, add, log_in, make_staff, make_student, mcp_of, sign_up, stop_the_clock_at
 
@@ -156,7 +156,9 @@ def test_an_mcp_that_isnt_theirs_stops_the_hand_over(client, setup, link2feed):
     response = hand_over(client, setup, mcp=mcp_of(OTHER_ID_NUMBER))
 
     assert response.status_code == 400
-    assert response.json() == {"detail": COUNTER_NO_MATCH}
+    # Checked when they booked, so most likely a typo: no "register them first" (20 Nov).
+    assert response.json() == {"detail": HAND_OVER_NO_MATCH}
+    assert "register" not in HAND_OVER_NO_MATCH
     assert client.post("/api/counter/find", json={"code": setup["bag"].code}).json()["status"] == "packed"
     assert visits(link2feed, ID_NUMBER) == visits(link2feed, OTHER_ID_NUMBER) == []
 
@@ -164,7 +166,7 @@ def test_an_mcp_that_isnt_theirs_stops_the_hand_over(client, setup, link2feed):
 def test_an_mcp_nobody_has_stops_it_too(client, setup):
     response = hand_over(client, setup, mcp="999999999999")
 
-    assert response.json() == {"detail": COUNTER_NO_MATCH}
+    assert response.json() == {"detail": HAND_OVER_NO_MATCH}
 
 
 def test_the_mcp_is_needed(client, setup):

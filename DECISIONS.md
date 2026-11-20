@@ -1392,3 +1392,16 @@ From a check of the existing system (no new features until the board decides):
 - README: visits at any food bank count (not "the old system"), and the test counts.
 
 Checked: 757 server tests, ruff, 71 page tests.
+
+## 2026-11-20: fixes from the walk-through of the Link2Feed version
+
+Every page as a student, volunteer and coordinator, on a phone and a laptop, with an accessibility check (axe) and wrong inputs on purpose. Nothing crashed and the Link2Feed checks all worked. Prakash said yes to all of these:
+- **The MCP box shows the days under it,** to look at: when booking opens and which times are left. Before, a student saw nothing but the box. "Enter your MCP number to choose a pickup time."
+- **Times a student can't take right now** (they have a bag, or booking is paused) have no border: a white box with a border looked like a button that did nothing.
+- **The staff menu on a phone fades out at an edge with more tabs past it.** The scrollbar is hidden, so nothing said Packing and Stock were there to swipe to.
+- **No "Canned" filter:** Canned has been a category since 15 November, with its own button, so Choose your food had two "Canned" buttons. Vegetarian and Gluten-free stay.
+- **A wrong MCP at a hand-over** says "Check both cards and try again." without "If they aren't registered yet, register them first.": the student was checked when they booked, so it's most likely a typo. Walk-ins keep it, since a first-timer may not be registered.
+- **Packing says "4 items",** not "4 things" (docs/WRITING.md). README too.
+- **Accessibility:** the Book page has its "Your booking" heading when booking is paused, and the days' dates are h2 when the page's own h1 is right above them (h3 under the home page's "Pickup days" h2). They look the same.
+
+Checked: counter and Link2Feed server tests, 71 page tests, 28 browser tests, axe clean on every page.

@@ -73,12 +73,9 @@ describe('the food filters', () => {
     expect(countVarieties(food)).toBe(3)
   })
 
-  it('shows only canned food, and works with a diet too (14 Nov)', () => {
-    const canned = filterFood(food, ['Canned'])
-    expect(canned.map((category) => category.name)).toEqual(['Protein'])
-    expect(countVarieties(canned)).toBe(1)
-    expect(countVarieties(filterFood(food, ['Vegetarian', 'Canned']))).toBe(1)
-    expect(DIETS).toContain('Canned')
+  it('has no Canned filter: Canned is a category with its own button (20 Nov)', () => {
+    expect(DIETS).toEqual(['Vegetarian', 'Gluten-free'])
+    expect(countVarieties(filterFood(food, ['Vegetarian', 'Gluten-free']))).toBe(1)
   })
 })
 

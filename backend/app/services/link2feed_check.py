@@ -107,13 +107,13 @@ def _digits(on_record: str | None) -> str:
 
 # ---------- at the counter (L12, L15) ----------
 
-COUNTER_NO_MATCH = (
-    "The MCP number doesn't match this student's record. Check both cards and try again. "
-    "If they aren't registered yet, register them first."
-)
+# At a hand-over the student was checked when they booked, so it's most likely a typo (20 Nov).
+HAND_OVER_NO_MATCH = "The MCP number doesn't match this student's record. Check both cards and try again."
+# A walk-in may be a first-timer who isn't registered yet (L4).
+COUNTER_NO_MATCH = f"{HAND_OVER_NO_MATCH} If they aren't registered yet, register them first."
 
 
-def match_at_counter(link2feed: Link2Feed, id_number: str, mcp: str) -> str:
+def match_at_counter(link2feed: Link2Feed, id_number: str, mcp: str, no_match: str = COUNTER_NO_MATCH) -> str:
     """The student is at the counter with both cards: the MCP's Link2Feed record must
     have the number on their MUN card (L12, L15). Returns Link2Feed's number for them,
     to save the visit with (L13). Like the MCP, it's used and forgotten (L2).
@@ -123,5 +123,5 @@ def match_at_counter(link2feed: Link2Feed, id_number: str, mcp: str) -> str:
     """
     client = link2feed.find_by_mcp(mcp)
     if client is None or not hmac.compare_digest(_digits(client.mun_number), id_number):
-        raise Problem(COUNTER_NO_MATCH)
+        raise Problem(no_match)
     return client.client_id

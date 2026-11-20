@@ -65,6 +65,24 @@ export function Layout() {
       row.scrollLeft = left - 16
     }
   }, [location.pathname])
+  // And the row fades out at an edge with more tabs past it (20 Nov): the scrollbar is
+  // hidden, so without it nothing said Packing and Stock were there to swipe to.
+  useEffect(() => {
+    const row = tabs.current
+    if (!row) return
+    const show = () => {
+      row.dataset.moreLeft = String(row.scrollLeft > 1)
+      row.dataset.moreRight = String(row.scrollLeft + row.clientWidth < row.scrollWidth - 1)
+    }
+    show()
+    row.addEventListener('scroll', show, { passive: true })
+    window.addEventListener('resize', show)
+    return () => {
+      row.removeEventListener('scroll', show)
+      window.removeEventListener('resize', show)
+    }
+    // Who is logged in decides which tabs there are, and so how wide the row is.
+  }, [account?.kind])
 
   // The goodbye screen covers everything first; only then does the logging out
   // happen underneath it, so the page never jumps to Log in before the goodbye.

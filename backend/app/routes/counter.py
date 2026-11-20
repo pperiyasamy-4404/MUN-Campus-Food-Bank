@@ -231,7 +231,9 @@ def hand_over(details: HandOver, staff: CurrentStaff, db: DB, now: Now, link2fee
        same visit twice is still one visit.
     """
     id_number = details.id_number.get_secret_value()
-    client_id = link2feed_check.match_at_counter(link2feed, id_number, details.mcp.get_secret_value())
+    client_id = link2feed_check.match_at_counter(
+        link2feed, id_number, details.mcp.get_secret_value(), no_match=link2feed_check.HAND_OVER_NO_MATCH
+    )
     booking = counter.hand_over(
         db,
         details.code,

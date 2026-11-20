@@ -1349,6 +1349,10 @@ li.slot.slot-yours .slot-places {
    paused): grey words, so it doesn't look like a button. "Full" keeps its grey badge. */
 .slot.slot-not-bookable {
   color: var(--text-secondary);
+  /* No border either (20 Nov): a white box with a border looked like a button that
+     did nothing when tapped. */
+  border-color: transparent;
+  background: transparent;
 }
 
 /* Fix a pickup: "Marked as picked up at 3:35 p.m. by Staff", on its own line under the
@@ -1431,4 +1435,16 @@ li.slot.slot-yours .slot-places {
 .notice,
 .status-card {
   animation: message-in 260ms var(--ease-out);
+}
+
+/* A day's date in its claret header: an h2 or an h3 (PickupDayList.tsx, 20 Nov), always
+   looking like the h3 it was, without the section h2's margin and line. */
+.card-header .day-title {
+  margin: 0;
+  font-size: 1.17em;
+  color: inherit;
+}
+
+.card-header .day-title::after {
+  content: none;
 }

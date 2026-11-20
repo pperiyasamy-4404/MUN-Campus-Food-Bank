@@ -147,7 +147,7 @@ function BagRow({ bag, action }: { bag: QueueBag; action: string }) {
       <span className="bag-code">{bag.code}</span>
       <span className="bag-about">
         <span>
-          {bag.things} {bag.things === 1 ? 'thing' : 'things'}
+          {bag.things} {bag.things === 1 ? 'item' : 'items'}
           {bagNews(bag) && ` · ${bagNews(bag)}`}
         </span>
         {/* Its time has come and it isn't packed: the student may be waiting (UX review, 15 Nov). */}
