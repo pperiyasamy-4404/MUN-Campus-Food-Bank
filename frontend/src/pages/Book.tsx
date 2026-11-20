@@ -235,7 +235,11 @@ function StudentBooking({ page }: { page: Page }) {
             onLoggedOut={forget}
           />
         ) : mine.missed_pickups?.paused ? (
-          <BookingPaused missed={mine.missed_pickups} withLink />
+          // The page's own heading, like every other state here (accessibility check, 20 Nov).
+          <div className="narrow-wide">
+            <PageHeading>Your booking</PageHeading>
+            <BookingPaused missed={mine.missed_pickups} withLink />
+          </div>
         ) : (
           <NoBookingYet />
         )}
@@ -356,7 +360,7 @@ function CheckMcp({ onChecked, onLoggedOut }: { onChecked: () => void; onLoggedO
     <div className="narrow-wide">
       <BookingSteps current={1} />
       <PickupDaysHeading />
-      <p className="lead">Enter your MCP number to see the available pickup times.</p>
+      <p className="lead">Enter your MCP number to choose a pickup time.</p>
       <form onSubmit={check} noValidate className="narrow">
         <Problem message={problem} />
         <Field
@@ -374,6 +378,9 @@ function CheckMcp({ onChecked, onLoggedOut }: { onChecked: () => void; onLoggedO
           {checking ? 'Checking...' : 'Continue'}
         </button>
       </form>
+      {/* The days, to look at: when booking opens, and which times are left (20 Nov,
+          Prakash). They can be chosen once the MCP is checked. */}
+      <PickupDayList heading={false} lookOnly />
     </div>
   )
 }

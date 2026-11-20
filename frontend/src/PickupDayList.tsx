@@ -48,6 +48,9 @@ export function PickupDayList({
           <PickupDayCard
             key={day.pickup_date}
             day={day}
+            // Under our own "Pickup days" (h2), the days are h3. Without it they come
+            // straight under the page's h1, so they're h2 (accessibility check, 20 Nov).
+            titleLevel={heading ? 3 : 2}
             folded={index > 0}
             lookOnly={lookOnly}
             yourSlotStartsAt={yourSlotStartsAt}
@@ -64,18 +67,22 @@ export function PickupDayList({
  */
 function PickupDayCard({
   day,
+  titleLevel,
   folded,
   lookOnly,
   yourSlotStartsAt,
 }: {
   day: PickupDay
+  titleLevel: 2 | 3
   folded: boolean
   lookOnly: boolean
   yourSlotStartsAt: string | null
 }) {
+  const Title = titleLevel === 2 ? 'h2' : 'h3'
   const header = (
     <>
-      <h3>{showDate(day.pickup_date)}</h3>
+      {/* .day-title: looks the same at either level. */}
+      <Title className="day-title">{showDate(day.pickup_date)}</Title>
       <span className={`status status-${day.booking_status}`}>{STATUS_TEXT[day.booking_status]}</span>
     </>
   )

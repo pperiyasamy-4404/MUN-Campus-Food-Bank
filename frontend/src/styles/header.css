@@ -212,3 +212,17 @@
     white-space: nowrap;
   }
 }
+
+/* The tabs row on a phone fades out at an edge with more tabs past it (Layout.tsx sets
+   these as it scrolls, 20 Nov): the scrollbar is hidden, so this says "swipe for more". */
+.tabs[data-more-right='true'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+.tabs[data-more-left='true'] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
+}
+
+.tabs[data-more-left='true'][data-more-right='true'] {
+  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+}

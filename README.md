@@ -84,7 +84,7 @@ The full list is in [CONSTRAINTS.md](CONSTRAINTS.md), with a number for each rul
 - **One pickup every 30 days**, counted in Newfoundland calendar days. Visits at any food bank in St. John's count too, from Link2Feed.
 - **At most one upcoming booking per student.** Pressing Book twice makes only one booking.
 - **A time never goes over its places**, and **stock never goes below zero**, even when many students book at the same second.
-- **Up to 13 things per bag, and one of each kind of food.** For example, one canned chicken, even if there are three kinds.
+- **Up to 13 items per bag, and one of each kind of food.** For example, one canned chicken, even if there are three kinds.
 - **Students get only what they chose.** A substitute is used only if the student listed it, so a student who chose gluten-free pasta never gets regular pasta.
 - **A bag is handed over only after a volunteer checks the MUN card** against the booking. No card, no food.
 - **Booking opens at 5 pm two days before (Saturday for Monday, Tuesday for Thursday) and closes at 12 pm on the pickup day.** Then packing starts, pickup is 3:30 to 7 pm, and bags not collected by 7:30 pm become no-shows. These times are settings, so the coordinator can change them.
