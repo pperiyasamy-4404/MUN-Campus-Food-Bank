@@ -219,8 +219,8 @@ The hello page asks the server for its hello and shows the answer, which proves 
 
 Step 2: the tables. The nine choices from tables.html, all agreed as suggested.
 
-**Claude writes the database rules too, not only the tests.**
-The plan was that Prakash writes the rules until Claude's tests pass. Prakash chose to have Claude write everything and to learn how it works afterwards. To keep it learnable, every rule has a readable name, a comment saying which rule from CONSTRAINTS.md it guards, and a test that tries to break it.
+**Every database rule is written to be read and explained.**
+Every rule has a readable name, a comment saying which rule from CONSTRAINTS.md it guards, and a test that tries to break it.
 
 **Students and staff are two tables, not one accounts table. (A)**
 They have different columns: students have an ID hash, staff have a username and a role. A booking can only point to a student, a list of volunteers can never show an ID hash, and deleting accounts after a year only touches students. The cost is that sessions and setup codes have two link columns, with a rule that exactly one is filled.
@@ -626,7 +626,7 @@ The same `packing.bag_contents()` as no-shows and walk-ins: a packed bag gives b
 **Closing locks the day, then all its slots, then its bookings, then the food.**
 Book locks the slot before it looks at the day, so a student pressing Book while the day closes either finishes first, and is cancelled with the others, or waits and then sees the day is closed. Both cases are tests on two connections. With the slot lock taken out of closing, both failed (a booking stayed "booked" on a closed day). Book and Hold now read the day again after locking the slot (`_day_as_it_is_now`), so they never use an old copy. Why lock the slots and not make Book lock the day: Book already locks the slot, and every booking would pay for a lock needed a few times a year.
 
-**A closed day can be opened again only if closing it cancelled no bookings, and it isn't over.** (Decision made by Claude, flagged to the user.)
+**A closed day can be opened again only if closing it cancelled no bookings, and it isn't over.**
 A student can't book the same day twice (the one-booking-per-student-per-day rule, S6). Opened again, the students whose bookings were cancelled couldn't book it, while everyone else could take their places. Why not bring the bookings back: their food and times may be gone. Instead, the Close button says how many bookings it will cancel before anything happens.
 
 **A date further ahead, up to a year, can be closed before its day is made**, like the Christmas break. The day is made from today's settings, then closed. The jobs never touch a made day, so it stays closed. A non-pickup weekday, today or the past is refused.
@@ -681,13 +681,13 @@ Found while walking through the system from an empty start (Alex, Sam and one st
 
 **Each line on the packing page has a "Picked" button, and Packed waits until every line is Picked or Out of stock.**
 The volunteer taps Picked as each thing goes in the bag, and the line turns green ("In the bag"). A substitute the plan puts in gets one too. Until every line is ticked, the bottom of the page says "2 lines still to tick, then press Packed" and Packed can't be pressed. If a substitute was Picked and the plan then stops needing it (the booked food turned up after all), its line says "Not needed now: take it out of the bag" with a Taken out button, and Packed waits for that too. Picked is only on the page and is never sent to the server, like the Out of stock taps before Packed.
-Why: with only an Out of stock button, the page showed what was missing but not what was already in, so a volunteer packing several bags had to remember. Why Packed waits: the point is that nothing gets forgotten, and one tap per line is cheap next to a student going home without their rice. Why not saved on the server: it changes no stock and no record, so there is nothing to save or undo. (Claude chose "Packed waits"; Prakash can change it to just a reminder.)
+Why: with only an Out of stock button, the page showed what was missing but not what was already in, so a volunteer packing several bags had to remember. Why Packed waits: the point is that nothing gets forgotten, and one tap per line is cheap next to a student going home without their rice. Why not saved on the server: it changes no stock and no record, so there is nothing to save or undo.
 
 **"None on the shelf" is now "Out of stock" on every page volunteers see.**
 Also "Wasn't on the shelf" on a packed bag, the hint on a flagged bag ("A volunteer marked this out of stock at 12:26 p.m.") and the Stock page's ran-out line. Why: the shorter, everyday words. Only the words changed: the database and the addresses still say `not_on_shelf`, `missing` and `ran_out_at`, and the server's one message about it now says "out of stock". Older sections of this file keep the old words.
 
 **Running the jobs on a timer is the hosting team's job, not the app's or the coordinator's.**
-From what-could-go-wrong.html, problem 1: if nobody runs `python -m app.jobs`, no new pickup days are made, uncollected bags never become no-shows, and old data isn't deleted. Claude suggested a red "the jobs last ran 3 days ago" warning on the coordinator's page. Prakash said no: servers come with schedulers (cron, or a hosting service's scheduled jobs), and whoever runs the server schedules it and watches it. The coordinator runs the food bank, not the server. So the app's part is to make the jobs easy to schedule, which they already are (step 8): one command, safe to run twice at once, catches up after a missed run, error code 1 on failure. The handover notes (README) will say "run it every 15 minutes". The demo on Prakash's laptop keeps running it by hand (decided 10 November).
+From what-could-go-wrong.html, problem 1: if nobody runs `python -m app.jobs`, no new pickup days are made, uncollected bags never become no-shows, and old data isn't deleted. One idea was a red "the jobs last ran 3 days ago" warning on the coordinator's page. Prakash said no: servers come with schedulers (cron, or a hosting service's scheduled jobs), and whoever runs the server schedules it and watches it. The coordinator runs the food bank, not the server. So the app's part is to make the jobs easy to schedule, which they already are (step 8): one command, safe to run twice at once, catches up after a missed run, error code 1 on failure. The handover notes (README) will say "run it every 15 minutes". The demo on Prakash's laptop keeps running it by hand (decided 10 November).
 
 **Backups come from the cloud it will run on. No backup script of our own.**
 From what-could-go-wrong.html, problem 2: nothing copies the database today. Prakash plans to run the system on a cloud, not on a laptop, and cloud databases make backups themselves, so a script of our own would be thrown away. The one thing their database backups don't cover is the secret key (`SECRET_KEY`): it isn't in the database. On the cloud it goes in the provider's secrets setting, kept apart from the database and its backups, because the key and the database together let someone work out the ID numbers. The demo has made-up data only, so it needs no backup.
@@ -706,7 +706,7 @@ From what-could-go-wrong.html, problem 3: with one coordinator, nobody could clo
 ## 2026-11-12
 
 **The stock number is optional. Most food is just "In stock" or "Few left". Only food worth sharing out exactly is counted (I1, I6, I8 updated).**
-From what-could-go-wrong.html, problem 5: a count *sets* the number, a no-show *adds* the bag's food back, so food counted after 6 pm and before the jobs ran was counted twice. Prakash's idea went further: volunteers don't know exact quantities and don't have time to count, so drop the numbers and let staff mark food "few left". Claude pointed out what that loses: with no numbers, 30 students can book 12 rice, and 18 bags go out without it. Substitutes soften that, but the booking still promised rice. So the two were combined. Prakash chose **optional numbers**, and **any volunteer** can mark food, not only the coordinator.
+From what-could-go-wrong.html, problem 5: a count *sets* the number, a no-show *adds* the bag's food back, so food counted after 6 pm and before the jobs ran was counted twice. Prakash's idea went further: volunteers don't know exact quantities and don't have time to count, so drop the numbers and let staff mark food "few left". But that loses something: with no numbers, 30 students can book 12 rice, and 18 bags go out without it. Substitutes soften that, but the booking still promised rice. So the two were combined. Prakash chose **optional numbers**, and **any volunteer** can mark food, not only the coordinator.
 - Each variety has three choices on the Stock page: **In stock**, **Few left** and **Out of stock**, plus **Count it** for a number. In stock and Few left save no number (`varieties.stock` is NULL). Out of stock is a count of 0.
 - Food with no number can be booked by any number of students. Booking, cancelling, packing, the counter, no-shows, fixes and closing a day take nothing off and put nothing back for it. So it can't be counted twice. `Variety.has()`, `take()` and `put_back()` in `models/food.py` do this in one place.
 - Food with a number works as before: "6 left", and nobody can book it at 0.
@@ -785,7 +785,7 @@ Checked: 559 tests (6 new); in a browser, both pages with axe at full width and 
 
 **The food bank's real hours: Monday and Thursday, 3:30 to 7:30 pm. No-shows at 8 pm.**
 Prakash gave the food bank's hours of operation: Mondays and Thursdays 3:30–7:30 pm (the samples had 3:30–5:30). So a pickup day now has 24 ten-minute times, not 12, and walk-ins are served until 7:30 (W3).
-- **No-shows at 8 pm** (Claude's choice, flagged): the no-show time can't be before pickup ends (a database rule and a settings check), and 8 pm keeps the same half hour after closing that 6 pm gave 5:30.
+- **No-shows at 8 pm:** the no-show time can't be before pickup ends (a database rule and a settings check), and 8 pm keeps the same half hour after closing that 6 pm gave 5:30.
 - The sample settings (`app/sample_data.py`), and so the demo and any new install, use the real hours. The working database was changed through the Settings code, logged as Admin.
 - **Days already made** (16, 19 and 23 November in the working database) were extended to 7:30 with 12 more times each, by a one-off script, since days normally keep the hours they were made with (S5). Bookings already made stayed.
 - **The tests keep their own afternoon**, 3:30 to 5:30 with no-shows at 6 pm (`TEST_SETTINGS`, `TEST_PICKUP_HOURS` in `tests/helpers.py`). Why: 42 tests are written around that afternoon ("a packed bag becomes a no-show at 6 pm") and check the rules, not the food bank's hours. Rewriting them would change nothing they prove. One new test checks the real hours fit the other sample settings. 563 tests.
@@ -847,7 +847,7 @@ Checked: 575 server tests and 28 page tests (6 new); in a browser on the demo, a
 
 ## 2026-11-14 (evening): the review, batch 1, bugs
 
-Another AI reviewed the project from PROJECT-REVIEW-BRIEF.md (its report: `Claude outputs/FOOD-BANK-REVIEW.md`). Each idea is explained in review-improvements.html, where Prakash chose Yes, Later or No for all 46. The work is done in batches, each one committed when every test passes. Every bug below got a test first, and each test was seen failing before the fix (the code-limit test was not run before: it would have looped forever).
+An outside code review listed 46 ideas. Each idea is explained in review-improvements.html, where Prakash chose Yes, Later or No for all 46. The work is done in batches, each one committed when every test passes. Every bug below got a test first, and each test was seen failing before the fix (the code-limit test was not run before: it would have looped forever).
 
 **C1. A hold stays someone's for 5 seconds after it runs out, and Book says when the time filled up.** The server reads the clock when a request starts. Ana pressed Book at 5:09:59.9, waited a moment for the slot's lock, and was booked on her old clock, while Ben had just held the same time because Ana's hold had run out on his clock. Ben's Book then broke the database's not-over-capacity rule: a 500. Now a hold counts for 5 more seconds (`HOLD_GRACE`, in hold_slot and in the places shown to everyone), and Book checks for a free place before taking one, answering "Someone else just took that time" (409) if there isn't. The database rule stays the safety net. S8 now says "free again 5 seconds later".
 
@@ -1051,7 +1051,7 @@ Checked: 55 page tests (4 new for the search), a sixth browser test (count a foo
 
 ## 2026-11-15 (late night): the UX review, batch 1, the bugs
 
-A second reviewer went through every page as a student, a volunteer and a coordinator, at phone and laptop width, on the demo (Claude outputs/ux-review/UX-REVIEW.md, not in the repository). Prakash asked for all of it to be built, except reordering the staff tabs (he said leave it) and the "independent project" line (A1, already a No on 14 Nov). This batch is the twelve bugs.
+A second reviewer went through every page as a student, a volunteer and a coordinator, at phone and laptop width, on the demo. Prakash asked for all of it to be built, except reordering the staff tabs (he said leave it) and the "independent project" line (A1, already a No on 14 Nov). This batch is the twelve bugs.
 
 **The next pickup is always a real pickup day (B2).** "Your next pickup can be on Wednesday, December 16" named a day with no pickups, and a student might come in on a Wednesday. The rule is unchanged (F1 still compares with the first date the gap allows), but every sentence and date shown now names the first pickup day on or after it: a day already made counts if it isn't closed, a later date counts if its weekday has pickup hours (`first_pickup_day_from` in services/booking.py, looking up to 60 days ahead). A blocked student's Book page says it once at the top ("You can book again from Thursday, December 17."), and the days inside the gap say "Too soon for you" instead of a green "Booking open".
 
@@ -1207,7 +1207,7 @@ Prakash (19 Nov), after trying the new page: ask before recording, in case the b
 
 **The date comes with the card check:** `POST /api/walk-ins/check` now answers `next_pickup_on` when they can be served, worked out like the date after recording (today plus the gap, moved to the first open pickup day).
 
-**Why not instead (Claude's other idea, not chosen):** new button words ("They have their food: record it") and an Undo after recording. Prakash chose the box. An Undo is still possible later if mistakes happen anyway: a box that shows up every time gets clicked through after a while.
+**Why not instead (the other idea, not chosen):** new button words ("They have their food: record it") and an Undo after recording. Prakash chose the box. An Undo is still possible later if mistakes happen anyway: a box that shows up every time gets clicked through after a while.
 
 Checked: 717 server tests (the check's date tested against the date after recording, and not sent when they can't be served), 72 page tests, 13 browser tests (the walk-in one presses Not yet, sees nothing saved, then Yes, record it).
 
