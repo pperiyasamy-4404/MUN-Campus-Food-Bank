@@ -35,8 +35,8 @@ export function goToTheTop(): void {
 }
 
 /**
- * A new step on the same page starts at the top, the way a new page does (18 Nov,
- * Prakash: pages opened scrolled to the bottom). Example: Book is pressed at the
+ * A new step on the same page starts at the top, the way a new page does (18 Nov:
+ * pages opened scrolled to the bottom). Example: Book is pressed at the
  * bottom of Choose your food, and "You're booked!" shows at the top, not the end.
  *
  * step: anything that names the step, like 'food' or 2. Only a change counts, so
@@ -54,7 +54,7 @@ export function useTopOnNewStep(step: string | number): void {
 }
 
 /**
- * Show the next step the way a new page is shown (19 Nov, Prakash: "the transition
+ * Show the next step the way a new page is shown (19 Nov: "the transition
  * works for some buttons and not others"). The old step fades and lifts away and the
  * new one rises in, exactly like changing tab: React's <ViewTransition> in Layout.tsx
  * animates every update made inside a transition, and this makes the step change one.

@@ -22,7 +22,7 @@ export function Layout() {
   const location = useLocation()
   const online = useOnline()
   const account = me.state === 'ready' ? me.me : null
-  // The browser's Back and Forward (19 Nov, Prakash: "no transition, harsh"). React
+  // The browser's Back and Forward (19 Nov: "no transition, harsh"). React
   // finishes an update made during Back at once, with no view transition, so the new
   // page rises in by itself, like the tab slide (page-rise in polish.css). Not the very
   // first page, and not with less movement asked for. No fill, so no transform stays.
@@ -47,7 +47,7 @@ export function Layout() {
   const onLogInPage = /^\/(staff\/)?(login|setup)$/.test(location.pathname)
   // Logging out shows a goodbye screen (13 Nov night), so it feels like something happened.
   const [leaving, setLeaving] = useState(false)
-  // Every page opens at the top (18 Nov, Prakash: pages opened scrolled to the bottom).
+  // Every page opens at the top (18 Nov: pages opened scrolled to the bottom).
   // Changing page here only swaps what's under the header, so the browser kept the
   // old place: a tab clicked at the end of a long page opened the next one at the
   // same height, which on a shorter page is its bottom. The Back button too: main.tsx

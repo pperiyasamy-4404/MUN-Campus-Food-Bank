@@ -11,7 +11,7 @@ import { change, shrinkPhoto, uploadPhoto, type StockTools } from './stockTools.
 const NAME_MAX = 60
 import { useToast } from '../ui/toast.ts'
 
-// The forms on the Stock page's Food list tab (rebuilt 15 Nov from Prakash's walk-through:
+// The forms on the Stock page's Food list tab (rebuilt 15 Nov from a walk-through of the pages:
 // one job per tab, nothing piled on every row). Each sends one change, then asks for
 // the page again, so what's on screen is always what's in the database.
 
@@ -171,7 +171,7 @@ const NEW_CATEGORY = 'new'
 
 /**
  * A new kind of food with its first variety. The category list ends with
- * "+ New category", so a category is made where it's needed (15 Nov, Prakash).
+ * "+ New category", so a category is made where it's needed (15 Nov).
  */
 export function AddFood({
   tools,
@@ -605,7 +605,7 @@ export function DeleteCategory({ tools, category }: { tools: StockTools; categor
 }
 
 /**
- * Delete a whole food, like one added by mistake (15 Nov, Prakash). Asks first.
+ * Delete a whole food, like one added by mistake (15 Nov). Asks first.
  * Food that was booked before is kept for the old records, but is gone from the app.
  */
 export function DeleteFood({ tools, item, onDeleted }: { tools: StockTools; item: StockItem; onDeleted: () => void }) {

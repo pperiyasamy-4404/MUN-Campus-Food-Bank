@@ -8,7 +8,7 @@ import { CheckShelf } from './StockCheck.tsx'
 import { FoodListTab } from './StockFoodList.tsx'
 import { needsCounting, withVariety, type StockTools } from './stockTools.ts'
 
-// The staff Stock page (I8, R2). Rebuilt 15 Nov from Prakash's walk-through: every
+// The staff Stock page (I8, R2). Rebuilt 15 Nov from a walk-through of the pages: every
 // row had stock buttons, Count it, Edit, Rename, photo buttons and Add a variety at
 // once, and adding a category was at the very bottom. Now two tabs, one job each:
 // - Check the shelf: the check before booking opens. One line per food, its stock now, its buttons.

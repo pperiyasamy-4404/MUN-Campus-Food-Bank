@@ -8,10 +8,10 @@ import { Icon } from './Icon.tsx'
 type WeeklyHours = { weekday: number; day: string; starts: string; ends: string }
 
 /**
- * The footer on every page (15 Nov, Prakash): where the food bank is, its hours, and
+ * The footer on every page (15 Nov): where the food bank is, its hours, and
  * its email, from its own page on mun.ca. In MUN's dark footer colours.
  *
- * Rebuilt 19 Nov (Prakash: "looks very simple, like a skeleton"): the logo and a line
+ * Rebuilt 19 Nov (the old one looked too plain, "like a skeleton"): the logo and a line
  * on what the app is for, an icon by each heading, the hours as a list with today
  * marked, and a last line with the food bank's name. Only facts the app already
  * has: nothing made up about the food bank.

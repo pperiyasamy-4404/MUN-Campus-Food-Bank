@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { send, type HeldTime } from '../api.ts'
 
-// Idle release (18 Nov, Prakash: "like bank apps"). A student holding a time who
+// Idle release (18 Nov: "like bank apps"). A student holding a time who
 // does nothing on the page (no tap, mouse, scroll or key) for 3 minutes loses it,
 // so it opens for others. A warning comes first, with a countdown and "I'm still here".
 //
@@ -11,7 +11,7 @@ import { send, type HeldTime } from '../api.ts'
 // ago they last did something. The server keeps the time until 3 minutes after that,
 // never past the 10 minutes. With no word from the page, it lets go by itself.
 //
-// Only while a time is held (Prakash, 18 Nov): nothing like this after booking.
+// Only while a time is held (18 Nov): nothing like this after booking.
 
 /** How often, at most, the page tells the server the student is still there. */
 export const SAY_EVERY_MS = 60_000

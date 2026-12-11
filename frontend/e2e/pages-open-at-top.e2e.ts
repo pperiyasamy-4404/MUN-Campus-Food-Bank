@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { clickWhereItIs, expectAtTheTop, scrollToTheBottom } from './helpers.ts'
 import { logInStaff } from './helpers.ts'
 
-// Every page opens at the top (17 Nov, Prakash: pages opened scrolled to the bottom).
+// Every page opens at the top (17 Nov: pages opened scrolled to the bottom).
 // The page is scrolled to the bottom first, then a tab is clicked where it is, the way
 // a person does it at the end of a long page. Before the fix, the next page opened at
 // the same height, which on a shorter page is its bottom.

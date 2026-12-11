@@ -50,7 +50,7 @@ export function PackBag() {
   const [version, setVersion] = useState(0)
   // Something to tell the volunteer after the bag changes, like "Packed is undone."
   const [notice, setNotice] = useState<string | null>(null)
-  // Just packed: the tick and "Bag K3P packed", like after a hand-over (15 Nov, Prakash).
+  // Just packed: the tick and "Bag K3P packed", like after a hand-over (15 Nov).
   const [justPacked, setJustPacked] = useState(false)
   const askAgain = useCallback(() => setVersion((old) => old + 1), [])
 
@@ -368,7 +368,7 @@ function Packer({
         <StickyNote plan={current} />
       </section>
 
-      {/* Slim since 15 Nov (Prakash: the old three-line bar hid the food lines): a thin
+      {/* Slim since 15 Nov (the old three-line bar hid the food lines): a thin
           line that fills up, then one row with the counts and Packed, like the Book bar. */}
       <div className="book-bar pack-bar">
         <Problem message={problem} />

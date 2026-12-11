@@ -165,7 +165,7 @@ function LogIn({ who }: { who: 'student' | 'staff' }) {
               <input type="checkbox" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} />
               Show password
             </label>
-            {/* Where most websites put it (19 Nov, Prakash: "phrase this like professional websites"). */}
+            {/* Where most websites put it (19 Nov: "phrase this like professional websites"). */}
             {student && (
               <Link className="forgot-link" to="/password-link" state={withReset(location.state)}>
                 Forgot password?

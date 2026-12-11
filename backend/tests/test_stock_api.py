@@ -241,7 +241,7 @@ def test_the_coordinator_fixes_a_name(client, db, alex):
 
 
 def test_a_volunteer_moves_food_into_another_category(client, db, sam):
-    """Prakash's Canned: canned corn moves from Vegetables into Canned, and keeps its varieties."""
+    """The Canned category: canned corn moves from Vegetables into Canned, and keeps its varieties."""
     corn = make_variety(db)
     item = db.get(Item, corn.item_id)
     vegetables = db.get(Category, item.category_id)
@@ -327,7 +327,7 @@ def test_new_food_can_be_added_with_no_number(client, db, sam, protein):
     assert (lentils.stock, lentils.few_left) == (None, False)
 
 
-# ---------- deleting food, a variety, a category (15 Nov, Prakash) ----------
+# ---------- deleting food, a variety, a category (15 Nov) ----------
 
 
 def booked_once(db, variety: Variety) -> None:

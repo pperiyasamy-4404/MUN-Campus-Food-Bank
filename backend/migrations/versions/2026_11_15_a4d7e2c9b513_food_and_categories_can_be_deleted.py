@@ -4,7 +4,7 @@ Revision ID: a4d7e2c9b513
 Revises: f1a8c3d92b47
 Create Date: 2026-11-15 20:00:00.000000
 
-Prakash, 15 Nov: food added by mistake must be deletable. Food that was never
+15 Nov: food added by mistake must be deletable. Food that was never
 booked or given out is removed for good. Food with history is kept (old bookings
 and the weekly totals point to it), marked deleted_at, and is gone from the app.
 The name rules now count only food that isn't deleted, so a name can be used again.

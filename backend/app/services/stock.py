@@ -218,7 +218,7 @@ def rename(db: Session, kind: type[Category] | type[Item] | type[Variety], row_i
 
 def move_item(db: Session, item_id: int, category_id: int) -> None:
     """Put a food in another category, like Canned corn from Vegetables into Canned
-    (15 Nov, Prakash). Bookings point to the item, so nothing else changes."""
+    (15 Nov). Bookings point to the item, so nothing else changes."""
     item = _live(db, Item, item_id)
     if item is None:
         raise NotFound("That couldn't be found. Please reload the page.")
@@ -248,7 +248,7 @@ def remove_category(db: Session, category_id: int, now: datetime) -> None:
 
 
 def delete_item(db: Session, item_id: int, now: datetime) -> bool:
-    """Delete a food, like one added by mistake (15 Nov, Prakash).
+    """Delete a food, like one added by mistake (15 Nov).
 
     Never booked or given out: removed for good, with its varieties, tags and photo.
     Otherwise old bookings and the weekly totals point to it, so it's kept, marked

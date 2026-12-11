@@ -32,7 +32,7 @@ test('a student gets their first password by email, then books', async ({ page }
   await expect(page).toHaveURL(/\/$/)
 })
 
-// 19 Nov (Prakash, changing L8): numbers that don't match say so, and nothing is sent.
+// 19 Nov (changing L8): numbers that don't match say so, and nothing is sent.
 // "Forgot password?" on Log in opens the same page as a reset.
 test("numbers that don't match say so", async ({ page }) => {
   await page.goto('/login')

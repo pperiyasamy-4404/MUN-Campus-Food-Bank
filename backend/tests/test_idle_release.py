@@ -1,4 +1,4 @@
-"""Idle release (18 Nov, Prakash: like bank apps): a held time is let go when the
+"""Idle release (18 Nov: like bank apps): a held time is let go when the
 student does nothing on the page for 3 minutes, so it opens for others.
 
 The 10 minutes still end the hold however busy they are. While the student uses

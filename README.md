@@ -17,8 +17,20 @@ It was built for the Campus Food Bank at Memorial University of Newfoundland (MU
   <img src="docs/booking.gif" alt="One booking on a phone, start to finish: the pickup days, log in, pick a time, add three foods, an extra and a backup, Ready to book?, and the booking code" width="27%">
 </p>
 
+## My role
+
+This is my own project, from the idea to the working system. I'm Prakash Periyasamy, an MSc Computer Science student at Memorial University of Newfoundland.
+
+- **The idea and the rules.** I wrote down every rule before writing any code ([CONSTRAINTS.md](CONSTRAINTS.md)), and every choice with its reason ([DECISIONS.md](DECISIONS.md)).
+- **Design and code.** I chose the stack, designed the database and its rules, and built the server and the pages.
+- **Testing.** Over 850 automated tests, a load test of a whole pickup week that found a deadlock (fixed), and walk-throughs of real pickup days as a student, a volunteer and a coordinator.
+- **Working with the food bank.** I showed the system to the Campus Food Bank on 17 November 2026, and built the Link2Feed version from what they asked for.
+
+229 commits, from 27 October to 20 November 2026.
+
 ## Contents
 
+- [My role](#my-role)
 - [What it does](#what-it-does)
 - [How it fits together](#how-it-fits-together)
 - [Screenshots](#screenshots)
@@ -131,7 +143,7 @@ After each phase it checks every database rule, and that the database matches wh
 | Peak server memory | 1.1 GB | 0.4 GB |
 | Database rules after every phase | held | held |
 
-With 20 places per time, 238 students booked in the rush. Every student who was told "booked" has a booking, and nobody else does. On a single CPU core everything stayed correct, but logins took up to 87 seconds, so the live server needs at least 2 cores. The full results are in [backend/loadtest/results](backend/loadtest/results), and [load-test.html](docs/explainers/load-test.html)) explains them.
+With 20 places per time, 238 students booked in the rush. Every student who was told "booked" has a booking, and nobody else does. On a single CPU core everything stayed correct, but logins took up to 87 seconds, so the live server needs at least 2 cores. The full results are in [backend/loadtest/results](backend/loadtest/results), and [load-test.html](docs/explainers/load-test.html) explains them.
 
 **Running it with 4 server processes found two more bugs**, both races that 1 process had been lucky to miss, and both now fixed with a test each:
 
@@ -284,7 +296,7 @@ The load test empties the test database too:
 backend/
   app/
     main.py          FastAPI app, error handlers, the queue at the door
-    models/          24 tables (SQLAlchemy), with their CHECK and unique rules
+    models/          26 tables (SQLAlchemy), with their CHECK and unique rules
     services/        the rules: booking, packing, counter, no-shows, stock, totals... and locks.py, the one lock order
     routes/          the HTTP API, thin, calls the services
     security/        keyed hashes, argon2, sessions, setup codes, wrong-try limits
@@ -305,13 +317,13 @@ The rules were agreed before any code was written, and every choice is written d
 
 - [CONSTRAINTS.md](CONSTRAINTS.md): every rule, numbered (P1 to P13 for privacy, S for slots, U for substitutes...), plus the settings, known issues and what's not built
 - [DECISIONS.md](DECISIONS.md): a dated log of each decision, why it was made, and what else was considered
-- Plain-English explainer pages, one for each build step, in [docs/explainers](docs/explainers) (with a list of them all): [project-so-far.html](docs/explainers/project-so-far.html)) (start here), [tech-and-stack.html](docs/explainers/tech-and-stack.html)), [tables.html](docs/explainers/tables.html)), [accounts.html](docs/explainers/accounts.html)), [stock.html](docs/explainers/stock.html)), [booking.html](docs/explainers/booking.html)), [packing.html](docs/explainers/packing.html)), [counter.html](docs/explainers/counter.html)), [jobs.html](docs/explainers/jobs.html)), [coordinator.html](docs/explainers/coordinator.html)), [what-could-go-wrong.html](docs/explainers/what-could-go-wrong.html)), [load-test.html](docs/explainers/load-test.html))
+- Plain-English explainer pages, one for each build step, in [docs/explainers](docs/explainers) (with a list of them all): [project-so-far.html](docs/explainers/project-so-far.html) (start here), [tech-and-stack.html](docs/explainers/tech-and-stack.html), [tables.html](docs/explainers/tables.html), [accounts.html](docs/explainers/accounts.html), [stock.html](docs/explainers/stock.html), [booking.html](docs/explainers/booking.html), [packing.html](docs/explainers/packing.html), [counter.html](docs/explainers/counter.html), [jobs.html](docs/explainers/jobs.html), [coordinator.html](docs/explainers/coordinator.html), [what-could-go-wrong.html](docs/explainers/what-could-go-wrong.html), [load-test.html](docs/explainers/load-test.html)
 
 **Accessibility:** automatic axe checks (WCAG 2.1 AA) pass on every page. Booking works with the keyboard alone, and every page fits a 320-pixel-wide screen.
 
 ## What's not done yet
 
-**Before real students use it:** (the free hosting steps, one by one, are in [deploy-to-the-cloud.html](docs/explainers/deploy-to-the-cloud.html)))
+**Before real students use it:** (the free hosting steps, one by one, are in [deploy-to-the-cloud.html](docs/explainers/deploy-to-the-cloud.html))
 - Hosting on a cloud server with at least 2 CPU cores, with encrypted nightly backups kept 30 days
 - `SECRET_KEY` kept in the cloud's secrets setting, apart from the database
 - The scheduler set up to run the jobs script every 15 minutes, and an uptime monitor on `/api/health`

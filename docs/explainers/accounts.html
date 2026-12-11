@@ -198,7 +198,7 @@
   <tr><td><code>SameSite=strict</code></td><td>Another website can't make the student's browser send a request with their login, like "cancel my booking".</td></tr>
 </table>
 
-<h3>How long a login lasts (your choice, 5 November)</h3>
+<h3>How long a login lasts (my choice, 5 November)</h3>
 <div class="two">
 <div class="card">
 <p><b>Students: 30 days after their last visit.</b></p>
@@ -336,7 +336,7 @@ Open the staff setup page, type the username and the setup code, and choose a pa
 <p>Since then, the setup code page moved to <code>/counter/setup-code</code> (step 7), and now also asks for the student's last pickup in the food bank's old system (12 Nov, see counter.html, part 4).</p>
 
 <h3>Student and Staff tabs on the Log in page <span class="muted">(added 12 Nov)</span></h3>
-<p>The staff login used to be a "Staff log in" link at the bottom of every page. With the MUN look, that bar at the bottom went, so the Log in page now has two tabs at the top: <b>Student</b> (ID number) and <b>Staff</b> (username). You chose this over a link in the top bar, a button under Log in, or only a bookmarked address.</p>
+<p>The staff login used to be a "Staff log in" link at the bottom of every page. With the MUN look, that bar at the bottom went, so the Log in page now has two tabs at the top: <b>Student</b> (ID number) and <b>Staff</b> (username). I chose this over a link in the top bar, a button under Log in, or only a bookmarked address.</p>
 <p>The tabs are plain links to <code>/login</code> and <code>/staff/login</code>, so a volunteer's bookmark still works, and the Back button does what people expect.</p>
 <p>Other files: <code>MeProvider.tsx</code> asks <code>/api/me</code> once when the site opens and shares "who's logged in" with every page. <code>Layout.tsx</code> is the top bar and the staff-only guard. <code>forms.tsx</code> has the labelled boxes, the error message and the setup code box. <code>send()</code> in <code>api.ts</code> sends every form as a POST and turns the server's "no" into words.</p>
 

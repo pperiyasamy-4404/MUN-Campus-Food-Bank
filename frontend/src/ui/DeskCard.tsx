@@ -3,7 +3,7 @@ import { PageHeading } from '../PageHeading.tsx'
 import { LineIcon, type LineShape } from './LineIcon.tsx'
 
 /**
- * A staff task as one card in the middle (15 Nov, Prakash: "I liked the setup code
+ * A staff task as one card in the middle (15 Nov: "I liked the setup code
  * interface really well"): a round icon, the title, one line on what it's for, and
  * the steps, with the one you're on lit up. Hand over, Walk-in and Accounts use it.
  *

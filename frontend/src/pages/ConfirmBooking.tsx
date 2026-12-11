@@ -102,14 +102,14 @@ export function ConfirmBooking({
             </ol>
           </>
         ) : (
-          // No backups (14 Nov, Prakash's idea): said here, in the check they already read,
+          // No backups (14 Nov): said here, in the check they already read,
           // not in a second "Are you sure?" pop-up, with a way straight back to choose some.
           <div className="notice confirm-no-backups">
             <p>
               <strong>No backups chosen.</strong> If something you chose runs out, your bag will be one short.
               Backups take a few seconds and keep your bag full.
             </p>
-            {/* The filled button, so the easy tap is choosing backups (14 Nov, Prakash). */}
+            {/* The filled button, so the easy tap is choosing backups (14 Nov). */}
             <button
               type="button"
               disabled={sending}
@@ -123,7 +123,7 @@ export function ConfirmBooking({
           </div>
         )}
 
-        {/* Last, after the backups (15 Nov, Prakash). */}
+        {/* Last, after the backups (15 Nov). */}
         {extras.length > 0 && (
           <>
             <h3>Extras</h3>
