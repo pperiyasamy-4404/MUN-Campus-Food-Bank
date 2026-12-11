@@ -28,3 +28,6 @@ backend/pretend_inbox*.tmp
 # Playwright browser tests (frontend/e2e): results and the report of the last run
 frontend/test-results/
 frontend/playwright-report/
+
+# Planning notes kept on this computer only
+private-notes/

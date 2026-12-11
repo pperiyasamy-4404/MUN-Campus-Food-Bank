@@ -847,7 +847,7 @@ Checked: 575 server tests and 28 page tests (6 new); in a browser on the demo, a
 
 ## 2026-11-14 (evening): the review, batch 1, bugs
 
-An outside code review listed 46 ideas. Each idea is explained in review-improvements.html, where I chose Yes, Later or No for all 46. The work is done in batches, each one committed when every test passes. Every bug below got a test first, and each test was seen failing before the fix (the code-limit test was not run before: it would have looped forever).
+An outside code review listed 46 ideas, and I chose Yes, Later or No for each one. The work is done in batches, each one committed when every test passes. Every bug below got a test first, and each test was seen failing before the fix (the code-limit test was not run before: it would have looped forever).
 
 **C1. A hold stays someone's for 5 seconds after it runs out, and Book says when the time filled up.** The server reads the clock when a request starts. Ana pressed Book at 5:09:59.9, waited a moment for the slot's lock, and was booked on her old clock, while Ben had just held the same time because Ana's hold had run out on his clock. Ben's Book then broke the database's not-over-capacity rule: a 500. Now a hold counts for 5 more seconds (`HOLD_GRACE`, in hold_slot and in the places shown to everyone), and Book checks for a free place before taking one, answering "Someone else just took that time" (409) if there isn't. The database rule stays the safety net. S8 now says "free again 5 seconds later".
 

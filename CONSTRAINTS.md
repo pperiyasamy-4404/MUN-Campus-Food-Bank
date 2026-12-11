@@ -7,7 +7,7 @@ This is a prototype with sample data. The real rules will be agreed with the Cam
 - **Fixed rules** are built into the code and the database. They don't change.
 - **Settings** are numbers the coordinator can change without touching the code. The values below are samples.
 
-Rules marked **(under review)** are waiting on a decision. See questions-and-issues.html. Rule numbers stay the same when a rule is removed, so some numbers are skipped.
+Rules marked **(under review)** are waiting on a decision. Rule numbers stay the same when a rule is removed, so some numbers are skipped.
 
 ## Fixed rules
 
