@@ -97,7 +97,7 @@ function CheckSection({
   // the page says so once (NoFoodMatches).
   if (categories.length === 0) return null
   // Each category (Breakfast, Canned, Cooking...), and in it one box per food, with
-  // only that food's varieties: all the cereals together, all the canned food together (15 Nov, Prakash).
+  // only that food's varieties: all the cereals together, all the canned food together (15 Nov).
   return (
     <section className="check-section">
       <h2>{title}</h2>

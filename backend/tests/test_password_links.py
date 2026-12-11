@@ -115,7 +115,7 @@ def test_a_made_up_link_does_nothing(client, setup):
 
 
 def test_each_answer_says_what_happened(client, setup, link2feed, mailer):
-    """19 Nov evening (Prakash, changing L8): someone else's MCP and an MCP nobody has say
+    """19 Nov evening (changing L8): someone else's MCP and an MCP nobody has say
     the numbers don't match, a record with no email says so, and only the right numbers
     send an email."""
     link2feed.add_person("777777777777", "202377777", None)

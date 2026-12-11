@@ -14,7 +14,7 @@ import logoFull from '../assets/logo-full.png'
 // A first or forgotten password, by email (L7, L8, 19 Nov). No setup code, and no
 // trip to the counter: the student types their MUN number and MCP, the food bank's
 // records are checked, and a one-time link goes to the email on their record.
-// Since 19 Nov evening (Prakash) the page says what happened: sent, the numbers don't
+// Since 19 Nov evening the page says what happened: sent, the numbers don't
 // match, or no email on the record. Wrong tries are limited, like logging in.
 
 /** Set up a first password, or reset a forgotten one: the MUN number and MCP, then a link by email. */

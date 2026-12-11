@@ -41,7 +41,7 @@ test('a volunteer turns online booking back on at the walk-in desk', async ({ pa
   // Walk-ins still work: they can be served today.
   await expect(page.getByText('They can be served.')).toBeVisible()
   await expect(page.getByText('Their online booking is paused.')).toBeVisible()
-  // Asked first (19 Nov, Prakash): "Not yet" leaves it paused.
+  // Asked first (19 Nov): "Not yet" leaves it paused.
   await page.getByRole('button', { name: 'Turn online booking back on' }).click()
   const confirm = page.getByRole('dialog', { name: 'Turn online booking back on?' })
   await expect(confirm).toContainText('They can book online again straight away')

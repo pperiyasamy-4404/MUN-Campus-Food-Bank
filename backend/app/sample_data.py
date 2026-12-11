@@ -20,8 +20,8 @@ SAMPLE_SETTINGS = dict(
     slot_minutes=10,
     slot_capacity=1,
     hold_minutes=10,
-    # Let go after 3 minutes of nothing done on the page (idle release, 18 Nov,
-    # Prakash's "let's say 3 minutes"), like a bank app.
+    # Let go after 3 minutes of nothing done on the page (idle release, 18 Nov),
+    # like a bank app.
     idle_minutes=3,
     item_limit=13,
     max_per_item=1,
@@ -45,10 +45,10 @@ SAMPLE_SETTINGS = dict(
 )
 
 # Monday and Thursday, 3:30 to 7 pm: the food bank's real hours (13 Nov; it closes at
-# 7, not 7:30, Prakash said on 19 Nov).
+# 7, not 7:30, checked on 19 Nov).
 SAMPLE_PICKUP_HOURS = [(1, time(15, 30), time(19, 0)), (4, time(15, 30), time(19, 0))]
 
-# "Canned" (14 Nov, Prakash's choice): not a diet, but a filter on the food pages, so a
+# "Canned" (14 Nov): not a diet, but a filter on the food pages, so a
 # student can see only canned food (chicken, tuna, beans, vegetables). Not on pasta sauce: it comes in a jar.
 TAGS = ["Vegetarian", "Halal", "Gluten-free", "Contains nuts", "Canned"]
 
@@ -83,7 +83,7 @@ SAMPLE_FOOD = {
             ("Rice noodles", "few", ["Vegetarian", "Gluten-free"]),
         ],
     },
-    # All the canned food in one category (15 Nov, Prakash: "all canned items go together").
+    # All the canned food in one category (15 Nov: "all canned items go together").
     # One item each for the vegetables, so a student can take a can of each (one of each item, I3).
     "Canned": {
         "Baked beans": [("Beans in tomato sauce", None, ["Vegetarian", "Canned"])],  # a sauce can hide wheat
@@ -111,7 +111,7 @@ SAMPLE_FOOD = {
 SAMPLE_EXTRAS = {
     "Bakery": {"Bread": [("White bread", None, ["Vegetarian"]), ("Whole wheat bread", 8, ["Vegetarian"])]},
     "Dairy and eggs": {"Eggs": [("Dozen eggs", 6, ["Vegetarian", "Gluten-free"])]},
-    # Chips (15 Nov, Prakash): an extra, like bread and eggs. Not tagged Gluten-free: chips are
+    # Chips (15 Nov): an extra, like bread and eggs. Not tagged Gluten-free: chips are
     # often made alongside wheat, and that tag goes only on food that really is.
     "Snacks": {"Chips": [("Potato chips", None, ["Vegetarian"])]},
 }

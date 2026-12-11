@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { checkMcp, demoMcp, logInStaff, logInStudent } from './helpers.ts'
 
-// The same movement everywhere (19 Nov, Prakash: "the transition works for some buttons
+// The same movement everywhere (19 Nov: "the transition works for some buttons
 // and not others"). A new page or a new step slides in the same way: one view transition,
 // started by React's <ViewTransition> in Layout.tsx. Small changes on the same screen,
 // like adding food, don't move the page.
@@ -109,7 +109,7 @@ test('keeping a time and changing it slide like new pages', async ({ page }) => 
   await page.evaluate(() => fetch('/api/holds', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: '{}' }))
 })
 
-// 19 Nov evening (Prakash's demo test): these changed without any movement.
+// 19 Nov evening (the demo test): these changed without any movement.
 
 test('the MCP check slides on to the times', async ({ page }) => {
   // 202300021 is too soon, so nothing is held: the check, then the times to look at.

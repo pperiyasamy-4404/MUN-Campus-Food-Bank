@@ -150,7 +150,7 @@ export function WalkIn() {
 /**
  * They can be served: they choose from the shelf in person, and one button records
  * the visit (19 Nov). The limits are shown so the volunteer can say them, nothing to tick.
- * Recording asks "Record this walk-in?" first (Prakash, 19 Nov): it starts their pickup
+ * Recording asks "Record this walk-in?" first (19 Nov): it starts their pickup
  * gap and can't be undone, so it waits until the student has their food.
  */
 function RecordWalkIn({
@@ -266,7 +266,7 @@ function BookingPausedBox({
 }) {
   const [state, setState] = useState<'paused' | 'sending' | 'on'>('paused')
   const [problem, setProblem] = useState<string | null>(null)
-  // "Turn online booking back on?" first (19 Nov, Prakash): it can't be taken back.
+  // "Turn online booking back on?" first (19 Nov): it can't be taken back.
   const [asking, setAsking] = useState(false)
 
   async function turnOn() {

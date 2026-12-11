@@ -8,7 +8,7 @@
    email and never kept (L2).
 4. The student taps the link, chooses a password, and is logged in.
 
-Since 19 Nov evening the page says what happened (Prakash's choice, changing L8):
+Since 19 Nov evening the page says what happened (changing L8):
 the link was sent, the numbers don't match, or the record has no email. The same
 words for everything hid whether someone uses a food bank from anyone holding their
 two cards, but confused real students. Wrong tries are still limited, and the link

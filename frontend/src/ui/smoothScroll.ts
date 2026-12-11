@@ -1,6 +1,6 @@
 import { prefersLessMotion } from './hooks.ts'
 
-// Smooth mouse-wheel scrolling on every page (15 Nov, Prakash: scrolling felt "hard and
+// Smooth mouse-wheel scrolling on every page (15 Nov: scrolling felt "hard and
 // harsh"). On Windows, each notch of a mouse wheel jumps the page about 100 pixels at
 // once. Here a notch moves a target instead, and the page glides to it over about a
 // quarter of a second, so several notches in a row become one smooth movement.

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { logInStaff } from './helpers.ts'
 
 // Fixing a pickup after the day, with Link2Feed (L14, 19 Nov). In the demo, 202300006
-// didn't come last Monday. Fixed to picked up, its tag says "Fixed pickup" (19 Nov, Prakash),
+// didn't come last Monday. Fixed to picked up, its tag says "Fixed pickup" (19 Nov),
 // the visit waits for Link2Feed until they next type their MCP (not said on the website),
 // and until then it can be fixed back.
 test('a no-show fixed to picked up says Fixed pickup, and can be fixed back', async ({ page }) => {

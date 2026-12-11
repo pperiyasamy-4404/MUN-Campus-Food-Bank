@@ -144,7 +144,7 @@ function FixRow({
       <span className="pack-name">
         <span className="bag-code">{bag.code}</span>
         <span className="muted">{showClock(bag.starts_at)}</span>
-        {/* Every row has a tag in the same place (19 Nov, Prakash): a fixed one says so. */}
+        {/* Every row has a tag in the same place (19 Nov): a fixed one says so. */}
         <span className={bag.status === 'picked_up' ? 'pack-state pack-state-use' : 'pack-state'}>
           {bag.status === 'no_show' ? 'No-show' : bag.fixed ? 'Fixed pickup' : 'Picked up'}
         </span>
@@ -192,7 +192,7 @@ const MISSED_WORDS = {
 }
 
 /**
- * "Marked as picked up at 3:35 p.m. by Staff" (19 Nov, Prakash). A fix, made after the
+ * "Marked as picked up at 3:35 p.m. by Staff" (19 Nov). A fix, made after the
  * day, gives its date too, since it isn't when the student came (UX review B7).
  * No full stop: the time ends in "p.m." already.
  */

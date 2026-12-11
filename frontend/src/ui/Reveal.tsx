@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
 /**
- * Something new in a form that opens smoothly, instead of jumping in (15 Nov, Prakash:
+ * Something new in a form that opens smoothly, instead of jumping in (15 Nov:
  * the old-system question "showed up out of nowhere"). It grows to its height and fades
  * in, then scrolls into view if it's below the screen. With less motion asked for, it
  * just appears. Used for the new-card question on Accounts and the add-food form on Stock.

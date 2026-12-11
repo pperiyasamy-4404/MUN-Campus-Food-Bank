@@ -16,7 +16,7 @@ import {
 import { pickFood, type StockTools } from './stockTools.ts'
 import { NoFoodMatches } from './StockCheck.tsx'
 
-// The Stock page's "Food list" tab (15 Nov, Prakash's choice): photo cards, one per
+// The Stock page's "Food list" tab (15 Nov): photo cards, one per
 // food, under their category (Breakfast, Canned...), like the students' booking page.
 // Click a card to edit that food in a window of its own: its photo, name, category,
 // and each variety's name, tags and Hide.
@@ -34,7 +34,7 @@ export function FoodListTab({
 }) {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<number | null>(null)
-  // In use | Hidden (15 Nov, Prakash): hidden food on its own, so the cards show only food in use.
+  // In use | Hidden (15 Nov): hidden food on its own, so the cards show only food in use.
   const [showing, setShowing] = useState<Showing>('in use')
   const picking = { search, withHidden: true }
   const food = only(showing, pickFood(page.categories, { ...picking, isExtra: false }))

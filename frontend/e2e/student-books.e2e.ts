@@ -54,7 +54,7 @@ test('Link2Feed checks the MCP, and a visit at another food bank counts', async 
   await expect(page.locator('button.slot-button')).toHaveCount(0)
 })
 
-// 19 Nov (Prakash): held 4:00, went back, chose 4:10, and was still on 4:00. Now the
+// 19 Nov: held 4:00, went back, chose 4:10, and was still on 4:00. Now the
 // time held says "Your time" on Pickup days, and tapping another one moves the hold.
 test('choosing another time moves the hold to it', async ({ page }) => {
   await logInStudent(page, '202300005')

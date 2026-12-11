@@ -32,7 +32,7 @@ main {
   padding: 0 1rem;
   /* At least a screen tall, so the footer always starts below the first screen. While a
      page loads it's short for a moment, and the footer jumped up into view, then down
-     again (15 Nov, Prakash). dvh: a phone's own screen height, with its address bar. */
+     again (15 Nov). dvh: a phone's own screen height, with its address bar. */
   min-height: 100vh;
   min-height: 100dvh;
 }
@@ -153,7 +153,7 @@ h4 {
 /* ---------- the footer on every page (15 Nov) ----------
    Where the food bank is, its hours and its email. MUN's footer colours: white words
    on MUN black, with a claret line on top. */
-/* The footer (rebuilt 19 Nov, Prakash: "very simple, like a skeleton"): the name and
+/* The footer (rebuilt 19 Nov: "very simple, like a skeleton"): the name and
    what the app is for, then Find us, Pickup hours and Get in touch, each with an icon,
    and a last line under a thin rule. Four columns on a laptop, two on a tablet, one on a phone. */
 .site-footer {

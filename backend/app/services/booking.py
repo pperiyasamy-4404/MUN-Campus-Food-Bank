@@ -255,7 +255,7 @@ MOST_SECONDS_SINCE_ACTIVE = 300
 
 
 def still_here(db: Session, student: Student, seconds_since_active: int, now: datetime) -> Hold:
-    """The student is still using the page (idle release, 18 Nov, Prakash: like bank apps).
+    """The student is still using the page (idle release, 18 Nov: like bank apps).
 
     Their time is kept until the idle minutes after they last did something, but
     never past the end of the 10 minutes, and never shorter than it already was.

@@ -287,7 +287,7 @@ weekly_item_totals  Oats 1   Lentils 1   Bread 1   Rice 2
 <p>Run the jobs once, from the backend folder:</p>
 <pre class="code">cd "D:\MUN Project\backend"
 .venv\Scripts\python -m app.jobs</pre>
-<p>The first run on your working database made Thursday 19 and Monday 23 November. To see a no-show, a pickup day has to be over with a bag nobody collected. Ask me and I'll set one up on the test database, like the check above.</p>
+<p>The first run on your working database made Thursday 19 and Monday 23 November. To see a no-show, a pickup day has to be over with a bag nobody collected. One is set up by hand on the test database, like the check above.</p>
 <p>To run it every 15 minutes with Task Scheduler (question 1), the command would be:</p>
 <pre class="code">schtasks /Create /TN "Campus Food Bank jobs" /SC MINUTE /MO 15 /TR "\"D:\MUN Project\backend\run_jobs.cmd\""
 <span class="c">Each run adds a few lines to backend\jobs.log. Remove it again with:</span>

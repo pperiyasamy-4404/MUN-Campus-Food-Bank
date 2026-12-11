@@ -4,7 +4,7 @@ Revision ID: c38ab4e9b13d
 Revises: a4d7e2c9b513
 Create Date: 2026-11-18 22:30:00.000000
 
-Prakash, 18 Nov: like a bank app, a student holding a time who does nothing on
+18 Nov: like a bank app, a student holding a time who does nothing on
 the page for about 3 minutes loses it, so it opens for others. The 10 minutes
 still end the hold however busy they are.
 

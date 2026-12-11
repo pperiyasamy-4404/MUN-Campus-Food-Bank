@@ -32,7 +32,7 @@ import { firstTimeFor, wantedSlot } from '../wantedSlot.ts'
 import { forgetDraft, loadDraft } from './bookingDraft.ts'
 import { saveCalendarFile } from './calendarFile.ts'
 
-// A student's booking, on two pages (19 Nov, Prakash: "Pickup days and Book showed
+// A student's booking, on two pages (19 Nov: "Pickup days and Book showed
 // the same page"). Pickup days is where a time is chosen; Book is the rest:
 //   Pickup days: their MCP first (L10: it lasts 2 hours, so a reload doesn't ask
 //     again), then the times. A tapped time is held for them for 10 minutes and
@@ -378,8 +378,8 @@ function CheckMcp({ onChecked, onLoggedOut }: { onChecked: () => void; onLoggedO
           {checking ? 'Checking...' : 'Continue'}
         </button>
       </form>
-      {/* The days, to look at: when booking opens, and which times are left (20 Nov,
-          Prakash). They can be chosen once the MCP is checked. */}
+      {/* The days, to look at: when booking opens, and which times are left (20 Nov).
+          They can be chosen once the MCP is checked. */}
       <PickupDayList heading={false} lookOnly />
     </div>
   )
@@ -387,8 +387,8 @@ function CheckMcp({ onChecked, onLoggedOut }: { onChecked: () => void; onLoggedO
 
 /**
  * Online booking paused by missed pickups (the president's ask, 18 Nov): a card that
- * says why, what they can still do, and when it comes back by itself (19 Nov,
- * Prakash: the plain message at the top of an empty page didn't look good).
+ * says why, what they can still do, and when it comes back by itself (19 Nov:
+ * the plain message at the top of an empty page didn't look good).
  * withLink: on Book, a way to the pickup days, where walk-in hours are shown.
  */
 function BookingPaused({ missed, withLink = false }: { missed: MissedPickups; withLink?: boolean }) {
@@ -820,7 +820,7 @@ function YourBooking({
   const [askingToCancel, setAskingToCancel] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const toast = useToast()
-  // Just booked, it starts at the top with the code in view (15 Nov, Prakash): Book's
+  // Just booked, it starts at the top with the code in view (15 Nov): Book's
   // useTopOnNewStep does it, as for every stage.
 
   async function copyCode() {

@@ -1,7 +1,7 @@
 import { DeskCard } from '../ui/DeskCard.tsx'
 import { StaffAccounts } from './Volunteers.tsx'
 
-// Accounts (15 Nov, Prakash's choice): staff accounts, for coordinators. Add a volunteer,
+// Accounts (15 Nov): staff accounts, for coordinators. Add a volunteer,
 // new setup codes, coordinator or volunteer, switch off (R3). The server checks the
 // coordinator too; the route only hides it.
 // Students' setup codes were here until 19 Nov: their password comes by email now,
